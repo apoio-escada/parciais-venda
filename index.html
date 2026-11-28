@@ -244,7 +244,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.9.2';
+const VERSAO='2.9.4';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -701,17 +701,22 @@ function lerAbaMetas(ws){ const rows=XLSX.utils.sheet_to_json(ws,{header:1,defva
   if(hi<0) throw new Error('Não achei nesta aba a linha de títulos com COD e NOME.');
   const H=rows[hi].map(semAc), cCod=H.indexOf('COD'), cNome=H.indexOf('NOME'), cols={};
   MET_K.forEach(([k,,,re])=>{ const i=H.findIndex(x=>x.startsWith('META')&&re.test(x)); if(i>=0) cols[k]=i });
-  const cLid=H.findIndex(x=>/^LIDER( PRINCIPAL| DO COLABORADOR)?$/.test(x)), cLids=H.findIndex(x=>/CHEFE|LIDERES/.test(x)), cDias=H.findIndex(x=>/DIAS/.test(x));
+  const cLid=H.findIndex(x=>/^LIDER( PRINCIPAL| DO COLABORADOR)?$/.test(x)), cLids=H.findIndex(x=>/CHEFE|LIDERES/.test(x)), cDias=H.findIndex(x=>/DIAS/.test(x)), cFn=H.findIndex(x=>/^FUNC/.test(x)), cEsc=H.findIndex(x=>/^ESCALA/.test(x)), cBase=H.findIndex(x=>/CICLO/.test(x)), cIni=H.findIndex(x=>/^ENTRADA/.test(x)), cFim=H.findIndex(x=>/^SAIDA/.test(x));
+  const hora=v=>{ if(typeof v==='number'&&v>0&&v<1){ const m=Math.round(v*1440); return pad(Math.floor(m/60))+':'+pad(m%60) } const t=String(v||'').trim().match(/^(\d{1,2})[:hH](\d{2})/); return t?pad(+t[1])+':'+t[2]:'' };
   const col={}; let tot=null;
   for(let i=hi+1;i<rows.length;i++){ const r=rows[i], txt=r.map(semAc).join(' ');
     if(/VALOR ESTABELECIDO/.test(txt)){ tot={}; for(const k in cols) tot[k]=numBR(r[cols[k]]); continue }
     const cod=String(r[cCod]??'').trim().replace(/\.0+$/,''); if(!/^\d+$/.test(cod)) continue;
     const x={nome:String(r[cNome]||'').trim()}; for(const k in cols){ const v=r[cols[k]]; if(v!==''&&v!=null) x[k]=numBR(v) }
-    if(cLid>=0) x.lidPri=String(r[cLid]||'').trim(); if(cLids>=0) x.lidTxt=String(r[cLids]||'').trim(); if(cDias>=0&&r[cDias]!==''&&r[cDias]!=null) x.dias=numBR(r[cDias]); col[cod]=x }
+    if(cLid>=0) x.lidPri=String(r[cLid]||'').trim(); if(cLids>=0) x.lidTxt=String(r[cLids]||'').trim(); if(cDias>=0&&r[cDias]!==''&&r[cDias]!=null) x.dias=numBR(r[cDias]);
+    if(cFn>=0&&String(r[cFn]||'').trim()) x.fn=String(r[cFn]).trim(); if(cEsc>=0) x.esc=escDeTexto(r[cEsc]); if(cBase>=0&&r[cBase]!=='') x.base=dataCel(r[cBase])||''; if(cIni>=0) x.ini=hora(r[cIni]); if(cFim>=0) x.fim=hora(r[cFim]); col[cod]=x }
   if(!tot) for(let i=Math.max(0,hi-4);i<hi;i++){ const r=rows[i].map(semAc), nx=rows[i+1]; if(nx&&MET_K.some(([,,,re])=>r.some(x=>re.test(x)&&!x.startsWith('META')))){ tot={}; MET_K.forEach(([k,,,re])=>{ const j=r.findIndex(x=>re.test(x)); if(j>=0&&numBR(nx[j])) tot[k]=numBR(nx[j]) }); break } }
   if(!tot){ tot={}; for(const k in cols) tot[k]=Object.values(col).reduce((a,x)=>a+(x[k]||0),0) }
   if(!Object.keys(cols).length) throw new Error('Não achei colunas de meta (META COMBUSTÍVEL, META LUBRIFICANTES…) nesta aba.');
   return {col,tot,cols:Object.keys(cols)} }
+function escDeTexto(v){ const t=semAc(v).replace(/\s/g,''); if(!t) return ''; if(/12X36/.test(t)) return '12x36'; if(/6X1/.test(t)) return '6x1'; if(/6X2/.test(t)) return '6x2'; if(/5X2/.test(t)) return '5x2'; if(/IMPAR/.test(t)) return 'impar'; if(/PAR/.test(t)) return 'par'; if(/DIAR|TODOS/.test(t)) return 'diario'; return '' }
+const FUNC_OK=['Frentista','Trocador de óleo','Caixa','Líder','Outro'];
+function funcDeTexto(v){ const t=semAc(v); if(!t) return ''; if(/TROC|OLEO/.test(t)) return 'Trocador de óleo'; if(/FRENT/.test(t)) return 'Frentista'; if(/CAIX|OPERADOR/.test(t)) return 'Caixa'; if(/LIDER|CHEFE/.test(t)) return 'Líder'; return 'Outro' }
 function acharLideres(cfg,txt){ const L=(cfg.lideres||[]).filter(l=>l.ativo!==false); const ids=[];
   String(txt||'').split(/[\/,;+]|\sE\s/i).map(semAc).filter(Boolean).forEach(s=>{ const p=s.split(' ')[0]; const l=L.find(l=>semAc(l.nome).split(' ')[0]===p)||L.find(l=>semAc(l.nome).startsWith(s)); if(l&&!ids.includes(l.id)) ids.push(l.id) }); return ids }
 function catDeTotais(cfg,mes,tot){ const nd=nDias(mes+'-01',fimMes(mes+'-01')), cm=cfgMes(cfg,mes+'-01'), cat={}; cm.categorias.forEach(c=>cat[c.id]=c.meta);
@@ -726,16 +731,23 @@ function aplicarAba(cfg,wb,aba){ const R=lerAbaMetas(wb.Sheets[aba]); const mes=
     const ids=acharLideres(cfg,[x.lidPri,x.lidTxt].filter(Boolean).join('/')); kc[cod]={nome:x.nome,lider:ids[0]||'',lideres:ids} }
   S.metaMesEd=mes; S.metaPre=o; S.metaColab=kc; S.metaTot=R.tot; return {mes,n:Object.keys(R.col).length,cols:R.cols} }
 function lerFormCol(el){ const o={}; $$('[data-mv]',el).forEach(i=>{ const x=o[i.dataset.mv]=o[i.dataset.mv]||{}; if(i.value.trim()!=='') x[i.dataset.k]=numBR(i.value) }); return o }
-async function baixarAbaMetas(cfg,mes,cat,col){ if(!(await garantirLib('xlsx'))) return toast('O leitor de planilha não carregou. Confira a internet.');
+function wsMetas(cfg,mes,cat,col){
   const tot=totaisDeCat(cfg,cat,mes), nomeM=MESES_PT[+mes.slice(5)-1], aba=nomeM+'-'+mes.slice(0,4);
   const K=[...new Set([...(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>String(k.cod)),...Object.keys(col)])];
   const aoa=[['','','POSTO '+String(cfg.nome).toUpperCase()],['','','METAS '+nomeM+' '+mes.slice(0,4)],[],['','','',...MET_K.map(x=>x[1])],['','','',...MET_K.map(x=>tot[x[0]]||0)],
-    ['POSTO','COD','NOME',...MET_K.map(x=>'META '+(x[0]==='c'?'COMBUSTÍVEL':x[1])),'LÍDER','LÍDERES NO DIA','DIAS TRAB']];
-  K.forEach(cod=>{ const k=colab(cfg,cod)||{}, x=col[cod]||{}, ls=lideresDe(cfg,k); aoa.push([+cfg.codigo||cfg.codigo,+cod,k.nome||x.nome||'',...MET_K.map(q=>+x[q[0]]||0),ls[0]||'',ls.join('/'),x.dias||diasMes(k,mes)]) });
+    ['POSTO','COD','NOME',...MET_K.map(x=>'META '+(x[0]==='c'?'COMBUSTÍVEL':x[1])),'LÍDER','LÍDERES NO DIA','DIAS TRAB','FUNÇÃO','ESCALA','1º DIA DO CICLO','ENTRADA','SAÍDA']];
+  K.forEach(cod=>{ const k=colab(cfg,cod)||{}, x=col[cod]||{}, ls=lideresDe(cfg,k); const e=escalaDe(k,mes+'-28'); aoa.push([+cfg.codigo||cfg.codigo,+cod,k.nome||x.nome||'',...MET_K.map(q=>+x[q[0]]||0),ls[0]||'',ls.join('/'),x.dias||diasMes(k,mes),k.funcao||'',(e.tipo&&e.tipo!=='diario'?e.tipo.toUpperCase():'TODOS OS DIAS'),e.base?dataBR(e.base):'',k.ini||'',k.fim||'']) });
   const r1=7, rN=6+K.length; aoa.push(['','','VALOR TOTAL DA META DISTRIBUIDA',...MET_K.map(()=>0)]); aoa.push(['','','VALOR ESTABELECIDO',...MET_K.map(x=>tot[x[0]]||0)]);
   const ws=XLSX.utils.aoa_to_sheet(aoa); MET_K.forEach((x,i)=>{ const L=XLSX.utils.encode_col(3+i); ws[L+(rN+1)]={t:'n',f:`SUM(${L}${r1}:${L}${rN})/${L}${rN+2}`,z:'0%'} });
-  ws['!cols']=[{wch:7},{wch:8},{wch:36},...MET_K.map(()=>({wch:16})),{wch:14},{wch:20},{wch:10}];
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,aba); XLSX.writeFile(wb,`${cfg.codigo} METAS ${nomeM} ${mes.slice(0,4)} - ${cfg.nome}.xlsx`) }
+  ws['!cols']=[{wch:7},{wch:8},{wch:36},...MET_K.map(()=>({wch:16})),{wch:14},{wch:20},{wch:10},{wch:16},{wch:14},{wch:16},{wch:9},{wch:9}];
+  return {ws,aba,nomeM} }
+async function baixarAbaMetas(cfg,mes,cat,col){ if(!(await garantirLib('xlsx'))) return toast('O leitor de planilha não carregou. Confira a internet.');
+  const {ws,aba,nomeM}=wsMetas(cfg,mes,cat,col); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,aba); XLSX.writeFile(wb,`${cfg.codigo} METAS ${nomeM} ${mes.slice(0,4)} - ${cfg.nome}.xlsx`) }
+async function baixarAnoMetas(cfg,ano,atual){ if(!(await garantirLib('xlsx'))) return toast('O leitor de planilha não carregou. Confira a internet.'); const wb=XLSX.utils.book_new(); let n=0;
+  for(let m=1;m<=12;m++){ const mes=ano+'-'+pad(m), o=atual&&atual.mes===mes?atual:cfg.metasMes?.[mes]; if(!o||!o.col||!Object.keys(o.col).length) continue;
+    const cat=o.cat&&Object.keys(o.cat).length?o.cat:Object.fromEntries(cfgMes(cfg,mes+'-01').categorias.map(c=>[c.id,c.meta])); const {ws,aba}=wsMetas(cfg,mes,cat,o.col); XLSX.utils.book_append_sheet(wb,ws,aba); n++ }
+  if(!n) return toast('Nenhum mês de '+ano+' tem metas por colaborador.'); XLSX.writeFile(wb,`${cfg.codigo} METAS ${ano} - ${cfg.nome}.xlsx`); toast(n+' aba(s) na planilha') }
+function formMetas(el){ const o={cat:{},lid:{},col:{}}; $$('[data-mc]',el).forEach(i=>o.cat[i.dataset.mc]=numBR(i.value)); $$('[data-mi]',el).forEach(i=>{ if(!i.value.trim()) return; const x=o[i.dataset.mi][i.dataset.id]=o[i.dataset.mi][i.dataset.id]||{}; x[i.dataset.k]=numBR(i.value) }); o.col=lerFormCol(el); return o }
 function blocoPlanilha(cfg,mes,m){ const url=cfg.planilhaMetas||'', ok=/^https:\/\//i.test(url);
   const K=[...new Set([...(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>String(k.cod)),...Object.keys(m.col||{})])].sort((a,b)=>(colab(cfg,a)?.nome||m.col?.[a]?.nome||'').localeCompare(colab(cfg,b)?.nome||''));
   const inp=(cod,k,v,d)=>`<td><input data-mv="${cod}" data-k="${k}" inputmode="decimal" style="width:92px" value="${v!=null&&v!==''?fmtN(v,d):''}"></td>`;
@@ -748,7 +760,7 @@ function blocoPlanilha(cfg,mes,m){ const url=cfg.planilhaMetas||'', ok=/^https:\
     <div class="row"><button class="btn alt sm" id="mLinkSalvar">Salvar link</button>${ok?`<a class="btn alt sm" href="${esc(url)}" target="_blank" rel="noopener">Abrir planilha</a>`:''}</div>
     <label class="f" style="margin-top:8px">Importar metas da planilha (.xlsx)<input type="file" id="mArq" accept=".xlsx,.xls"></label><div id="mAbas"></div>
     <p class="small muted">Na planilha online: Arquivo › Criar uma cópia › Baixar uma cópia. Anexe aqui e escolha a aba do mês. O app acha as colunas pelo título (META COMBUSTÍVEL, META LUBRIFICANTES, CHEFE DE PISTA, LÍDER, DIAS TRAB…), então pode trocar a ordem e incluir colunas ou linhas.</p>
-    <div class="row"><button class="btn alt sm" id="mProx">Criar mês seguinte</button><button class="btn alt sm" id="mBaixar">Baixar aba deste mês (.xlsx)</button></div></div>
+    <div class="row"><button class="btn alt sm" id="mProx">Criar mês seguinte</button><button class="btn alt sm" id="mAdd">+ colaborador</button><button class="btn alt sm" id="mBaixar">Baixar aba deste mês (.xlsx)</button><button class="btn alt sm" id="mAno">Baixar planilha do ano (.xlsx)</button></div><p class="small muted">Sem planilha? O gerente pode preencher tudo aqui (inclusive incluir colaboradores) e baixar a planilha pronta no modelo dele.</p></div>
     <div class="small muted" style="margin:8px 0 4px">Vendedores: meta do mês por categoria (combustível em litros, demais em R$)</div>
     ${K.length?`<div class="scroll"><table class="t small"><thead><tr><th>Colaborador</th><th>Comb. (L)</th><th>Lubrif.</th><th>Aditivo</th><th>Car Care</th><th>Arla</th><th>Peças</th><th>Dias</th></tr></thead><tbody>${linhas}
     <tr><td><b>Distribuído</b></td>${['c','lub','adt','car','arla','pec'].map(q=>{ const s=soma(q), t=tot[q]||0; return `<td><b>${fmtN(s,0)}</b><span class="p" style="color:${t&&Math.abs(s-t)<1?'var(--ok)':'var(--orange)'}">${t?fmtP(s/t)+' de '+fmtN(t,0):''}</span></td>` }).join('')}<td></td></tr></tbody></table></div>`:'<p class="small muted">Sem colaboradores. Importe a planilha ou envie o relatório de vendedores.</p>'}` }
@@ -758,6 +770,11 @@ function ligarPlanilha(el,cfg){ const mes=()=>$('#mMes').value;
   $('#mArq').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const wb=await importarMetas(cfg,f); S._wbMetas=wb; const abas=wb.SheetNames, mz=$('#mMes').value, pref=abas.find(a=>mesDaAba(a)===mz)||abas.filter(a=>mesDaAba(a)).sort((x,y)=>mesDaAba(x)<mesDaAba(y)?-1:1).pop()||abas[0];
       $('#mAbas').innerHTML=`<div class="row" style="align-items:flex-end"><label class="f" style="margin:0">Aba<select id="mAba">${abas.map(a=>`<option ${a===pref?'selected':''}>${esc(a)}</option>`).join('')}</select></label><button class="btn sm" id="mAbaOk">Usar esta aba</button></div>`;
       $('#mAbaOk').onclick=()=>{ try{ const r=aplicarAba(cfg,S._wbMetas,$('#mAba').value); toast(`${r.n} colaboradores lidos para ${r.mes.slice(5)}/${r.mes.slice(0,4)}. Confira e salve.`); vMetas() }catch(err){ toast(err.message) } } }catch(err){ toast(err.message||'Não consegui ler a planilha') } };
+  $('#mAno').onclick=()=>{ const o=formMetas(el); baixarAnoMetas(cfg,mes().slice(0,4),{mes:mes(),...o}) };
+  $('#mAdd').onclick=async()=>{ const L=(cfg.lideres||[]).filter(l=>l.ativo!==false);
+    const r=await dialogo(`<h3>Incluir colaborador</h3><label class="f">Código no B2Click<input id="nC" inputmode="numeric"></label><label class="f">Nome<input id="nN"></label><label class="f">Líder a quem pertence<select id="nL"><option value="">—</option>${L.map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Incluir',ler:d=>({cod:$('#nC',d).value.trim(),nome:$('#nN',d).value.trim().toUpperCase(),lider:$('#nL',d).value})}]);
+    if(!r) return; if(!/^\d+$/.test(r.cod)||!r.nome) return toast('Informe o código (só números) e o nome'); if(colab(cfg,r.cod)||el.querySelector(`[data-mv="${r.cod}"]`)) return toast('Este código já está na lista');
+    const o=formMetas(el); o.col[r.cod]={}; S.metaMesEd=mes(); S.metaPre=o; S.metaColab={...(S.metaColab||{}),[r.cod]:{nome:r.nome,lider:r.lider,lideres:r.lider?[r.lider]:[]}}; vMetas(); toast('Incluído. Preencha as metas e toque em Salvar metas.') };
   $('#mBaixar').onclick=()=>{ const cat={}; $$('[data-mc]',el).forEach(i=>cat[i.dataset.mc]=numBR(i.value)); baixarAbaMetas(cfg,mes(),cat,lerFormCol(el)) };
   $('#mProx').onclick=async()=>{ const base=lerFormCol(el), m0=mes(), d=new Date(+m0.slice(0,4),+m0.slice(5,7),1), prox=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;
     const soma=q=>Object.values(base).reduce((a,x)=>a+(+x[q]||0),0); if(!MET_K.some(([k])=>soma(k))) return toast('Este mês ainda não tem metas por colaborador para usar como base.');
@@ -1198,7 +1215,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit;
    ${ro?'':'<button class="btn alt sm" id="cMais">+ categoria</button>'}
    <div class="grid2" style="margin-top:12px"><label class="f">Mix Duramais: gasolina comum<select id="dmC" ${dis}>${grupo(ED,'comb').map(c=>`<option value="${c.id}" ${ED.duramais?.comum===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label><label class="f">Gasolina Duramais<select id="dmD" ${dis}>${grupo(ED,'comb').map(c=>`<option value="${c.id}" ${ED.duramais?.dura===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label></div></div>`;
   const lidOpt=(sel)=>`<option value="">Pelo horário</option>${ED.lideres.map(l=>`<option value="${l.id}" ${sel===l.id?'selected':''}>${esc(l.nome)}</option>`).join('')}`;
-  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Colaboradores</h3>${ro?'':'<button class="btn alt sm" id="kPuxar">Puxar do relatório de vendedores</button>'}</div>
+  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Colaboradores</h3>${ro?'':'<div class="row"><button class="btn alt sm" id="kPlan">Cadastrar pela planilha do gerente</button><button class="btn alt sm" id="kPuxar">Puxar do relatório de vendedores</button><input type="file" id="kPlanArq" accept=".xlsx,.xls" hidden></div>'}</div>
   <p class="small muted">Vêm do relatório de vendedores do B2Click (código). Defina função, horário e líder. “Pelo horário” liga o colaborador ao líder de cada turno que o horário dele cruza — quem trabalha 10h–22h fica com dois líderes.</p>
   ${(ED.colaboradores||[]).length?'':'<p class="small muted">Nenhum colaborador ainda. Envie o relatório de vendedores em Enviar.</p>'}
   ${(ED.colaboradores||[]).map((k,i)=>`<details class="cat" ${S.ajAberto===i?'open':''}><summary><span>${esc(k.nome)} <span class="muted small">${esc(k.cod)}</span></span><span class="muted small">${esc(k.funcao||'sem função')} ${k.ini?esc(k.ini+'–'+k.fim):''}${' · '+esc(nomeEscala(escalaDe(k,hojeReal())))}</span></summary>
@@ -1260,6 +1277,15 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
     for(const dv of Object.values(S.vend)) if(dv.posto===ED.codigo) for(const [vd,nm] of Object.entries(dv.nomes||{})) if(!ED.colaboradores.some(k=>String(k.cod)===vd)){ ED.colaboradores.push({cod:vd,nome:nm,funcao:'',ini:'',fim:'',lider:'',ativo:true}); n++ }
     if(S.lidoV&&S.lidoV.posto===ED.codigo) for(const [vd,x] of Object.entries(S.lidoV.vend)) if(!ED.colaboradores.some(k=>String(k.cod)===vd)){ ED.colaboradores.push({cod:vd,nome:x.nome,funcao:'',ini:'',fim:'',lider:'',ativo:true}); n++ }
     toast(n?`${n} colaborador(es) incluído(s). Salve as alterações.`:'Nenhum colaborador novo.'); vAjustes() });
+  on('#kPlan',()=>$('#kPlanArq').click());
+  if($('#kPlanArq')) $('#kPlanArq').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ lerCampos(el); const wb=await importarMetas(ED,f), abas=wb.SheetNames, pref=abas.filter(a=>mesDaAba(a)).sort((x,y)=>mesDaAba(x)<mesDaAba(y)?-1:1).pop()||abas[0];
+      const aba=await dialogo(`<h3>Cadastrar pela planilha do gerente</h3><label class="f">Aba<select id="kA">${abas.map(a=>`<option ${a===pref?'selected':''}>${esc(a)}</option>`).join('')}</select></label><p class="small">O app inclui quem ainda não está cadastrado e atualiza quem já está: líder (CHEFE DE PISTA ou LÍDER), FUNÇÃO, ESCALA, 1º DIA DO CICLO, ENTRADA e SAÍDA, quando essas colunas existirem. Cadastre os líderes antes. Depois toque em Salvar alterações.</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Cadastrar',ler:d=>$('#kA',d).value}]); if(!aba) return;
+      const R=lerAbaMetas(wb.Sheets[aba]); ED.colaboradores=ED.colaboradores||[]; let nv=0,at=0,sl=0,es=0;
+      for(const cod in R.col){ const x=R.col[cod], ids=acharLideres(ED,[x.lidPri,x.lidTxt].filter(Boolean).join('/')); let k=ED.colaboradores.find(y=>String(y.cod)===cod);
+        if(!k){ k={cod,nome:x.nome,funcao:'',ini:'',fim:'',lider:'',ativo:true}; ED.colaboradores.push(k); nv++ } else at++; if(ids.length){ k.lider=ids[0]; k.lideres=ids } else sl++;
+        if(x.fn) k.funcao=funcDeTexto(x.fn); if(x.ini) k.ini=x.ini; if(x.fim) k.fim=x.fim; k.ativo=true;
+        if(x.esc){ const L=escList(k).filter(e=>e.tipo), atual=escalaDe(k,hojeReal()); if(!k.escalas?.length||!L.length) k.escalas=[{desde:'',tipo:x.esc,base:x.base||''}]; else if(atual.tipo!==x.esc||(x.base&&atual.base!==x.base)) k.escalas=[...k.escalas,{desde:hojeReal(),tipo:x.esc,base:x.base||''}]; k.escala=''; es++ } }
+      toast(`${nv} novo(s), ${at} atualizado(s)${es?`, ${es} com escala`:''}${sl?`, ${sl} sem líder reconhecido (cadastre o líder antes)`:''}. Confira e toque em Salvar alterações.`); vAjustes() }catch(err){ toast(err.message||'Não consegui ler a planilha') } };
   on('#atMais',()=>{lerCampos(el);ED.atalhos=[...(ED.atalhos||ATALHOS_PADRAO.map(a=>({...a}))),{id:uid(),nome:'Novo atalho',url:'',quem:['todos'],tipo:'opc'}];vAjustes()});
   $$('[data-atr]',el).forEach(b=>b.onclick=()=>{lerCampos(el);ED.atalhos=(ED.atalhos||ATALHOS_PADRAO.map(a=>({...a})));ED.atalhos.splice(+b.dataset.atr,1);vAjustes()});
   $$('[data-ksm]',el).forEach(b=>b.onclick=()=>{ lerCampos(el); const k=ED.colaboradores[+b.dataset.ksm]; k.escalas=escList(k).map(x=>({...x})); k.escalas.push({desde:hojeReal(),tipo:'12x36',base:hojeReal()}); S.ajAberto=+b.dataset.ksm; vAjustes() });
