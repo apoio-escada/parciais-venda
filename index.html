@@ -244,7 +244,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.9.1';
+const VERSAO='2.9.2';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -845,6 +845,7 @@ const ATALHOS_PADRAO=[{id:'parcial',nome:'Enviar parcial',url:'#enviar',quem:['l
  {id:'passagem',nome:'LÍDER - PASSAGEM DE TURNO',url:'https://forms.cloud.microsoft/pages/responsepage.aspx?id=u60XR3CSsk6wVXnZ-J-PJR031nujI7BCi_k9FDuZ88NURVNMM0JOSjVBNDJFN0xYRlVZMk43QjhMTyQlQCN0PWcu',quem:['lideres'],tipo:'obrig'},
  {id:'placa',nome:'CADASTRO DE PLACA - ESCADA BR',url:'https://forms.cloud.microsoft/pages/responsepage.aspx?id=u60XR3CSsk6wVXnZ-J-PJfkU7mSme4RKr8Lmd89cBURUQjhRU09FR0VOWE9PM05QTzJQSzlJR0wyMS4u&route=shorturl',quem:['todos'],tipo:'opc'},
  {id:'captacao',nome:'CAPTAÇÃO DE CLIENTE',url:'https://forms.zohopublic.com/comercialpichilau1/form/CaptaocomercialPichilau/formperma/t9Evx7IVWF1ZS9yvzuf-i15fZX_DF9oe-qyQfrlXacA',quem:['todos'],tipo:'opc'},
+ {id:'comanda',nome:'Comanda eletrônica',url:'https://apoio-escada.github.io/comanda/',quem:['pista','lideres'],tipo:'opc'},
  {id:'msgs',nome:'Mensagens: observação, recebimento de ARLA e produtos',url:'#mensagens',quem:['todos'],tipo:'opc'},{id:'ocorr',nome:'Registrar ocorrência',url:'',quem:['todos'],tipo:'opc'}];
 const atalhosDe=cfg=>cfg?.atalhos||ATALHOS_PADRAO;
 const urlOk=u=>/^https:\/\//i.test(u)||/^#[a-z]+$/.test(u);
