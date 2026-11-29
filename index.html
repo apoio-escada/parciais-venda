@@ -244,7 +244,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.9.5';
+const VERSAO='2.10.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1128,9 +1128,9 @@ function periodo(){ const t=hoje(); if(S.per==='hoje') return [t,t]; if(S.per===
   if(S.per==='mes') return [t.slice(0,8)+'01',t]; if(S.per==='ano') return [t.slice(0,5)+'01-01',t]; return [S.perDe||t.slice(0,8)+'01',S.perAte||t] }
 async function vRelatorios(){ const el=$('#v-relatorios');
   if(!Object.keys(S.cfgs).length){ el.innerHTML=`<div class="card vazio"><h3>Cadastre o posto primeiro</h3><a class="btn" href="#ajustes">Abrir ajustes</a></div>`; return }
-  const rede=S.posto==='REDE'; if(rede&&['lider','semana','colab'].includes(S.rel)) S.rel='posto'; if(!rede&&S.rel==='posto') S.rel='lider';
-  const tipos=rede?[['posto','Por posto'],['dia','Por dia']]:(souLider()?[['resumo','Resumo: comparar, acumular, projetar'],['banco','Folgas e extras']]:[['resumo','Resumo: comparar, acumular, projetar'],['lider','Por líder'],['colab','Por colaborador'],['dia','Por dia'],['semana','Mesmo dia da semana'],['banco','Folgas e extras'],...(S.canEdit&&S.mode==='api'?[['acessos','Acessos: links e agenda']]:[])]);
-  if(souLider()&&!['resumo','banco'].includes(S.rel)) S.rel='resumo';
+  const rede=S.posto==='REDE'; if(rede&&['lider','semana','colab','produtos'].includes(S.rel)) S.rel='posto'; if(!rede&&S.rel==='posto') S.rel='lider';
+  const tipos=rede?[['posto','Por posto'],['dia','Por dia']]:(souLider()?[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],['banco','Folgas e extras']]:[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],['lider','Por líder'],['colab','Por colaborador'],['dia','Por dia'],['semana','Mesmo dia da semana'],['banco','Folgas e extras'],...(S.canEdit&&S.mode==='api'?[['acessos','Acessos: links e agenda']]:[])]);
+  if(souLider()&&!['resumo','banco','produtos'].includes(S.rel)) S.rel='resumo';
   const [de,ate]=periodo();
   el.innerHTML=`<h2>Relatórios</h2><div class="chips" role="group" aria-label="Tipo">${tipos.map(([k,t])=>`<button class="chip" data-r="${k}" aria-pressed="${S.rel===k}">${t}</button>`).join('')}</div>
   ${S.rel==='semana'?`<label class="f" style="max-width:240px;margin-top:8px">Dia da semana<select id="selDs">${NOMES_DIA.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select></label>`:
@@ -1142,15 +1142,80 @@ async function vRelatorios(){ const el=$('#v-relatorios');
   if($('#pDe')){ $('#pDe').onchange=$('#pAte').onchange=()=>{S.perDe=$('#pDe').value;S.perAte=$('#pAte').value;vRelatorios()} }
   if($('#selDs')){ $('#selDs').value=S.ds??diaSemana(hoje()); $('#selDs').onchange=()=>{S.ds=+$('#selDs').value;vRelatorios()} }
   const out=$('#relOut');
-  try{ if(S.rel==='semana') await carregarDias(postosAtivos(),addDias(hoje(),-7*12),hoje()); else { let ini=de; if(S.rel==='resumo'){ const [pd]=perAnterior(de,ate); ini=[de,pd,ate.slice(0,5)+'01-01'].sort()[0] } await carregarDias(postosAtivos(),ini,ate) } }
+  try{ if(S.rel==='semana') await carregarDias(postosAtivos(),addDias(hoje(),-7*12),hoje()); else { let ini=de, fimC=ate; if(S.rel==='resumo'){ const [pd]=perAnterior(de,ate); ini=[de,pd,ate.slice(0,5)+'01-01'].sort()[0] } if(S.rel==='produtos'){ const rg=regraCompra(cfgDe(S.posto)); const b0=addDias(hoje(),-rg.base); if(b0<ini) ini=b0; if(hoje()>fimC) fimC=hoje() } await carregarDias(postosAtivos(),ini,fimC) } }
   catch{ out.innerHTML='<div class="aviso bad">Não consegui ler os dados. Confira a internet e tente de novo.</div>'; return }
-  if(S.rel==='acessos') return relAcessos(out,cfgDe(S.posto),de,ate); if(S.rel==='resumo') return relResumo(out,cfgDe(S.posto),de,ate); if(S.rel==='banco') return relBanco(out,cfgDe(S.posto),de,ate);
+  if(S.rel==='acessos') return relAcessos(out,cfgDe(S.posto),de,ate); if(S.rel==='resumo') return relResumo(out,cfgDe(S.posto),de,ate); if(S.rel==='banco') return relBanco(out,cfgDe(S.posto),de,ate); if(S.rel==='produtos') return relProdutos(out,cfgDe(S.posto),de,ate);
   const r=S.rel==='colab'?relColab(de,ate):S.rel==='lider'?relLider(de,ate):S.rel==='dia'?relDia(de,ate):S.rel==='semana'?relSemana():relPosto(de,ate);
   if(!r.linhas.length){ out.innerHTML=`<div class="card vazio">Nenhuma parcial ${S.rel==='lider'?'de fechamento de turno ':''}nesse período.</div>`; return }
   out.innerHTML=`<div class="card" style="padding:6px"><div class="scroll"><table class="t"><thead><tr>${r.cols.map(c=>`<th>${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${r.linhas.map(l=>`<tr class="${l.tipo==='tot'?'sub':''}">${l.cel.map(c=>{const [a,b,cor]=Array.isArray(c)?c:[c];return `<td>${esc(a)}${b?`<span class="p" style="color:${cor||'inherit'}">${esc(b)}</span>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>
   ${r.nota?`<p class="small muted">${r.nota}</p>`:''}<div class="row"><button class="btn alt sm" id="btImgRel">Imagem para o WhatsApp</button></div><div id="imgRel"></div>`;
   if($('#btImgRel')) $('#btImgRel').onclick=async()=>{await fontes();mostrarImagem($('#imgRel'),imgTabela(r.titulo,r.sub,r.cols.map((c,i)=>({t:c.t,w:i?Math.max(150,c.t.length*13):300})),r.linhas),'relatorio.png',r.titulo+' – '+r.sub,emailDe(cfgDe(S.posto)))};
 }
+/* ---------- v2.10: produtos – ranking, curva ABC, períodos e sugestão de compra ---------- */
+const REGRA_COMPRA={base:30,cobertura:7,seguranca:10,a:80,b:95};
+const regraCompra=cfg=>({...REGRA_COMPRA,...(cfg?.compraRegra||{})});
+const semanaDoMes=d=>Math.min(5,Math.ceil(+d.slice(8)/7));
+function catDoItem(cfg,it){ if(!cfg._pm){ const pm={},sm={}; cfg.categorias.forEach(c=>{(c.produtos||[]).forEach(x=>{pm[x]=pm[x]||c});(c.setores||[]).forEach(x=>{sm[x]=sm[x]||c})}); Object.defineProperty(cfg,'_pm',{value:{pm,sm},enumerable:false,configurable:true}) } return cfg._pm.pm[it.c]||cfg._pm.sm[it.s]||null }
+/** Soma o último relatório de cada dia (acumulado do dia) por produto. */
+function aggProdutos(cfg,de,ate,filtro){ const P={}, porDS=Array(7).fill(0), nDS=Array(7).fill(0), porSem=Array(6).fill(0), nSem=Array(6).fill(0); let dias=0;
+  for(let d=de;d<=ate;d=addDias(d,1)){ const dd=S.dias[cfg.codigo+'_'+d], u=ultimo(dd); const ds=diaSemana(d), sm=semanaDoMes(d); nDS[ds]++; nSem[sm]++; if(!u) continue; dias++;
+    for(const it of u.itens||[]){ const c=catDoItem(cfg,it); if(filtro==='mix'&&c&&c.grupo==='comb') continue; if(filtro&&filtro!=='mix'&&filtro!=='todos'&&(!c||c.id!==filtro)) continue;
+      const x=P[it.c]=P[it.c]||{c:it.c,n:dd.nomes?.[it.c]||it.n||it.c,s:dd.setores?.[it.s]||it.s||'',cat:c?.nome||'',un:c?.un==='L'?'L':'un',q:0,v:0,ds:Array(7).fill(0),sem:Array(6).fill(0),dias:0};
+      x.q+=+it.q||0; x.v+=+it.v||0; x.ds[ds]+=+it.v||0; x.sem[sm]+=+it.v||0; x.dias++; porDS[ds]+=+it.v||0; porSem[sm]+=+it.v||0 } }
+  return {P,porDS,nDS,porSem,nSem,dias} }
+function curvaABC(lista,rg){ const tot=lista.reduce((a,x)=>a+x.v,0)||1; let ac=0; lista.forEach((x,i)=>{ x.rank=i+1; x.pct=x.v/tot; ac+=x.v; x.ac=ac/tot; x.abc=x.ac-x.pct<rg.a/100?'A':x.ac-x.pct<rg.b/100?'B':'C' }); return tot }
+function melhorIdx(arr,n,ini){ let mi=-1,mv=-1; for(let i=ini||0;i<arr.length;i++){ if(!n[i]) continue; const m=arr[i]/n[i]; if(m>mv){mv=m;mi=i} } return mi }
+const NOME_SEM=['','1ª semana (1–7)','2ª semana (8–14)','3ª semana (15–21)','4ª semana (22–28)','5ª semana (29–31)'];
+async function relProdutos(out,cfg,de,ate){ const rg=regraCompra(cfg), filtro=S.prodFiltro||'mix', busca=semAc(S.prodBusca||'');
+  const A=aggProdutos(cfg,de,ate,filtro), hj=hoje(), bIni=addDias(hj,-rg.base), bFim=addDias(hj,-1), B=aggProdutos(cfg,bIni,bFim,filtro);
+  let L=Object.values(A.P).sort((a,b)=>b.v-a.v); const tot=curvaABC(L,rg);
+  const b2=S.sugB2&&S.sugB2.posto===cfg.codigo?S.sugB2.itens:null;
+  L.forEach(x=>{ const y=B.P[x.c]; x.med=y?y.q/rg.base:0; x.sug=x.med>0?Math.ceil(x.med*rg.cobertura*(1+rg.seguranca/100)):0; if(b2&&b2[x.c]){ x.b2=b2[x.c].sug; x.est=b2[x.c].est } x.mds=melhorIdx(x.ds,A.nDS); x.msem=melhorIdx(x.sem,A.nSem,1) });
+  if(b2) Object.entries(b2).forEach(([c,y])=>{ if(!A.P[c]) L.push({c,n:y.n||c,s:'',cat:'',un:'un',q:0,v:0,rank:'',pct:0,ac:1,abc:'–',med:B.P[c]?B.P[c].q/rg.base:0,sug:0,b2:y.sug,est:y.est,mds:-1,msem:-1}) });
+  const V=busca?L.filter(x=>semAc(x.n+' '+x.c).includes(busca)):L;
+  const cont={A:0,B:0,C:0}, val={A:0,B:0,C:0}; L.forEach(x=>{ if(cont[x.abc]!=null){cont[x.abc]++;val[x.abc]+=x.v} });
+  const cats=[['mix','Mix (sem combustível)'],['todos','Todos os produtos'],...cfg.categorias.map(c=>[c.id,c.nome])];
+  const mdDS=A.porDS.map((v,i)=>A.nDS[i]?v/A.nDS[i]:0), mxDS=Math.max(...mdDS)||1, mdSem=A.porSem.map((v,i)=>A.nSem[i]?v/A.nSem[i]:0), mxSem=Math.max(...mdSem.slice(1))||1;
+  const barra=(r,v,mx,n)=>`<tr><td>${esc(r)}</td><td style="width:55%"><div style="background:var(--line);border-radius:4px;height:12px"><div style="width:${Math.round(v/mx*100)}%;height:12px;border-radius:4px;background:var(--pri,#1e5aa8)"></div></div></td><td>R$ ${fmtN(v,0)}<span class="p muted">média/dia${n?' · '+n+' dia(s)':''}</span></td></tr>`;
+  const ed=S.canEdit;
+  out.innerHTML=`<div class="card"><div class="grid2"><label class="f">Produtos<select id="pfFil">${cats.map(([k,t])=>`<option value="${esc(k)}" ${filtro===k?'selected':''}>${esc(t)}</option>`).join('')}</select></label><label class="f">Buscar<input id="pfBus" value="${esc(S.prodBusca||'')}" placeholder="nome ou código"></label></div>
+    <p class="small muted">Período: ${nomePer(de,ate)} · ${A.dias} dia(s) com relatório · ${L.length} produto(s) · total R$ ${fmtN(tot,0)}. Usa o último relatório de cada dia (o acumulado do dia).</p></div>
+  ${A.dias?`<div class="grid3">${['A','B','C'].map(k=>`<div class="card" style="margin:0"><div class="small muted">Curva ${k} ${k==='A'?'(até '+rg.a+'% do valor)':k==='B'?'(até '+rg.b+'%)':'(resto)'}</div><b style="font:700 22px var(--fd)">${cont[k]} produto(s)</b><div class="small">${fmtP(val[k]/(tot||1))} do valor · R$ ${fmtN(val[k],0)}</div></div>`).join('')}</div>
+  <div class="grid2"><div class="card"><h3>Dia da semana que mais vende</h3><table class="t small"><tbody>${NOMES_DIA.map((n,i)=>barra(n,mdDS[i],mxDS,A.nDS[i])).join('')}</tbody></table></div>
+    <div class="card"><h3>Semana do mês que mais vende</h3><table class="t small"><tbody>${[1,2,3,4,5].map(i=>barra(NOME_SEM[i],mdSem[i],mxSem,A.nSem[i])).join('')}</tbody></table><p class="small muted">Média por dia, para comparar semanas com número de dias diferente.</p></div></div>`:''}
+  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Ranking, curva ABC e sugestão de compra</h3><div class="row"><label class="btn alt sm" style="cursor:pointer">Sugestão do B2Click (.xlsx/.csv)<input type="file" id="pfB2" accept=".xlsx,.xls,.csv" hidden></label><button class="btn alt sm" id="pfXls">Baixar planilha (.xlsx)</button></div></div>
+    <p class="small muted">Sugestão do app = média por dia dos últimos ${rg.base} dias × ${rg.cobertura} dias de cobertura + ${rg.seguranca}% de segurança${b2?' · comparando com a sugestão do B2Click enviada agora ('+esc(S.sugB2.arq)+', '+Object.keys(b2).length+' itens; não fica salva – envie de novo quando precisar)':''}. Melhor dia/semana: maior média por dia no período.</p>
+    ${V.length?`<div class="scroll"><table class="t small"><thead><tr><th>#</th><th>Produto</th><th>Qtd</th><th>Valor</th><th>% / acum.</th><th>ABC</th><th>Média/dia</th><th>Sugestão app</th>${b2?'<th>Sugestão B2Click</th><th>Estoque</th>':''}<th>Vende mais</th></tr></thead><tbody>${V.slice(0,S.prodTodos?5000:150).map(x=>`<tr><td>${x.rank}</td><td style="min-width:170px">${esc(x.n)}<span class="p muted">${esc(x.c)}${x.cat?' · '+esc(x.cat):x.s?' · '+esc(x.s):''}</span></td><td>${fmtN(x.q,x.un==='L'?0:0)}</td><td>R$ ${fmtN(x.v,0)}</td><td>${fmtP(x.pct)}<span class="p muted">${fmtP(x.ac)}</span></td><td><b style="color:${x.abc==='A'?'var(--ok)':x.abc==='B'?'var(--warn,#c80)':'inherit'}">${x.abc}</b></td><td>${fmtN(x.med,1)}</td><td><b>${x.sug?fmtN(x.sug,0):'–'}</b></td>${b2?`<td>${x.b2!=null?fmtN(x.b2,0):'–'}</td><td>${x.est!=null?fmtN(x.est,0):'–'}</td>`:''}<td class="small">${x.mds>=0?esc(NOMES_DIA[x.mds].slice(0,3)):''}${x.msem>0?' · '+x.msem+'ª sem.':''}</td></tr>`).join('')}</tbody></table></div>${V.length>150&&!S.prodTodos?`<button class="btn alt sm" id="pfTodos">Mostrar todos (${V.length})</button>`:''}`:'<p class="vazio">Nenhum produto nesse período.</p>'}</div>
+  <div class="card"><h3>Regra da sugestão de compra</h3><div class="grid3">
+    <label class="f">Dias de venda usados (base)<input id="rgBase" inputmode="numeric" value="${rg.base}" ${ed?'':'disabled'}></label>
+    <label class="f">Dias de cobertura (comprar para)<input id="rgCob" inputmode="numeric" value="${rg.cobertura}" ${ed?'':'disabled'}></label>
+    <label class="f">Segurança (%)<input id="rgSeg" inputmode="numeric" value="${rg.seguranca}" ${ed?'':'disabled'}></label>
+    <label class="f">Curva A até (% do valor)<input id="rgA" inputmode="numeric" value="${rg.a}" ${ed?'':'disabled'}></label>
+    <label class="f">Curva B até (% do valor)<input id="rgB" inputmode="numeric" value="${rg.b}" ${ed?'':'disabled'}></label></div>
+    ${ed?'<button class="btn sm" id="rgSalvar">Salvar regra</button>':'<p class="small muted">Só o gerente muda a regra.</p>'}
+    <p class="small muted">Próxima etapa: sugestão do trocador (app Troca de Óleo), decisão final e anexos de pedidos/NF-e guardados no servidor.</p></div>`;
+  $('#pfFil').onchange=e=>{S.prodFiltro=e.target.value;relProdutos(out,cfg,de,ate)};
+  let tm; $('#pfBus').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{S.prodBusca=e.target.value;relProdutos(out,cfg,de,ate).then(()=>{const x=$('#pfBus');x.focus();x.setSelectionRange(x.value.length,x.value.length)})},400)};
+  if($('#pfTodos')) $('#pfTodos').onclick=()=>{S.prodTodos=true;relProdutos(out,cfg,de,ate)};
+  $('#pfB2').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ S.sugB2={posto:cfg.codigo,arq:f.name,itens:await lerSugestaoB2(f)}; toast(Object.keys(S.sugB2.itens).length+' itens da sugestão do B2Click'); relProdutos(out,cfg,de,ate) }catch(err){ toast(err.message||'Não consegui ler o arquivo') } };
+  $('#pfXls').onclick=async()=>{ if(!(await garantirLib('xlsx'))) return toast('O leitor de planilha não carregou. Confira a internet.');
+    const aoa=[['POSTO '+cfg.codigo+' - '+cfg.nome+' · PRODUTOS '+nomePer(de,ate)],[],['RANK','CÓDIGO','PRODUTO','CATEGORIA/SETOR','QTD','VALOR','% VALOR','% ACUMULADO','CURVA','MÉDIA/DIA ('+rg.base+' DIAS)','SUGESTÃO APP ('+rg.cobertura+' DIAS +'+rg.seguranca+'%)','SUGESTÃO B2CLICK','ESTOQUE','SUGESTÃO TROCADOR','DECISÃO (COMPRAR)','MELHOR DIA','MELHOR SEMANA']];
+    L.forEach(x=>aoa.push([x.rank,x.c,x.n,x.cat||x.s,Math.round(x.q*1000)/1000,Math.round(x.v*100)/100,Math.round(x.pct*10000)/100,Math.round(x.ac*10000)/100,x.abc,Math.round(x.med*100)/100,x.sug,x.b2??'',x.est??'','','',x.mds>=0?NOMES_DIA[x.mds]:'',x.msem>0?x.msem+'ª':'']));
+    const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:6},{wch:10},{wch:40},{wch:18},{wch:9},{wch:11},{wch:9},{wch:12},{wch:7},{wch:14},{wch:18},{wch:16},{wch:9},{wch:18},{wch:18},{wch:12},{wch:13}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'PRODUTOS'); XLSX.writeFile(wb,`${cfg.codigo} PRODUTOS E COMPRA ${de} a ${ate}.xlsx`) };
+  if($('#rgSalvar')) $('#rgSalvar').onclick=async()=>{ const n=(id,mn,mx,df)=>{ const v=Math.round(numBR($(id).value)); return v>=mn&&v<=mx?v:df };
+    const r={base:n('#rgBase',7,180,30),cobertura:n('#rgCob',1,90,7),seguranca:n('#rgSeg',0,200,10),a:n('#rgA',50,95,80),b:n('#rgB',60,99,95)}; if(r.b<=r.a) r.b=Math.min(99,r.a+10);
+    const c=JSON.parse(JSON.stringify(cfg)); c.compraRegra=r; try{ await Store.salvarCfg(c); S.cfgs[cfg.codigo]=c; toast('Regra salva'); vRelatorios() }catch{ toast('Não salvou. Confira a internet.') } };
+}
+/** Relatório de sugestão de compra do B2Click: acha código, descrição, sugestão e estoque pelo título das colunas. */
+async function lerSugestaoB2(f){ if(!(await garantirLib('xlsx'))) throw new Error('O leitor de planilha não carregou. Confira a internet.');
+  const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'}); const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
+  for(let i=0;i<Math.min(30,rows.length);i++){ const H=rows[i].map(semAc); const cC=H.findIndex(x=>/^(COD|CODIGO|COD\.? ?PRODUTO|PRODUTO COD|COD\.? INTERNO|CODIGO INTERNO)$/.test(x)||(/^COD/.test(x)&&!/BARRA|EAN|GRUPO|SETOR|FORN/.test(x)));
+    const cS=H.findIndex(x=>/SUGEST|COMPRAR|QTD\.? ?PEDIDO|A PEDIR/.test(x)); if(cC<0||cS<0) continue;
+    const cN=H.findIndex(x=>/DESCRI|^PRODUTO$|^NOME/.test(x)), cE=H.findIndex(x=>/ESTOQUE|SALDO/.test(x)&&!/MIN|MAX/.test(x)); const o={};
+    for(let j=i+1;j<rows.length;j++){ const r=rows[j], c=String(r[cC]??'').trim().replace(/\.0+$/,''); if(!/^\d+$/.test(c)) continue; o[c]={n:cN>=0?String(r[cN]||'').trim():'',sug:numBR(r[cS]),est:cE>=0&&r[cE]!==''?numBR(r[cE]):null} }
+    if(Object.keys(o).length) return o }
+  throw new Error('Não achei as colunas de código e sugestão no arquivo do B2Click.') }
 function colsCat(cfg){ return [...grupo(cfg,'comb').map(c=>({t:c.nome+' (L)',c})),{t:'Combustíveis (L)',g:'comb'},...grupo(cfg,'mix').map(c=>({t:c.nome,c})),{t:'Mix produtos',g:'mix'}] }
 function celulas(cfg,cols,v,m,pfx){ return cols.map(x=>{ const un=x.c?x.c.un:x.g==='comb'?'L':'R$'; const r=x.c?v[x.c.id]:somaG(cfg,v,x.g); const mm=m?(x.c?m[x.c.id]:somaG(cfg,m,x.g)):null; const p=mm?r/mm:null; return [fmtUc(r,un),p==null?'':(pfx||'')+fmtP(p),p==null?'':corP(p)] }) }
 const nomePer=(de,ate)=>de===ate?dataBR(de):dataBR(de)+' a '+dataBR(ate);
