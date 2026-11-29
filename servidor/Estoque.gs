@@ -5,7 +5,7 @@
  *  Ligação no Code.gs, logo após `const a=auth_(b);`:  if(String(A).indexOf('estoque')===0) return estoque_(A,b,a);
  *  E no parcialSave (depois do upsert_): try{ estoqueAutoParcial_(b); }catch(e){ log_('estoqueAuto',b.posto,e.message); }
  */
-const ESTOQUE_VERSAO = '1.5.0';
+const ESTOQUE_VERSAO = '1.5.1';
 const ABAS_EST = {
   EstoqueRel: ['Id', 'Posto', 'Codigo', 'Nome', 'Barras', 'Grupo', 'Setor', 'Qtd', 'Preco', 'RelEm'],
   EstoqueLotes: ['Id', 'Posto', 'RelEm', 'Origem', 'Arquivo', 'Por', 'Em', 'N', 'JSON'],
@@ -26,9 +26,14 @@ function lerE_(n, posto) {
     .map(function (r) { const o = {}; H.forEach(function (c, j) { o[c] = r[j] === null || r[j] === undefined ? '' : String(r[j]); }); return o; });
 }
 function nE_(s) { s = String(s == null ? '' : s).trim(); if (!s) return 0; return Number(s.indexOf(',') >= 0 ? s.replace(/\./g, '').replace(',', '.') : s) || 0; }
-function emE_(s) { return String(s || '').replace('T', ' ').slice(0, 19); }
+function emE_(s) {
+  if (s instanceof Date) return isNaN(s.getTime()) ? '' : Utilities.formatDate(s, 'America/Recife', 'yyyy-MM-dd HH:mm:ss');
+  s = String(s || '').trim(); if (!s) return ''; if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.replace('T', ' ').slice(0, 19);
+  const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/); if (m) return m[3] + '-' + m[2] + '-' + m[1] + ' ' + (m[4] || '00') + ':' + (m[5] || '00') + ':' + (m[6] || '00');
+  const d = new Date(s); return isNaN(d.getTime()) ? '' : Utilities.formatDate(d, 'America/Recife', 'yyyy-MM-dd HH:mm:ss');
+}
 function arred_(x) { return Math.round(x * 1000) / 1000; }
-function loteAtual_(posto) { const L = lerE_('EstoqueLotes', posto); L.sort(function (a, b) { return a.RelEm < b.RelEm ? -1 : 1; }); return L[L.length - 1] || null; }
+function loteAtual_(posto) { const L = lerE_('EstoqueLotes', posto).filter(function (l) { return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(l.RelEm); }); L.sort(function (a, b) { return a.RelEm < b.RelEm ? -1 : 1; }); return L[L.length - 1] || null; }
 
 /** Grava um relatório novo (substitui o do posto) se for mais recente que o atual. itens: [{c,n,b,g,s,q,p}] */
 function estoqueImportar_(posto, itens, relEm, origem, arquivo, por) {
@@ -78,7 +83,7 @@ function estoqueSincTroca_(posto) {
     const iP = ix('Posto'), iC = ix('Codigo'), iA = ix('AtualizadoEm'); if (iC < 0 || iA < 0) return null;
     let max = '', itens = [];
     v.slice(1).forEach(function (r) { if (iP >= 0 && String(r[iP]) !== tp) return; if (ix('Status') >= 0 && r[ix('Status')] && String(r[ix('Status')]) !== 'ATIVO') return;
-      const em = emE_(r[iA] instanceof Date ? Utilities.formatDate(r[iA], 'America/Recife', 'yyyy-MM-dd HH:mm:ss') : r[iA]); if (em > max) max = em;
+      const em = emE_(r[iA]); if (em > max) max = em;
       const g = function (n) { const i = ix(n); return i >= 0 ? String(r[i] == null ? '' : r[i]) : ''; };
       itens.push({ c: g('Codigo'), n: g('Nome'), b: g('Barras'), g: g('Grupo'), s: g('Categoria'), q: g('Estoque'), p: g('PrecoVenda') }); });
     const at = loteAtual_(posto); if (!max || (at && at.RelEm >= max)) return null;
