@@ -5,7 +5,7 @@
  *  Ligação no Code.gs, logo após `const a=auth_(b);`:  if(String(A).indexOf('estoque')===0) return estoque_(A,b,a);
  *  E no parcialSave (depois do upsert_): try{ estoqueAutoParcial_(b); }catch(e){ log_('estoqueAuto',b.posto,e.message); }
  */
-const ESTOQUE_VERSAO = '1.5.2';
+const ESTOQUE_VERSAO = '1.5.3';
 const ABAS_EST = {
   EstoqueRel: ['Id', 'Posto', 'Codigo', 'Nome', 'Barras', 'Grupo', 'Setor', 'Qtd', 'Preco', 'RelEm'],
   EstoqueLotes: ['Id', 'Posto', 'RelEm', 'Origem', 'Arquivo', 'Por', 'Em', 'N', 'JSON'],
@@ -28,7 +28,7 @@ function lerE_(n, posto) {
 /** Célula como texto; data que a planilha converteu sozinha volta para aaaa-mm-dd [hh:mm:ss]. */
 function celE_(v) {
   if (v === null || v === undefined) return '';
-  if (v instanceof Date) { if (isNaN(v.getTime())) return ''; const t = Utilities.formatDate(v, 'America/Recife', 'yyyy-MM-dd HH:mm:ss'); return t.slice(11) === '00:00:00' ? t.slice(0, 10) : t; }
+  if (v instanceof Date) return cel_(v);
   return String(v);
 }
 function nE_(s) { s = String(s == null ? '' : s).trim(); if (!s) return 0; return Number(s.indexOf(',') >= 0 ? s.replace(/\./g, '').replace(',', '.') : s) || 0; }

@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.5.2';
+const VERSAO='1.5.3';
 const ABAS={Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -12,7 +12,11 @@ function ss_(){ const id=PR().getProperty('PLANILHA_ID'); if(id) return Spreadsh
   return ss; }
 function aba_(n){ const ss=ss_(); let sh=ss.getSheetByName(n); if(!sh&&ABAS[n]){ sh=ss.insertSheet(n); sh.getRange('A:Z').setNumberFormat('@'); sh.getRange(1,1,1,ABAS[n].length).setValues([ABAS[n]]).setFontWeight('bold'); sh.setFrozenRows(1); } return sh; }
 function agora_(){ return Utilities.formatDate(new Date(),'America/Recife','yyyy-MM-dd HH:mm:ss'); }
-function linhas_(n){ const v=aba_(n).getDataRange().getValues(); return v.slice(1); }
+/** A planilha às vezes converte texto em Data (ex.: 2026-11-01, 23:59): volta para o texto que o app gravou. */
+let TZ_=null; function tzP_(){ return TZ_||(TZ_=ss_().getSpreadsheetTimeZone()||'America/Recife'); }
+function cel_(x){ if(!(x instanceof Date)) return x; if(isNaN(x.getTime())) return ''; if(x.getFullYear()<1901) return Utilities.formatDate(x,tzP_(),'HH:mm');
+  const t=Utilities.formatDate(x,tzP_(),'yyyy-MM-dd HH:mm:ss'); return t.slice(11)==='00:00:00'?t.slice(0,10):t; }
+function linhas_(n){ const v=aba_(n).getDataRange().getValues(); return v.slice(1).map(r=>r.map(cel_)); }
 function achar_(n,id){ const sh=aba_(n), last=sh.getLastRow(); if(last<2) return 0; const ids=sh.getRange(2,1,last-1,1).getValues(); for(let i=0;i<ids.length;i++) if(String(ids[i][0])===id) return i+2; return 0; }
 function upsert_(n,id,vals){ const sh=aba_(n), row=achar_(n,id); if(row) sh.getRange(row,1,1,vals.length).setValues([vals]); else sh.appendRow(vals); }
 function apagar_(n,id){ const row=achar_(n,id); if(row) aba_(n).deleteRow(row); }
