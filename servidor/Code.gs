@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.3.0';
+const VERSAO='1.4.0';
 const ABAS={Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -54,6 +54,7 @@ function acao_(b){ const A=b.action;
     if(String(b.nova||'').length<6) throw erro_('A senha precisa ter 6 caracteres ou mais.'); PR().setProperty('ADMIN_HASH',hash_(b.nova)); c.remove('COD_ADMIN'); log_('senha_redefinida','',''); return true; }
   const a=auth_(b);
   if(String(A).indexOf('compras')===0) return compras_(A,b,a);
+  if(String(A).indexOf('estoque')===0) return estoque_(A,b,a);
   if(A==='adminEmail'){ admin_(a); if(b.email) PR().setProperty('ADMIN_EMAIL',String(b.email).trim()); return PR().getProperty('ADMIN_EMAIL')||'apoio.escada@pichilau.com.br'; }
   if(A==='trocarSenha'){ admin_(a); if(String(b.nova||'').length<6) throw erro_('A senha precisa ter 6 caracteres ou mais.'); PR().setProperty('ADMIN_HASH',hash_(b.nova)); log_('senha_trocada','',''); return true; }
   if(A==='login') return a;
@@ -66,6 +67,7 @@ function acao_(b){ const A=b.action;
     if(A==='dias'||A==='vends'){ const ps=(b.postos||[]).map(String).filter(p=>a.admin||p===a.posto); return montar_(A==='dias'?'Parciais':'Vendedores',ps,String(b.de),String(b.ate)); }
     if(A==='parcialSave'||A==='vendSave'){ pode_(a,b.posto); const aba=A==='parcialSave'?'Parciais':'Vendedores', p=b.p, id=b.posto+'_'+b.data+'_'+String(p.h).replace(':','');
       upsert_(aba,id,[id,String(b.posto),String(b.data),String(p.h),String(p.tipo),(p.lider||{}).nome||'',JSON.stringify({p:p,nomes:b.nomes||{},setores:b.setores||{}}),agora_()]);
+      if(A==='parcialSave'){ try{ estoqueAutoParcial_(b); }catch(e){ log_('estoqueAuto',b.posto,e.message); } }
       return montar_(aba,[String(b.posto)],String(b.data),String(b.data))[0]; }
     if(A==='parcialDel'){ admin_(a); apagar_('Parciais',b.posto+'_'+b.data+'_'+b.key); log_('parcialDel',b.posto,b.data+' '+b.key); return montar_('Parciais',[String(b.posto)],String(b.data),String(b.data))[0]||null; }
     if(A==='marcas'){ pode_(a,b.posto); const row=achar_('Marcas',b.posto+'_'+b.data); if(!row) return {}; try{ return JSON.parse(aba_('Marcas').getRange(row,4).getValue()); }catch(e){ return {}; } }
