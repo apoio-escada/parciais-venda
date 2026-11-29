@@ -5,7 +5,7 @@
  *  Ligação no Code.gs, logo após `const a=auth_(b);`:  if(String(A).indexOf('estoque')===0) return estoque_(A,b,a);
  *  E no parcialSave (depois do upsert_): try{ estoqueAutoParcial_(b); }catch(e){ log_('estoqueAuto',b.posto,e.message); }
  */
-const ESTOQUE_VERSAO = '1.5.1';
+const ESTOQUE_VERSAO = '1.5.2';
 const ABAS_EST = {
   EstoqueRel: ['Id', 'Posto', 'Codigo', 'Nome', 'Barras', 'Grupo', 'Setor', 'Qtd', 'Preco', 'RelEm'],
   EstoqueLotes: ['Id', 'Posto', 'RelEm', 'Origem', 'Arquivo', 'Por', 'Em', 'N', 'JSON'],
@@ -23,7 +23,13 @@ function abaE_(n) {
 function lerE_(n, posto) {
   const sh = abaE_(n), last = sh.getLastRow(), H = ABAS_EST[n]; if (last < 2) return [];
   return sh.getRange(2, 1, last - 1, H.length).getValues().filter(function (r) { return !posto || String(r[1]) === String(posto); })
-    .map(function (r) { const o = {}; H.forEach(function (c, j) { o[c] = r[j] === null || r[j] === undefined ? '' : String(r[j]); }); return o; });
+    .map(function (r) { const o = {}; H.forEach(function (c, j) { o[c] = celE_(r[j]); }); return o; });
+}
+/** Célula como texto; data que a planilha converteu sozinha volta para aaaa-mm-dd [hh:mm:ss]. */
+function celE_(v) {
+  if (v === null || v === undefined) return '';
+  if (v instanceof Date) { if (isNaN(v.getTime())) return ''; const t = Utilities.formatDate(v, 'America/Recife', 'yyyy-MM-dd HH:mm:ss'); return t.slice(11) === '00:00:00' ? t.slice(0, 10) : t; }
+  return String(v);
 }
 function nE_(s) { s = String(s == null ? '' : s).trim(); if (!s) return 0; return Number(s.indexOf(',') >= 0 ? s.replace(/\./g, '').replace(',', '.') : s) || 0; }
 function emE_(s) {
@@ -32,6 +38,7 @@ function emE_(s) {
   const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/); if (m) return m[3] + '-' + m[2] + '-' + m[1] + ' ' + (m[4] || '00') + ':' + (m[5] || '00') + ':' + (m[6] || '00');
   const d = new Date(s); return isNaN(d.getTime()) ? '' : Utilities.formatDate(d, 'America/Recife', 'yyyy-MM-dd HH:mm:ss');
 }
+function linhaTexto_(n, row) { const sh = abaE_(n); sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setNumberFormat('@').setValues([row.map(String)]); }
 function arred_(x) { return Math.round(x * 1000) / 1000; }
 function loteAtual_(posto) { const L = lerE_('EstoqueLotes', posto).filter(function (l) { return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(l.RelEm); }); L.sort(function (a, b) { return a.RelEm < b.RelEm ? -1 : 1; }); return L[L.length - 1] || null; }
 
@@ -57,7 +64,7 @@ function estoqueImportar_(posto, itens, relEm, origem, arquivo, por) {
   const tudo = outros.concat(linhas);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, ABAS_EST.EstoqueRel.length).clearContent();
   sh.getRange(2, 1, tudo.length, ABAS_EST.EstoqueRel.length).setNumberFormat('@').setValues(tudo);
-  abaE_('EstoqueLotes').appendRow([Utilities.getUuid().slice(0, 8), posto, relEm, origem, String(arquivo || '').slice(0, 120), String(por || ''), agora_(), String(linhas.length), JSON.stringify({ base: base, div: div.slice(0, 300), nDiv: div.length, ant: ant.lote ? ant.lote.relEm : '' })]);
+  linhaTexto_('EstoqueLotes', [Utilities.getUuid().slice(0, 8), posto, relEm, origem, String(arquivo || '').slice(0, 120), String(por || ''), agora_(), String(linhas.length), JSON.stringify({ base: base, div: div.slice(0, 300), nDiv: div.length, ant: ant.lote ? ant.lote.relEm : '' })]);
   log_('estoqueImportar', posto, origem + ' ' + relEm + ' ' + linhas.length + ' produtos');
   return { ok: true, relEm: relEm, n: linhas.length, nDiv: div.length };
 }
@@ -141,7 +148,7 @@ function estoque_(A, b, a) {
     if (A === 'estoqueVerificar') return estoqueVerificar_(posto, String(b.data), quemNome_(a));
     if (A === 'estoqueResolver') { const st = String(b.status || ''); if (['COBRADO', 'DESISTIDO', 'PENDENTE', 'CANCELADO', ''].indexOf(st) < 0) throw erro_('Situação inválida.');
       const sh = abaE_('EstoqueVerif'), id = String(b.id), L = lerE_('EstoqueVerif'), i = L.findIndex(function (r) { return r.Id === id; }), row = [id, posto, st, String(b.obs || '').slice(0, 200), quemNome_(a), agora_()];
-      if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setNumberFormat('@').setValues([row]); else sh.appendRow(row);
+      if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setNumberFormat('@').setValues([row]); else linhaTexto_('EstoqueVerif', row);
       const dia = String(b.dia || ''); const r = dia ? estoqueVerificar_(posto, dia, quemNome_(a)) : null; log_('estoqueResolver', posto, id + ' ' + st); return { ok: true, verif: r }; }
   } finally { lock.releaseLock(); }
   throw erro_('Ação desconhecida: ' + A);
