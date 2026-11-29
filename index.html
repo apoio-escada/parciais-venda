@@ -244,7 +244,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.10.0';
+const VERSAO='2.10.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1163,7 +1163,7 @@ function aggProdutos(cfg,de,ate,filtro){ const P={}, porDS=Array(7).fill(0), nDS
       const x=P[it.c]=P[it.c]||{c:it.c,n:dd.nomes?.[it.c]||it.n||it.c,s:dd.setores?.[it.s]||it.s||'',cat:c?.nome||'',un:c?.un==='L'?'L':'un',q:0,v:0,ds:Array(7).fill(0),sem:Array(6).fill(0),dias:0};
       x.q+=+it.q||0; x.v+=+it.v||0; x.ds[ds]+=+it.v||0; x.sem[sm]+=+it.v||0; x.dias++; porDS[ds]+=+it.v||0; porSem[sm]+=+it.v||0 } }
   return {P,porDS,nDS,porSem,nSem,dias} }
-function curvaABC(lista,rg){ const tot=lista.reduce((a,x)=>a+x.v,0)||1; let ac=0; lista.forEach((x,i)=>{ x.rank=i+1; x.pct=x.v/tot; ac+=x.v; x.ac=ac/tot; x.abc=x.ac-x.pct<rg.a/100?'A':x.ac-x.pct<rg.b/100?'B':'C' }); return tot }
+function curvaABC(lista,rg){ const soma=lista.reduce((a,x)=>a+x.v,0), tot=soma||1; let ac=0; lista.forEach((x,i)=>{ x.rank=i+1; x.pct=x.v/tot; ac+=x.v; x.ac=ac/tot; x.abc=x.ac-x.pct<rg.a/100?'A':x.ac-x.pct<rg.b/100?'B':'C' }); return soma }
 function melhorIdx(arr,n,ini){ let mi=-1,mv=-1; for(let i=ini||0;i<arr.length;i++){ if(!n[i]) continue; const m=arr[i]/n[i]; if(m>mv){mv=m;mi=i} } return mi }
 const NOME_SEM=['','1ª semana (1–7)','2ª semana (8–14)','3ª semana (15–21)','4ª semana (22–28)','5ª semana (29–31)'];
 async function relProdutos(out,cfg,de,ate){ const rg=regraCompra(cfg), filtro=S.prodFiltro||'mix', busca=semAc(S.prodBusca||'');
