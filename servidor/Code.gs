@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.5.3';
+const VERSAO='1.6.0';
 const ABAS={Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -63,6 +63,7 @@ function acao_(b){ const A=b.action;
   if(A==='trocarSenha'){ admin_(a); if(String(b.nova||'').length<6) throw erro_('A senha precisa ter 6 caracteres ou mais.'); PR().setProperty('ADMIN_HASH',hash_(b.nova)); log_('senha_trocada','',''); return true; }
   if(A==='login') return a;
   if(A==='cfgs'){ const all=cfgs_(), o={}; Object.keys(all).forEach(k=>{ if(a.admin||k===a.posto){ const c=all[k].cfg; c.temPin=!!all[k].pin; c.temTeams=!!PR().getProperty('TEAMS_'+k); o[k]=c; } }); return o; }
+  if(A==='planilhaBaixar'){ gerente_(a,b.posto); return planilhaBaixar_(String(b.url||'')); }
   const lock=LockService.getScriptLock(); lock.waitLock(20000);
   try{
     if(A==='cfgSave'){ const c=b.cfg, k=String(c.codigo); gerente_(a,k); if(!a.admin&&(b.pin||!cfgs_()[k])) throw erro_('Só o administrador cria posto ou troca o PIN.','perm'); delete c.temPin; delete c.temTeams; const old=cfgs_()[k];
@@ -123,3 +124,11 @@ function encaminhar_(posto,m,de){ const c=cfgs_()[String(posto)], cfg=c?c.cfg:{}
 function configurar(){ const ss=ss_(); MailApp.getRemainingDailyQuota(); try{ UrlFetchApp.fetch('https://www.google.com',{muteHttpExceptions:true}); }catch(e){} Logger.log('Planilha: '+ss.getUrl()); }
 /** Emergência: apaga a senha do administrador; o próximo login de administrador cria a nova. */
 function redefinirSenhaAdmin(){ PR().deleteProperty('ADMIN_HASH'); Logger.log('Senha do administrador apagada.'); }
+
+/** Metas: baixa a planilha do gerente pelo link (Google Planilhas da conta, ou OneDrive/SharePoint compartilhado como "qualquer pessoa com o link"). */
+function planilhaBaixar_(u){ if(!/^https:\/\//i.test(u)) throw erro_('Link inválido.');
+  const ok=r=>{ if(r.getResponseCode()!==200) return null; const by=r.getBlob().getBytes(); return by.length>4&&by[0]===0x50&&by[1]===0x4B?by:null; };
+  const g=u.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/);
+  const tent=g?['https://docs.google.com/spreadsheets/d/'+g[1]+'/export?format=xlsx']:[u+(u.indexOf('?')>=0?'&':'?')+'download=1',u];
+  for(let i=0;i<tent.length;i++){ try{ const r=UrlFetchApp.fetch(tent[i],{muteHttpExceptions:true,followRedirects:true,headers:g?{Authorization:'Bearer '+ScriptApp.getOAuthToken()}:{}}); const by=ok(r); if(by) return {base64:Utilities.base64Encode(by),tam:by.length}; }catch(e){} }
+  throw erro_('Não consegui baixar a planilha pelo link. No OneDrive/SharePoint, compartilhe como "Qualquer pessoa com o link" (só leitura) ou baixe uma cópia e anexe aqui.'); }
