@@ -134,6 +134,45 @@ dialog::backdrop{background:rgba(10,16,24,.55)}
 .msg.nova>summary{border-left:4px solid var(--orange);padding-left:8px}.atalho{flex-direction:column;gap:2px}.atalho .st{font-size:12px;font-weight:600;color:var(--muted)}.atalho .st.ok{color:var(--ok)}.atalho .st.bad{color:var(--bad)}
 @media print{.tabs,#selPosto,.noprint,.btn,.chips,details,#toast,header .row{display:none!important}body{background:#fff}.card{break-inside:avoid;box-shadow:none;border:1px solid #ccc}h2{break-after:avoid}}
 section.blk{position:relative}.blkbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1.5px dashed var(--line);border-radius:10px;padding:6px 10px;margin:10px 0 4px;cursor:grab;font-weight:700}.blk.dragalvo{outline:3px dashed var(--orange);outline-offset:2px}
+/* v2.15: tela larga, anotações, bombas, destaques, barras */
+@media (min-width:1100px){ main{max-width:1560px} #v-inicio .blkgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;align-items:start} #v-inicio .blk.full{grid-column:1/-1} dialog#dlgG{max-width:1100px} }
+@media (min-width:1750px){ #v-inicio .blkgrid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.blk{min-width:0}
+dialog#dlgG{max-width:min(1100px,96vw);width:calc(100% - 20px);max-height:92vh;overflow:auto;border:0;border-radius:14px;padding:18px;background:var(--card);color:var(--ink)}
+dialog#dlgG::backdrop{background:rgba(10,16,24,.55)}
+.bombas{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.bomba-box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;cursor:pointer}
+.bomba-box:hover{border-color:var(--blue)}
+.bomba-rot{font:700 15px/1.1 var(--fd);min-height:2.2em;display:flex;align-items:center;justify-content:center}
+svg.bomba{width:100%;max-width:150px;height:auto;display:block;margin:0 auto}
+svg.bomba .liq{transform-box:fill-box;transform-origin:50% 100%;animation:encher 1.2s ease-out}
+svg.bomba .gota{animation:gota 1.4s ease-in infinite}
+@keyframes encher{from{transform:scaleY(0)}}
+@keyframes gota{0%{transform:translateY(0);opacity:1}80%{opacity:1}100%{transform:translateY(26px);opacity:0}}
+@media (prefers-reduced-motion: reduce){ svg.bomba .liq,svg.bomba .gota{animation:none} }
+.bhs{display:flex;flex-direction:column;gap:6px}
+.bh{display:grid;grid-template-columns:minmax(90px,32%) 1fr auto;gap:8px;align-items:center;font-size:14px}
+.bh[role=button]{cursor:pointer}.bh[role=button]:hover .bh-n{text-decoration:underline}
+.bh-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.bh-n small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.bh-b{position:relative;height:14px;background:var(--tank);border-radius:7px;overflow:visible}.bh-b i{display:block;height:100%;border-radius:7px}
+.bh-b em{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--ink);opacity:.6}
+.bh b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.destaques{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+.dest{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.dest.vazio{cursor:default;opacity:.75}.dest-t{font:700 13px/1 var(--fd);color:var(--orange);text-transform:uppercase;letter-spacing:.4px}
+.foto.mini{width:52px;height:52px;line-height:52px;font-size:20px;margin:6px auto 2px}
+.foto.grande{width:84px;height:84px;line-height:84px;font-size:30px;margin:0;flex:none}
+.ficha{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.lnk{color:inherit;font-weight:700;text-decoration:underline dotted}
+.lid-info{margin-top:6px;line-height:1.3;text-align:center}
+#notas{position:fixed;z-index:9;top:0;right:0;bottom:0;width:min(360px,90vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-6px 0 22px rgba(0,0,0,.18);transform:translateX(105%);transition:transform .25s;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px;overflow:auto}
+#notas.on{transform:none}
+#notasBg{position:fixed;inset:0;z-index:8;background:rgba(10,16,24,.45);display:none}#notasBg.on{display:block}
+#notasAba{position:fixed;z-index:6;right:0;top:42%;writing-mode:vertical-rl;transform:rotate(180deg);background:var(--orange);color:#1b1206;border:0;border-radius:0 10px 10px 0;padding:12px 7px;font:700 14px var(--fb);box-shadow:2px -2px 8px rgba(0,0,0,.2);cursor:pointer}
+.notas-lista{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.nota{border:1px solid var(--line);border-radius:10px;padding:8px;font-size:14px;background:var(--paper)}.nota.feita{opacity:.6}.nota.feita div:nth-child(2){text-decoration:line-through}
+@media (min-width:1100px){ body.notas-fixo{padding-right:360px} body.notas-fixo #notas{transform:none;box-shadow:none;z-index:7} body.notas-fixo #notasBg{display:none!important} body.notas-fixo #notasAba{display:none} body.notas-fixo .tabs{right:360px} }
+@media print{ #notas,#notasAba,#notasBg,#btNotas{display:none!important} body.notas-fixo{padding-right:0} }
 </style>
 </head>
 <body>
@@ -151,7 +190,7 @@ section.blk{position:relative}.blkbar{display:flex;justify-content:space-between
 </main>
 <nav class="tabs" aria-label="Menu">
   <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Início</a>
-  <a href="#enviar" data-v="enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Enviar</a>
+  <a href="#enviar" data-v="enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Anexar</a>
   <a href="#relatorios" data-v="relatorios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>Relatórios</a>
   <a href="#metas" data-v="metas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Metas</a>
   <a href="#mensagens" data-v="mensagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mensagens</a>
@@ -245,7 +284,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.14.0';
+const VERSAO='2.15.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -365,8 +404,9 @@ async function fotoDe(p,id){ const k=p+'-'+id; if(!(k in S.fotos)){ S.fotos[k]=n
 function htmlFoto(src,nome,cls='foto'){return src?`<img class="${cls}" src="${src}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc(iniciais(nome))}</div>`}
 function corP(p){return p>=1?'var(--ok)':p>=.9?'var(--orange)':'var(--bad)'}
 /* ---------- v2.14: ordem dos blocos do Início (por aparelho e login) e gráfico do posto ---------- */
-const ORDEM_PADRAO=['parcial','lider','grafico','rank','colParc','listaMV','posto','equipe'];
-function ordemInicio(ids){ let o=[]; try{ o=JSON.parse(lsGet('ordemIni_'+meuQuem())||'[]') }catch{} o=o.filter(x=>ids.includes(x)); ORDEM_PADRAO.concat(ids).forEach(x=>{ if(ids.includes(x)&&!o.includes(x)) o.push(x) }); return o }
+const ORDEM_PADRAO=['destaques','parcial','bombas','lider','grafico','rank','colParc','listaMV','posto','equipe'];
+function ordemInicio(ids){ let o=[]; try{ o=JSON.parse(lsGet('ordemIni_'+meuQuem())||'[]') }catch{} o=o.filter(x=>ids.includes(x)); const vazio=!o.length; ORDEM_PADRAO.concat(ids).forEach(x=>{ if(ids.includes(x)&&!o.includes(x)){ const i=ORDEM_PADRAO.indexOf(x); if(vazio||i<0) o.push(x); else o.splice(Math.min(o.length,i),0,x) } }); return o }
+function largCheia(){ try{ const a=JSON.parse(lsGet('iniLarg_'+meuQuem())||'null'); if(Array.isArray(a)) return a }catch{} return ['destaques','bombas'] }
 function salvarOrdem(o){ lsSet('ordemIni_'+meuQuem(),JSON.stringify(o)) }
 function ligarOrganizar(el){ const ids=()=>$$('[data-blk]',el).map(x=>x.dataset.blk); const mover=(id,dz)=>{ const o=ordemInicio(ids()), i=o.indexOf(id), j=i+dz; if(j<0||j>=o.length) return; [o[i],o[j]]=[o[j],o[i]]; salvarOrdem(o); vInicio() };
   $$('[data-up]',el).forEach(b=>b.onclick=()=>mover(b.dataset.up,-1)); $$('[data-dn]',el).forEach(b=>b.onclick=()=>mover(b.dataset.dn,1));
@@ -390,7 +430,7 @@ async function vInicio(){ const el=$('#v-inicio');
   if(S.posto==='REDE') return inicioRede(el);
   const cfg=cfgMes(cfgDe(S.posto),hoje()), d=S.dias[S.posto+'_'+hoje()];
   const parc=parciaisOrd(d); const sel=(S.parcSel&&d?.parciais[S.parcSel])||parc[parc.length-1];
-  let h=htmlAtalhos(cfg)+`<div class="row" style="margin:2px 2px 10px;align-items:flex-end"><label class="f" style="margin:0;max-width:190px">Ver o dia<input type="date" id="iniData" value="${hoje()}" max="${hojeReal()}"></label>${S.dataRef?'<button class="btn alt sm" id="iniHoje">Voltar para hoje</button>':''}<button class="btn alt sm noprint" id="iniPrint">Imprimir</button><button class="btn alt sm noprint" id="iniOrg">${S.organizar?'✓ Pronto':'↕ Organizar tela'}</button></div>`; const topo=h; h='';
+  let h=htmlAtalhos(cfg)+`<div class="row" style="margin:2px 2px 10px;align-items:flex-end"><label class="f" style="margin:0;max-width:190px">Ver o dia<input type="date" id="iniData" value="${hoje()}" max="${hojeReal()}"></label>${S.dataRef?'<button class="btn alt sm" id="iniHoje">Voltar para hoje</button>':''}<button class="btn alt sm noprint" id="iniPrint">Imprimir</button><button class="btn alt sm noprint" id="iniOrg">${S.organizar?'✓ Pronto':'↕ Organizar tela'}</button><a class="btn orange sm noprint" href="#enviar">📎 Anexar arquivo</a></div>`; const topo=h; h='';
   if(!sel){ h+=`<div class="card vazio"><h3>Sem parcial hoje</h3><p>Anexe o relatório do B2Click para ver como o dia está indo.</p>${(()=>{const u=Object.values(S.dias).filter(x=>x.posto===S.posto&&x.data<hoje()&&Object.keys(x.parciais||{}).length).sort((x,y)=>x.data<y.data?-1:1).pop();return u?`<button class="btn sm" id="iniUlt" data-d="${u.data}" style="margin:0 0 10px">Ver a última parcial (${u.data.slice(8)}/${u.data.slice(5,7)})</button><br>`:''})()}<a class="btn orange" href="#enviar">Enviar parcial</a></div>`; }
   else {
     const v=calc(cfg,sel.itens).v; const fim=(sel.tipo==='fech'&&sel.turno===cfg.fechamentos.length-1)?1440:hmin(sel.h);
@@ -401,21 +441,23 @@ async function vInicio(){ const el=$('#v-inicio');
     h+=`<div class="card" style="padding:6px 6px 2px"><div class="scroll">${tabelaParcial(cfg,v,fim,sel.h)}</div></div>`;
     h+=`<div class="row" style="margin-bottom:6px"><button class="btn alt sm" id="btImgHoje">Imagem para o WhatsApp</button></div><div id="imgHoje"></div>`;
   }
-  const B={parcial:{t:'Parcial do dia',html:h},
+  const B={destaques:{t:'Destaques',html:'<h2>Destaques</h2><div id="destaques"></div>'},bombas:{t:'Bombas: vendas × metas',html:'<h2>Bombas: vendas × metas</h2><div id="bombas"></div>'},parcial:{t:'Parcial do dia',html:h},
     grafico:{t:'Posto: vendas × metas e projeção do mês',html:'<h2>Posto: vendas × metas e projeção do mês</h2><div id="grafPosto"></div>'},
-    lider:{t:'Por líder',html:`<h2>Por líder</h2><div class="chips" role="group" aria-label="Período">${[['hoje','Hoje'],['7','7 dias'],['mes','Este mês']].map(([k,t])=>`<button class="chip" data-dp="${k}" aria-pressed="${S.dashPer===k}">${t}</button>`).join('')}</div><div id="dashCat"></div><div id="dashLid"></div>`},
+    lider:{t:'Por líder',html:`<h2>Por líder</h2><div class="chips" role="group" aria-label="Período">${[['hoje','Hoje'],['7','7 dias'],['mes','Este mês'],['ano','Ano']].map(([k,t])=>`<button class="chip" data-dp="${k}" aria-pressed="${S.dashPer===k}">${t}</button>`).join('')}</div><div id="dashCat"></div><div id="dashLid"></div>`},
     rank:{t:'Melhores vendedores por produto',html:'<h2>Melhores vendedores por produto</h2><div id="rankVend"></div>'},
     colParc:{t:'Colaboradores nesta parcial',html:sel?'<h2>Colaboradores nesta parcial</h2><div id="colParc"></div>':''},
     listaMV:{t:'Colaboradores: meta × vendas',html:'<h2>Colaboradores: meta × vendas</h2><div id="listaMV"></div>'},
     posto:{t:'Posto: realizado × meta',html:'<h2>Posto: realizado × meta</h2><div id="painelPosto"></div>'},
     equipe:{t:'Dia e mês da equipe',html:'<h2>Dia e mês da equipe</h2><div id="painelEquipe"></div>'}};
   const ordem=ordemInicio(Object.keys(B));
-  h=topo+ordem.filter(id=>B[id].html).map((id,i,a)=>`<section class="blk" data-blk="${id}" ${S.organizar?'draggable="true"':''}>${S.organizar?`<div class="blkbar"><span>☰ ${esc(B[id].t)}</span><span><button class="btn alt sm" data-up="${id}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn alt sm" data-dn="${id}" ${i<a.length-1?'':'disabled'} aria-label="Descer">↓</button></span></div>`:''}${B[id].html}</section>`).join('')+`<p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
+  const LG=largCheia();
+  h=topo+'<div class="blkgrid">'+ordem.filter(id=>B[id].html).map((id,i,a)=>`<section class="blk ${LG.includes(id)?'full':''}" data-blk="${id}" ${S.organizar?'draggable="true"':''}>${S.organizar?`<div class="blkbar"><span>☰ ${esc(B[id].t)}</span><span><button class="btn alt sm lgbt" data-lg="${id}" title="Largura no computador">${LG.includes(id)?'⇤⇥ inteira':'½ metade'}</button><button class="btn alt sm" data-up="${id}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn alt sm" data-dn="${id}" ${i<a.length-1?'':'disabled'} aria-label="Descer">↓</button></span></div>`:''}${B[id].html}</section>`).join('')+'</div>'+`<p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
   el.innerHTML=h;
   const mudaData=v=>{ S.dataRef=(!v||v>=hojeReal())?null:v; DATA_REF=S.dataRef; S.parcSel=null; carregadoRecente={}; vInicio() };
   if($('#iniData')) $('#iniData').onchange=e=>mudaData(e.target.value); if($('#iniHoje')) $('#iniHoje').onclick=()=>mudaData(null); if($('#iniUlt')) $('#iniUlt').onclick=e=>mudaData(e.currentTarget.dataset.d); if($('#iniPrint')) $('#iniPrint').onclick=()=>window.print(); $$('[data-atid]',el).forEach(x=>x.addEventListener('click',()=>{ const a=atalhosDe(cfg).find(y=>(y.id||y.nome)===x.dataset.atid); if(a) clicarAtalho(cfg,a); setTimeout(()=>marcarAtalhos(el,cfg),400) })); marcarAtalhos(el,cfg);
   $$('.lt',el).forEach(b=>b.onclick=()=>{S.parcSel=b.dataset.k;vInicio()});
-  $('#iniOrg').onclick=()=>{ S.organizar=!S.organizar; vInicio() }; if(S.organizar) ligarOrganizar(el);
+  $('#iniOrg').onclick=()=>{ S.organizar=!S.organizar; vInicio() }; if(S.organizar){ ligarOrganizar(el); $$('[data-lg]',el).forEach(b=>b.onclick=()=>{ const L=largCheia(), id=b.dataset.lg; lsSet('iniLarg_'+meuQuem(),JSON.stringify(L.includes(id)?L.filter(x=>x!==id):[...L,id])); vInicio() }) }
+  try{ destaques($('#destaques'),cfgDe(S.posto)) }catch(e){ console.error(e); $('#destaques').innerHTML='' } try{ blocoBombas($('#bombas'),cfgDe(S.posto)) }catch(e){ console.error(e); $('#bombas').innerHTML='' }
   try{ grafPosto($('#grafPosto'),cfgDe(S.posto)) }catch(e){ $('#grafPosto').innerHTML='' }
   $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio()});
   if(sel) $('#btImgHoje').onclick=async()=>{await fontes();mostrarImagem($('#imgHoje'),imgParcial(cfg,S.posto,d.data,sel),`parcial_${S.posto}_${d.data}_${sel.h.replace(':','')}.png`,textoParcial(cfg,d.data,sel),emailDe(cfg))};
@@ -432,13 +474,13 @@ function tabelaParcial(cfg,v,fim,h){ const linha=(c)=>{const r=v[c.id]||0, ma=c.
 async function dashLideres(box,cfg){
   const ativos=(cfg.lideres||[]).filter(l=>l.ativo!==false);
   if(!ativos.length){box.innerHTML=`<div class="card vazio">Cadastre os líderes e as fotos em Ajustes para ver o painel da equipe.</div>`;return}
-  const de=S.dashPer==='hoje'?hoje():S.dashPer==='7'?addDias(hoje(),-6):hoje().slice(0,8)+'01';
+  const de=deDash(S.dashPer);
   const ag=agregarLideres(cfg.codigo,de,hoje());
   const lista=ativos.map(l=>{const a=ag[l.id];const pc=a?somaG(cfg,a.v,'comb')/(somaG(cfg,a.m,'comb')||1):null, pm=a?somaG(cfg,a.v,'mix')/(somaG(cfg,a.m,'mix')||1):null;return {l,a,pc,pm,sc:a?(pc+pm)/2:-1}}).sort((x,y)=>y.sc-x.sc);
   const tanque=(p,rot)=>{const alt=p==null?0:Math.min(1,p/1.3);return `<div class="tq"><div class="corpo"><span class="alvo" style="bottom:${100/1.3}%"></span><i style="height:${alt*100}%;background:${p==null?'transparent':corP(p)}"></i></div><b style="color:${p==null?'var(--muted)':corP(p)}">${p==null?'–':fmtP(p)}</b><span>${rot}</span></div>`};
-  box.innerHTML=`<div class="lideres">${lista.map((x,i)=>`<div class="lider" data-lid="${x.l.id}" role="button" tabindex="0" style="cursor:pointer"><span class="rank ${i===0&&x.a?'r1':''}">${x.a?i+1+'º':''}</span><span data-foto="${x.l.id}">${htmlFoto(null,x.l.nome)}</span><div class="nome">${esc(x.l.nome)}</div><div class="small muted">${x.a?x.a.n+(x.a.modelo?(x.a.n>1?' dias':' dia'):(x.a.n>1?' turnos':' turno')):'sem venda no período'}</div><div data-obb="${x.l.id}" style="min-height:24px;margin-top:4px"></div><div class="tanques">${tanque(x.pc,'Comb.')}${tanque(x.pm,'Mix')}</div></div>`).join('')}</div>
-  <p class="small muted">${usaEquipe(cfg)?'Tanque cheio até a linha tracejada = meta da equipe batida. Meta e vendas do líder = soma dos colaboradores dele (líder de cada um + escala; quem trabalha na folga conta para o líder do horário).':`Tanque cheio até a linha tracejada = meta do turno batida. Conta só os turnos fechados (${cfg.fechamentos.join(', ')}).`} Toque no líder para ver obrigações, parciais e equipe.</p>`;
-  $$('[data-lid]',box).forEach(c=>{c.onclick=()=>abrirLider(cfg,c.dataset.lid);c.onkeydown=e=>{if(e.key==='Enter')abrirLider(cfg,c.dataset.lid)}});
+  box.innerHTML=`<div class="lideres">${lista.map((x,i)=>`<div class="lider" data-lid="${x.l.id}" role="button" tabindex="0" style="cursor:pointer"><span class="rank ${i===0&&x.a?'r1':''}">${x.a?i+1+'º':''}</span><span data-foto="${x.l.id}">${htmlFoto(null,x.l.nome)}</span><div class="nome">${esc(x.l.nome)}</div><div class="small muted">${x.a?x.a.n+(x.a.modelo?(x.a.n>1?' dias':' dia'):(x.a.n>1?' turnos':' turno')):'sem venda no período'}</div><div data-obb="${x.l.id}" style="min-height:24px;margin-top:4px"></div><div class="tanques">${tanque(x.pc,'Comb.')}${tanque(x.pm,'Mix')}</div>${infoLid(cfg,x.a,de,hoje())}</div>`).join('')}</div>
+  <p class="small muted">${usaEquipe(cfg)?'Tanque cheio até a linha tracejada = meta da equipe batida. Meta e vendas do líder = soma dos colaboradores dele (líder de cada um + escala; quem trabalha na folga conta para o líder do horário).':`Tanque cheio até a linha tracejada = meta do turno batida. Conta só os turnos fechados (${cfg.fechamentos.join(', ')}).`} Toque no líder para ver a equipe (produtividade, meta, venda, projeção), obrigações e parciais.</p>`;
+  $$('[data-lid]',box).forEach(c=>{c.onclick=()=>detalheLider(cfg,c.dataset.lid);c.onkeydown=e=>{if(e.key==='Enter')detalheLider(cfg,c.dataset.lid)}});
   try{ const mk=await marcasDe(cfg.codigo,hoje()); for(const x of lista){ const obs=obrigHoje(cfg,x.l,hoje()); const b=box.querySelector(`[data-obb="${x.l.id}"]`); if(b&&obs.length){const f=obs.filter(o=>mk[o.id+'_'+x.l.id]).length; b.innerHTML=`<span class="pill ${f===obs.length?'ok':'bad'}">${f}/${obs.length} obrigações</span>`} } }catch{}
   for(const x of lista){ const src=await fotoDe(cfg.codigo,x.l.id); if(src){const s=box.querySelector(`[data-foto="${x.l.id}"]`); if(s) s.innerHTML=htmlFoto(src,x.l.nome)} }
 }
@@ -500,8 +542,8 @@ Store.marcar=async(p,d,k,v)=>{ if(S.mode==='db'){ const ref=DB.doc('marcas/'+p+'
   const o=LOC.get(); o.marcas=o.marcas||{}; const mm=o.marcas[p+'_'+d]=o.marcas[p+'_'+d]||{}; if(v) mm[k]=v; else delete mm[k]; LOC.set(o) };
 async function marcasDe(p,d){ const k=p+'_'+d; if(!S.marcas) S.marcas={}; if(!S.marcas[k]) S.marcas[k]=await Store.marcas(p,d); return S.marcas[k] }
 function textoParcial(cfg,data,p){ const v=calc(cfg,p.itens).v; const L=[`*POSTO ${cfg.nome}* – ${dataBR(data)} ${p.h}`,`Líder: ${p.lider?.nome||'–'} (${p.tipo==='fech'?'fecha turno '+cfg.fechamentos[p.turno]:'acompanhamento'})`,''];
-  grupo(cfg,'comb').forEach(c=>L.push(`${c.nome}: ${fmtL(v[c.id])} de ${fmtL(c.meta)} L`)); L.push(`*Combustíveis: ${fmtL(somaG(cfg,v,'comb'))} de ${fmtL(metaG(cfg,'comb'))} L*`,'');
-  grupo(cfg,'mix').forEach(c=>L.push(`${c.nome}: ${fmtR(v[c.id])} de ${fmtR(c.meta)}`)); L.push(`*Mix produtos: ${fmtR(somaG(cfg,v,'mix'))} de ${fmtR(metaG(cfg,'mix'))}*`);
+  const pd=(r,m)=>m?' ('+fmtP(r/m)+' da meta do dia)':''; grupo(cfg,'comb').forEach(c=>L.push(`${c.nome}: ${fmtL(v[c.id])} de ${fmtL(c.meta)} L${pd(v[c.id],c.meta)}`)); L.push(`*Combustíveis: ${fmtL(somaG(cfg,v,'comb'))} de ${fmtL(metaG(cfg,'comb'))} L${pd(somaG(cfg,v,'comb'),metaG(cfg,'comb'))}*`,'');
+  grupo(cfg,'mix').forEach(c=>L.push(`${c.nome}: ${fmtR(v[c.id])} de ${fmtR(c.meta)}${pd(v[c.id],c.meta)}`)); L.push(`*Mix produtos: ${fmtR(somaG(cfg,v,'mix'))} de ${fmtR(metaG(cfg,'mix'))}${pd(somaG(cfg,v,'mix'),metaG(cfg,'mix'))}*`);
   if(p.obs) L.splice(2,0,'Obs: '+p.obs); const dm=cfg.duramais; if(dm){const a=v[dm.comum]||0,b=v[dm.dura]||0; L.push('',`Mix Duramais: ${fmtN(a+b?b/(a+b)*100:0,2)}%`)} return L.join('\n') }
 async function abrirLider(cfg,id){ const l=(cfg.lideres||[]).find(x=>x.id===id); if(!l) return; const data=hoje(); let mk={}; try{ mk=await marcasDe(cfg.codigo,data) }catch{}
   const obs=obrigHoje(cfg,l,data), d=S.dias[cfg.codigo+'_'+data]; const ps=parciaisOrd(d).filter(p=>p.lider?.id===id); const ts=d?turnos(d).filter(t=>t.lider.id===id):[]; const foto=await fotoDe(cfg.codigo,id);
@@ -674,9 +716,10 @@ async function vMetas(){ const el=$('#v-metas');
     <div class="small muted" style="margin:6px 0">Líderes: meta do mês</div>${L.map(l=>ind('lid',l.id,l.nome)).join('')||'<p class="small muted">Sem líderes.</p>'}
     ${blocoPlanilha(cfg,mes,m)}<button class="btn alt sm" id="mDistrib" style="margin-top:6px">Distribuir meta do posto pelos dias de cada um</button>
     <button class="btn orange" id="mSalvar" style="width:100%;margin-top:8px">Salvar metas de ${mes.slice(5)}/${mes.slice(0,4)}</button></div>`; }
+  if(!S.canEdit) h+=cardCorrMeta(cfg);
   el.innerHTML=h;
   $$('[data-mm]',el).forEach(b=>b.onclick=()=>{S.metaMed=b.dataset.mm;vMetas()});
-  if(!S.canEdit) return;
+  if(!S.canEdit){ ligarCorrMeta(el,cfg); return }
   $('#mMes').onchange=()=>{S.metaMesEd=$('#mMes').value;S.metaPre=null;S.metaColab=null;S.metaTot=null;vMetas()}; ligarPlanilha(el,cfg);
   $('#mCopiar').onclick=()=>{ const mes=$('#mMes').value; const d=new Date(+mes.slice(0,4),+mes.slice(5,7)-2,1); const ant=`${d.getFullYear()}-${pad(d.getMonth()+1)}`; const o=(cfg.metasMes||{})[ant]; if(!o) return toast('O mês anterior não tem metas salvas'); S.metaPre=JSON.parse(JSON.stringify(o)); vMetas(); toast('Copiado. Confira e salve.') };
   if($('#mDistrib')) $('#mDistrib').onclick=()=>{ const mes=$('#mMes').value, ini=mes+'-01', nd=nDias(ini,fimMes(ini)); let mc=0,mx=0;
@@ -700,7 +743,7 @@ const DASH_OPC=cfg=>[{k:'comb',n:'Combustíveis',un:'L'},{k:'dura',n:'Duramais',
 function valK(cfg,v,k){ if(k==='comb'||k==='mix') return somaG(cfg,v,k); if(k==='dura'){ const dm=cfg.duramais,a=v[dm?.comum]||0,b=v[dm?.dura]||0; return a+b?b/(a+b):0 } return v[k]||0 }
 function dashCols(){ try{ const a=JSON.parse(lsGet('dashCols')||'null'); if(Array.isArray(a)&&a.length) return a }catch{} return ['comb','dura'] }
 function baixarImgTab(box,o,nome){ fontes().then(()=>mostrarImagem(box,imgTabela(o.titulo,o.sub,o.cols,o.linhas),nome,'',emailDe(cfgDe(S.posto)))) }
-function dashCat(box,cfg){ const per=S.dashPer||'hoje', t=hoje(), de=per==='hoje'?t:per==='7'?addDias(t,-6):t.slice(0,8)+'01';
+function dashCat(box,cfg){ const per=S.dashPer||'hoje', t=hoje(), de=deDash(per);
   const ag=agregarLideres(cfg.codigo,de,t), opc=DASH_OPC(cfg), ks=dashCols(), sel=opc.filter(o=>ks.includes(o.k));
   if(!usaEquipe(cfg)){ const dH=S.dias[cfg.codigo+'_'+t], u=ultimo(dH); if(u&&u.tipo!=='fech'){ const fs=Object.values(fechPorTurno(dH)).filter(p=>p.h<=u.h).sort((a,b)=>a.h<b.h?-1:1), pv=fs[fs.length-1];
     const ini=pv?fimFech(cfg,pv.turno):0, fim=hmin(u.h), vu=calc(cfg,u.itens).v, va=pv?calc(cfg,pv.itens).v:zeros(cfg), L=u.lider||{id:'',nome:'Sem líder'}, k=L.id||'_';
@@ -710,7 +753,7 @@ function dashCat(box,cfg){ const per=S.dashPer||'hoje', t=hoje(), de=per==='hoje
   const tot={v:zeros(cfg),m:zeros(cfg)}; ids.forEach(id=>{ const a=ag[id]; if(a) cfg.categorias.forEach(c=>{tot.v[c.id]+=a.v[c.id];tot.m[c.id]+=a.m[c.id]}) });
   const cel=(a,o)=>{ if(!a) return ['–','','']; const r=valK(cfg,a.v,o.k); if(o.un==='%') return [fmtN(r*100,2)+'%','','']; const m=valK(cfg,a.m,o.k); return [fmtUc(r,o.un),m?fmtP(r/m)+' da meta':'',m?corP(r/m):''] };
   const k0=sel[0]?.k||'comb'; const linhas=ids.map(id=>({n:nomeL(id),a:ag[id]})).sort((x,y)=>(y.a?valK(cfg,y.a.v,k0):-1)-(x.a?valK(cfg,x.a.v,k0):-1));
-  const rotP=per==='hoje'?'Hoje':per==='7'?'Últimos 7 dias':'Este mês';
+  const rotP=per==='hoje'?'Hoje':per==='7'?'Últimos 7 dias':per==='ano'?'Este ano':'Este mês';
   S._imgLid={titulo:'Por líder – '+cfg.nome,sub:rotP+' · '+nomePer(de,t),cols:[{t:'Líder',w:300},...sel.map(o=>({t:o.n+(o.un==='%'?'':' ('+o.un+')'),w:230}))],
     linhas:[...linhas.map(x=>({cel:[x.n,...sel.map(o=>cel(x.a,o))]})),{tipo:'tot',cel:['Posto',...sel.map(o=>cel(tot,o)[0])]}]};
   box.innerHTML=`<div class="card" style="padding:8px 6px"><h3 style="margin:2px 6px 6px">Totais por líder · ${rotP}</h3>${sel.length?`<div class="scroll"><table class="t"><thead><tr><th>Líder</th>${sel.map(o=>`<th>${esc(o.n)}${o.un==='%'?'':' ('+o.un+')'}</th>`).join('')}</tr></thead><tbody>
@@ -786,7 +829,7 @@ function listaMV(box,cfg){ const F=S.mvF=S.mvF||{q:'',lid:'',k:'comb',fn:''}; co
     <p class="small muted" style="margin:6px">Meta do mês vem da aba Metas (planilha do gerente). Projeção = vendido + média por dia trabalhado × dias de trabalho que ainda faltam no mês.</p></div>`;
   const re=()=>listaMV(box,cfg); $('#mvQ',box).oninput=e=>{ F.q=e.target.value; clearTimeout(S._mvT); S._mvT=setTimeout(()=>{re(); const i=$('#mvQ',box); if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350) };
   $('#mvK',box).onchange=e=>{F.k=e.target.value;re()}; $('#mvL',box).onchange=e=>{F.lid=e.target.value;re()}; $('#mvF',box).onchange=e=>{F.fn=e.target.value;re()};
-  $$('[data-anot]',box).forEach(b=>b.onclick=()=>anotarColab(cfg,b.dataset.anot)); $$('[data-pcol]',box).forEach(a=>a.onclick=()=>painelColab(cfg,a.dataset.pcol)); $('#mvImg',box).onclick=()=>baixarImgTab($('#mvImgBox',box),S._imgMV,`meta_vendas_${cfg.codigo}_${t}.png`); $('#mvPrint',box).onclick=()=>window.print();
+  $$('[data-anot]',box).forEach(b=>b.onclick=()=>anotarColab(cfg,b.dataset.anot)); $$('[data-pcol]',box).forEach(a=>a.onclick=()=>fichaPessoa(cfg,'col',a.dataset.pcol)); $('#mvImg',box).onclick=()=>baixarImgTab($('#mvImgBox',box),S._imgMV,`meta_vendas_${cfg.codigo}_${t}.png`); $('#mvPrint',box).onclick=()=>window.print();
 }
 
 /* ---------- v2.7: planilha de metas do gerente ---------- */
@@ -1005,7 +1048,9 @@ const DEST_N={gerente:'Gerente',pista:'Pista',triagem:'Triagem',lideres:'Lídere
 const TIPOS_MSG={livre:{n:'Mensagem',para:['gerente'],campos:[]},obsColab:{n:'Observação de colaborador',para:['gerente'],campos:['Colaborador']},
   obsDia:{n:'Observação do dia para o gerente',para:['gerente'],campos:[]},
   arla:{n:'Recebimento de ARLA',para:['pista','triagem','gerente'],campos:['NF nº','Pedido nº','Quantidade','Confere com o pedido?','Lacres / condição']},
-  produtos:{n:'Recebimento de produtos',para:['pista','triagem','gerente'],campos:['Fornecedor','NF nº','Pedido nº','Volumes','Confere com o pedido?','Itens com diferença']}};
+  produtos:{n:'Recebimento de produtos',para:['pista','triagem','gerente'],campos:['Fornecedor','NF nº','Pedido nº','Volumes','Confere com o pedido?','Itens com diferença']},
+  corrMeta:{n:'Pedido de correção de meta',para:['gerente'],campos:['Mês','Meta de','Categoria','Valor no app','Valor correto','Motivo']},
+  contagem:{n:'Contagem de estoque',para:['gerente'],campos:['Produtos','Com diferença']},nota:{n:'Anotação',para:['gerente'],campos:[]}};
 const prefsNotif=()=>{ try{ return JSON.parse(lsGet('notif')||'null')||{som:true,notif:false} }catch{ return {som:true,notif:false} } };
 let _ac=null; addEventListener('pointerdown',()=>{ try{ if(!_ac) _ac=new (window.AudioContext||window.webkitAudioContext)(); if(_ac.state==='suspended') _ac.resume() }catch{} },{passive:true});
 function bipe(){ try{ if(!_ac) _ac=new (window.AudioContext||window.webkitAudioContext)(); [0,0.28].forEach(t=>{ const o=_ac.createOscillator(), g=_ac.createGain(); o.frequency.value=880; o.connect(g); g.connect(_ac.destination); g.gain.setValueAtTime(0.25,_ac.currentTime+t); g.gain.exponentialRampToValueAtTime(0.001,_ac.currentTime+t+0.22); o.start(_ac.currentTime+t); o.stop(_ac.currentTime+t+0.24) }) }catch{} }
@@ -1020,11 +1065,12 @@ async function vMensagens(){ const el=$('#v-mensagens'); const cfg=cfgDe(S.posto
   let h=`<div class="chips" role="group" aria-label="Mensagens">${[['recebidas','Recebidas'],['enviar','Enviar'],['agenda','Agenda']].map(([k,t])=>`<button class="chip" data-ma="${k}" aria-pressed="${aba===k}">${t}</button>`).join('')}</div>`;
   if(aba==='recebidas'){ const L=S.msgs||[];
     h+=`<div class="row noprint" style="margin:8px 0"><label class="ck"><input type="checkbox" id="nSom" ${p.som?'checked':''}> bipe ao chegar mensagem</label><label class="ck"><input type="checkbox" id="nNot" ${p.notif?'checked':''}> notificação do navegador</label><button class="btn alt sm" id="nTeste">Testar bipe</button></div>
-    ${L.length?L.map(m=>`<details class="cat msg ${m.lido?'':'nova'}" data-mid="${esc(m.id)}"><summary><span><b>${esc(m.assunto||TIPOS_MSG[m.tipo]?.n||'Mensagem')}</b> <span class="small muted">de ${esc(m.de)} · para ${esc(String(m.para).split(',').map(x=>DEST_N[x]||x).join(', '))}</span></span><span class="small muted">${esc(dataBR(m.q.slice(0,10))+' '+m.q.slice(11,16))}</span></summary>
-      ${Object.entries(m.campos||{}).filter(([,v])=>v).map(([k,v])=>`<div class="small"><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}${m.texto?`<p style="white-space:pre-wrap;margin:6px 0">${esc(m.texto)}</p>`:''}${m.fotos?`<div class="small muted">${m.fotos} foto(s) — foram no e-mail.</div>`:''}</details>`).join(''):'<div class="card vazio">Nenhuma mensagem nos últimos 30 dias.</div>'}`; }
+    ${L.length?L.map(m=>`<details class="cat msg ${m.lido?'':'nova'}" data-mid="${esc(m.id)}"><summary><span><b>${esc(m.assunto||TIPOS_MSG[m.tipo]?.n||'Mensagem')}</b> <span class="small muted">de <a href="javascript:void 0" class="lnk" data-fn="${esc(m.de)}">${esc(m.de)}</a> · para ${esc(String(m.para).split(',').map(x=>nomeDest(cfg,x)).join(', '))}</span></span><span class="small muted">${esc(dataBR(m.q.slice(0,10))+' '+m.q.slice(11,16))}</span></summary>
+      ${Object.entries(m.campos||{}).filter(([,v])=>v).map(([k,v])=>`<div class="small"><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}${m.texto?`<p style="white-space:pre-wrap;margin:6px 0">${esc(m.texto)}</p>`:''}${m.fotos?`<div class="small muted">${m.fotos} foto(s) — foram no e-mail.</div>`:''}${m.tipo==='corrMeta'&&S.canEdit?'<a class="btn sm" href="#metas" style="margin-top:6px">Abrir Metas para corrigir</a>':''}${(()=>{ const a=acharPorNome(cfg,m.de); return a?`<button class="btn alt sm" data-resp="${esc(a.t+':'+a.id)}" data-rn="${esc(m.de)}" style="margin:6px 0 0 6px">💬 Responder</button>`:'' })()}</details>`).join(''):'<div class="card vazio">Nenhuma mensagem nos últimos 30 dias.</div>'}`; }
   if(aba==='enviar'){ const t=S.msgTipo||'livre', T=TIPOS_MSG[t], K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&naEquipe(cfg,String(k.cod)));
     h+=`<div class="card"><label class="f">Tipo<select id="mT">${Object.entries(TIPOS_MSG).map(([k,x])=>`<option value="${k}" ${k===t?'selected':''}>${x.n}</option>`).join('')}</select></label>
     <div class="small muted" style="margin:6px 0 2px">Para</div><div class="cks">${Object.entries(DEST_N).map(([k,n])=>`<label class="ck"><input type="checkbox" data-pa="${k}" ${(S.msgPara||T.para).includes(k)?'checked':''}>${n}</label>`).join('')}</div>
+    <label class="f">Ou para uma pessoa (líder ou colaborador)<select id="mPes"><option value="">—</option><optgroup label="Líder">${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="lider:${esc(l.id)}">${esc(l.nome)}</option>`).join('')}</optgroup><optgroup label="Colaborador">${K.map(k=>`<option value="col:${esc(k.cod)}">${esc(k.nome)}</option>`).join('')}</optgroup></select></label>
     <div class="grid2">${T.campos.map((c,i)=>c==='Colaborador'?`<label class="f">Colaborador<select data-cp="${esc(c)}"><option value="">—</option>${K.map(k=>`<option ${S.msgColab===String(k.cod)?'selected':''}>${esc(k.nome)}</option>`).join('')}</select></label>`:/Confere/.test(c)?`<label class="f">${esc(c)}<select data-cp="${esc(c)}"><option value="">—</option><option>Sim, confere</option><option>Não confere</option><option>Parcial</option></select></label>`:`<label class="f">${esc(c)}<input data-cp="${esc(c)}"></label>`).join('')}</div>
     <label class="f">Mensagem<textarea id="mX" rows="4" maxlength="4000" style="width:100%"></textarea></label>
     <label class="f">Fotos (até 5)<input type="file" id="mF" accept="image/*" multiple capture="environment"></label><div id="mFp" class="small muted"></div>
@@ -1035,10 +1081,12 @@ async function vMensagens(){ const el=$('#v-mensagens'); const cfg=cfgDe(S.posto
   $$('[data-ma]',el).forEach(b=>b.onclick=()=>{ S.msgAba=b.dataset.ma; vMensagens() });
   if(aba==='recebidas'){ $('#nSom').onchange=e=>lsSet('notif',JSON.stringify({...prefsNotif(),som:e.target.checked})); $('#nTeste').onclick=bipe;
     $('#nNot').onchange=async e=>{ let ok=e.target.checked; if(ok&&'Notification' in window&&Notification.permission!=='granted'){ ok=(await Notification.requestPermission())==='granted'; if(!ok){ e.target.checked=false; toast('O navegador não permitiu notificações') } } lsSet('notif',JSON.stringify({...prefsNotif(),notif:ok})) };
+    $$('[data-fn]',el).forEach(a=>a.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const x=acharPorNome(cfg,a.dataset.fn); if(x) fichaPessoa(cfg,x.t,x.id); else toast(a.dataset.fn+' não está no cadastro de líderes/colaboradores') });
+    $$('[data-resp]',el).forEach(b=>b.onclick=()=>{ const [t,id]=b.dataset.resp.split(':'); msgRapida(cfg,{t,id,nome:b.dataset.rn,k:t==='col'?colab(cfg,id):null}) });
     $$('[data-mid]',el).forEach(d=>d.addEventListener('toggle',()=>{ if(!d.open) return; const m=(S.msgs||[]).find(x=>x.id===d.dataset.mid); if(m&&!m.lido){ m.lido=true; d.classList.remove('nova'); badgeMsgs(); api('msgLer',{posto:S.posto,ids:[m.id]}).catch(()=>{}) } })) }
   if(aba==='enviar'){ let fotos=[]; $('#mT').onchange=e=>{ S.msgTipo=e.target.value; S.msgPara=null; vMensagens() };
     $('#mF').onchange=async e=>{ fotos=[]; for(const f of [...e.target.files].slice(0,5)){ try{ fotos.push(await reduzirImg(f)) }catch{} } $('#mFp').textContent=fotos.length?fotos.length+' foto(s) prontas':'' };
-    $('#mEnv').onclick=async e=>{ const b=e.currentTarget, para=$$('[data-pa]',el).filter(x=>x.checked).map(x=>x.dataset.pa); if(!para.length) return toast('Marque para quem enviar');
+    $('#mEnv').onclick=async e=>{ const b=e.currentTarget, para=$$('[data-pa]',el).filter(x=>x.checked).map(x=>x.dataset.pa); const pes=$('#mPes')?.value; if(pes){ const [tp,id]=pes.split(':'); destinosPessoa(cfg,tp==='col'?{t:'col',id}:{t:'lid',id}).forEach(x=>{ if(!para.includes(x)) para.push(x) }); if(tp==='col'&&!para.includes('pista')) para.push('pista') } if(!para.length) return toast('Marque para quem enviar');
       const campos={}; $$('[data-cp]',el).forEach(i=>{ if(i.value.trim()) campos[i.dataset.cp]=i.value.trim() }); const texto=$('#mX').value.trim(); if(!texto&&!Object.keys(campos).length&&!fotos.length) return toast('Escreva a mensagem');
       const tp=$('#mT').value, assunto=TIPOS_MSG[tp].n+(campos['Colaborador']?' – '+campos['Colaborador']:campos['NF nº']?' – NF '+campos['NF nº']:'');
       b.disabled=true; b.textContent='Enviando…'; try{ const r=await api('msgEnviar',{posto:S.posto,m:{tipo:tp,para,assunto,texto,campos,fotos,teams:!!$('#mTm')?.checked}});
@@ -1116,11 +1164,16 @@ function mostrarImportMes(){ const R=S.lidoV, box=$('#lido'), cod=R.posto||S.pos
 /* ---------- enviar ---------- */
 function vEnviar(){ const el=$('#v-enviar');
   if(!Object.keys(S.cfgs).length){ el.innerHTML=`<div class="card vazio"><h3>Cadastre o posto primeiro</h3><a class="btn" href="#ajustes">Abrir ajustes</a></div>`; return }
-  el.innerHTML=`<h2>Enviar parcial</h2>
-  <label class="drop" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
-  Anexar relatório do B2Click<span class="small" style="font-weight:500">“Resumo de Produtos Vendidos” ou “Comissão sobre vendas por vendedor”, em PDF ou planilha (.xlsx), de um dia só</span><input type="file" id="arq" accept=".pdf,.xlsx,.xls,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+  el.innerHTML=`<h2>Anexar arquivo</h2>
+  <label class="drop" tabindex="0" id="dropArq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+  📎 Anexar arquivo<span class="small" style="font-weight:500">Um botão para tudo: vendas do B2Click (geral ou por vendedor, PDF ou planilha), estoque, sugestão ou pedido de compra, NF-e (XML), planilha de metas e colaboradores, contagem ou fotos de código de barras. O app reconhece o tipo.</span><input type="file" id="arq" multiple></label>
+  <div class="row" style="margin-top:8px"><button class="btn alt sm" id="anxCam">📷 Ler código de barras</button><button class="btn alt sm" id="anxCont">🔢 Contagem de estoque</button><button class="btn alt sm" id="anxRec">📦 Recebimento de produtos</button></div>
   <div id="lido"></div>`;
-  $('#arq').onchange=async e=>{const f=e.target.files[0]; if(f) await lerArquivo(f); e.target.value=''};
+  $('#arq').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length) await anexarArquivos(fs) };
+  const dz=$('#dropArq'); dz.ondragover=e=>{ e.preventDefault(); dz.style.outline='3px dashed var(--orange)' }; dz.ondragleave=()=>dz.style.outline=''; dz.ondrop=e=>{ e.preventDefault(); dz.style.outline=''; const fs=[...(e.dataTransfer?.files||[])]; if(fs.length) anexarArquivos(fs) };
+  const modo=m=>{ cbCarregar(); if(S.cb.modo!==m){ S.cb.modo=m; cbSalvar() } cbTela() };
+  $('#anxCam').onclick=()=>{ cbCarregar(); cbTela().then(cbCamera) }; $('#anxCont').onclick=()=>modo('contagem'); $('#anxRec').onclick=()=>modo('recebimento');
+  cbCarregar(); if(Object.keys(S.cb.itens||{}).length) cbTela();
 }
 const SETOR_FIXO={'10001':'1','10002':'1','10003':'1','10004':'1','10008':'2','20001':'2','100020':'21','100021':'8'};
 function mapaSetores(){ let o={}; try{o=JSON.parse(localStorage.getItem('pv_setores')||'{}')}catch{} for(const d of Object.values(S.dias||{})) for(const p of Object.values(d.parciais||{})) for(const i of (p.itens||[])) if(i.s) o[i.c]=String(i.s); return o }
@@ -1209,22 +1262,22 @@ function imgParcial(cfg,posto,data,p){ const v=calc(cfg,p.itens).v; const fim=(p
   g.fillStyle='#0DA537';g.fillRect(X[0],14,W-36,104); g.fillStyle='#fff';caber(g,('POSTO '+(cfg.nome||'')).toUpperCase().replace('POSTO POSTO','POSTO'),620,700,46);g.textAlign='left';g.textBaseline='alphabetic';g.fillText(('POSTO '+(cfg.nome||'')).toUpperCase().replace('POSTO POSTO','POSTO'),X[0]+20,66);
   g.font=`600 27px ${FONT}`;g.textAlign='right';g.fillText(`${dataBR(data)} ${p.h}`,W-36,58); g.textAlign='left';g.font=`500 26px ${FONT}`;
   g.fillText(`Líder: ${p.lider?.nome||'–'}   |   ${p.tipo==='fech'?'Fechamento do turno '+cfg.fechamentos[p.turno]:'Parcial de acompanhamento'}`,X[0]+20,104);
-  let y=132; const hd=['','REALIZADO','META DIÁRIA','DIFERENÇA',fim===1440?'% META':'% ATÉ '+p.h];
+  let y=132; const hd=['','REALIZADO','META DIÁRIA','DIFERENÇA','% META DIA'];
   hd.forEach((t,i)=>cel(X[i],X[i+1],y,t,{bg:'#3A6FD8',cor:'#fff',al:'left',tam:i===4?24:28})); y+=RH;
   const lin=(nome,r,m,un,bg,cor,ma)=>{ const pc=ma?r/ma:0; cel(X[0],X[1],y,nome,{bg,cor,al:'left'}); cel(X[1],X[2],y,un==='L'?fmtL(r):fmtR(r),{bg,cor}); cel(X[2],X[3],y,un==='L'?fmtL(m):fmtR(m),{bg,cor});
     const df=r-m, forte=cor==='#fff'; cel(X[3],X[4],y,(df<0?'-':'')+(un==='L'?fmtL(Math.abs(df)):fmtR(Math.abs(df))),{bg:df>=0?'#C9EFC6':bg,cor:df>=0?'#0B7A24':forte?'#fff':'#E0201B'});
     cel(X[4],X[5],y,fmtP(pc),{bg:pc>=1?'#C9EFC6':pc>=.9?'#FFE2A8':'#FFD0CC',cor:pc>=1?'#0B7A24':pc>=.9?'#9A5B00':'#C01712'}); y+=RH };
-  comb.forEach(c=>lin(c.nome,v[c.id],c.meta,'L','#E4F1E2','#111',c.meta*share(posto,c.id,fim)));
-  lin('Combustíveis',somaG(cfg,v,'comb'),metaG(cfg,'comb'),'L','#5DB548','#fff',metaG(cfg,'comb',c=>share(posto,c.id,fim)));
-  mix.forEach(c=>lin(c.nome,v[c.id],c.meta,'R$','#FFF2D8','#111',c.meta*share(posto,c.id,fim)));
-  lin('Mix Produtos',somaG(cfg,v,'mix'),metaG(cfg,'mix'),'R$','#C8561B','#fff',metaG(cfg,'mix',c=>share(posto,c.id,fim)));
+  comb.forEach(c=>lin(c.nome,v[c.id],c.meta,'L','#E4F1E2','#111',c.meta));
+  lin('Combustíveis',somaG(cfg,v,'comb'),metaG(cfg,'comb'),'L','#5DB548','#fff',metaG(cfg,'comb'));
+  mix.forEach(c=>lin(c.nome,v[c.id],c.meta,'R$','#FFF2D8','#111',c.meta));
+  lin('Mix Produtos',somaG(cfg,v,'mix'),metaG(cfg,'mix'),'R$','#C8561B','#fff',metaG(cfg,'mix'));
   const dm=cfg.duramais; if(dm){ y+=30; const c1=v[dm.comum]||0,c2=v[dm.dura]||0; const pc=c1+c2?c2/(c1+c2):0;
     g.fillStyle='#6DB33F';g.fillRect(X[0],y,X[2]-X[0],170);g.strokeStyle='#5c5c5c';g.strokeRect(X[0],y,X[2]-X[0],170); g.fillStyle='#fff';g.font=`700 52px ${FONT}`;g.textAlign='left';g.textBaseline='middle';g.fillText('MIX DURAMAIS',X[0]+14,y+85);
     const xm=Math.round((X[2]+X[5])/2); const R0=RH; const sv=RH;
     [[X[2],xm,'GASOLINA COMUM','#3A6FD8'],[xm,X[5],'GASOLINA DURAMAIS','#0DA537']].forEach(([a,b,t,bg])=>{g.fillStyle=bg;g.fillRect(a,y,b-a,70);g.strokeRect(a,y,b-a,70);g.fillStyle='#fff';caber(g,t,b-a-20,700,28);g.textAlign='left';g.fillText(t,a+10,y+36)});
     const yy=y+70; [[X[2],xm,fmtN(c1,2)],[xm,X[5],fmtN(c2,2)]].forEach(([a,b,t])=>{g.fillStyle='#fff';g.fillRect(a,yy,b-a,sv);g.strokeRect(a,yy,b-a,sv);g.fillStyle='#111';g.font=`700 30px ${FONT}`;g.textAlign='left';g.fillText(t,a+10,yy+sv/2)});
     g.fillStyle='#C8561B';g.fillRect(X[2],yy+sv,X[5]-X[2],R0);g.strokeRect(X[2],yy+sv,X[5]-X[2],R0);g.fillStyle='#fff';g.font=`700 32px ${FONT}`;g.fillText(fmtN(pc*100,2)+'%',X[2]+10,yy+sv+R0/2); y+=170; }
-  g.fillStyle='#777';g.font=`500 20px ${FONT}`;g.textAlign='left';g.textBaseline='alphabetic';g.fillText(`${p.obs?'Obs: '+p.obs+' · ':''}Relatório B2Click ${p.fonte==='pdf'?'(PDF)':'(planilha)'} · % = realizado ÷ meta proporcional ao horário`,X[0],H-14);
+  g.fillStyle='#777';g.font=`500 20px ${FONT}`;g.textAlign='left';g.textBaseline='alphabetic';g.fillText(`${p.obs?'Obs: '+p.obs+' · ':''}Relatório B2Click ${p.fonte==='pdf'?'(PDF)':'(planilha)'} · % = realizado ÷ meta do dia inteiro`,X[0],H-14);
   return cv }
 function imgTabela(titulo,sub,cols,linhas){ /* cols:[{t,w}] linhas:[{cel:[[txt,txt2,cor]],tipo}] */
   const W=Math.max(1080,cols.reduce((a,c)=>a+c.w,0)+36), RH=62, H=140+RH*(linhas.length+1)+40; const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
@@ -1676,7 +1729,7 @@ const VIEWS={metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,a
 function rota(){ let v=(location.hash||'#inicio').slice(1); if(!VIEWS[v]) v='inicio';
   $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); $$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)); $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page')});
   window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null; VIEWS[v]() }
-$('#selPosto').onchange=e=>{S.posto=e.target.value;lsSet('posto',S.posto);S.parcSel=null;ED=null;preencherPostos();rota()};
+$('#selPosto').onchange=e=>{S.posto=e.target.value;lsSet('posto',S.posto);S.parcSel=null;ED=null;preencherPostos();rota();if($('#notas'))notasRender()};
 addEventListener('hashchange',rota);
 /* ---------- servidor (GitHub Pages + Apps Script) ---------- */
 let SESS=null;
@@ -1719,9 +1772,327 @@ async function iniciar(){
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth'){ try{localStorage.removeItem('parc-sess');sessionStorage.removeItem('parc-sess')}catch{} return telaLogin(e.msg) } $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!SESS.senha||S.eu?.papel==='gerente'; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
   try{ S.cfgs=await comTempo(Store.cfgs(),20000) }catch(e){ if(e.code==='auth'){ try{localStorage.removeItem('parc-sess');sessionStorage.removeItem('parc-sess')}catch{} return telaLogin(e.msg) } $('#subttl').textContent='Sem conexão com os dados'; }
-  S.posto=SESS&&SESS.authPosto?String(SESS.authPosto):S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota();
+  S.posto=SESS&&SESS.authPosto?String(SESS.authPosto):S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
+/* ===================== v2.15: tela larga, anotações, anexar único, bombas, destaques, ficha, líder ===================== */
+/* ---------- períodos ---------- */
+const PER2=[['hora','Agora'],['dia','Dia'],['semana','Semana'],['mes','Mês'],['ano','Ano']];
+function perDatas(k,t){ t=t||hoje(); const ds=(diaSemana(t)+6)%7, seg=addDias(t,-ds);
+  if(k==='semana') return {de:seg,ate:t,fim:addDias(seg,6)};
+  if(k==='mes') return {de:t.slice(0,8)+'01',ate:t,fim:fimMes(t)};
+  if(k==='ano') return {de:t.slice(0,5)+'01-01',ate:t,fim:t.slice(0,5)+'12-31'};
+  return {de:t,ate:t,fim:t} }
+const nomePer2=k=>(PER2.find(x=>x[0]===k)||['','Período'])[1];
+const unDe=(cfg,key)=>key==='comb'?'L':key==='mix'?'R$':(cfg.categorias.find(c=>c.id===key)?.un==='L'?'L':'R$');
+const valDe=(cfg,v,key)=>key==='comb'||key==='mix'?somaG(cfg,v,key):(v[key]||0);
+const nomeKey=(cfg,key)=>key==='comb'?'Combustíveis':key==='mix'?'Mix de produtos':(cfg.categorias.find(c=>c.id===key)?.nome||key);
+/** realizado no período; meta do período inteiro (m) e meta até agora (ma = onde deveria estar). */
+function resumoPer(cfg,k,t){ t=t||hoje(); const P=perDatas(k,t), v=somaPeriodo(cfg.codigo,P.de,P.ate), m=zeros(cfg), ma=zeros(cfg);
+  for(let d=P.de;d<=P.fim;d=addDias(d,1)){ cfgMes(cfg,d).categorias.forEach(c=>{ m[c.id]+=+c.meta||0; if(d<t) ma[c.id]+=+c.meta||0 }) }
+  const dd=S.dias[cfg.codigo+'_'+t], td=dd&&totalDia(dd), agora=t<hojeReal()?1440:hmin(agoraHM());
+  cfgMes(cfg,t).categorias.forEach(c=>{ ma[c.id]+=td?td.m[c.id]:(+c.meta||0)*share(cfg.codigo,c.id,agora) });
+  return k==='hora'?{v,m:ma,ma,de:P.de,ate:P.ate,fim:P.fim,h:td?.h||''}:{v,m,ma,de:P.de,ate:P.ate,fim:P.fim,h:td?.h||''} }
+
+/* ---------- desenhos: bomba, barras ---------- */
+function svgBomba(o){ /* o:{rot,r,m,ma,un,key} */
+  const p=o.m?o.r/o.m:0, alt=Math.max(0,Math.min(1.2,p))/1.2, cor=o.m?(p>=1?'#1C8F4A':p>=.9?'#E98300':'#C9352A'):'#13509B';
+  const T0=66, TH=118, yM=T0+TH*(1-1/1.2), yR=o.m&&o.ma?T0+TH*(1-Math.min(1.2,o.ma/o.m)/1.2):null, liqH=TH*alt;
+  return `<svg viewBox="0 0 150 236" class="bomba" role="img" aria-label="${esc(o.rot)}: ${esc(fmtUc(o.r,o.un))} de ${esc(fmtUc(o.m,o.un))}">
+  <rect x="14" y="222" width="96" height="11" rx="3" fill="var(--muted)" opacity=".5"/>
+  <rect x="20" y="8" width="84" height="216" rx="12" fill="var(--card)" stroke="var(--blue)" stroke-width="3"/>
+  <rect x="20" y="8" width="84" height="16" rx="8" fill="var(--blue)"/>
+  <rect x="30" y="30" width="64" height="28" rx="4" fill="#0B1A2A"/>
+  <text x="62" y="50" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="19" fill="${o.m?(p>=1?'#5CF08F':p>=.9?'#FFC15E':'#FF8A80'):'#9fd0ff'}">${o.m?fmtP(p):'–'}</text>
+  <rect x="32" y="${T0}" width="60" height="${TH}" rx="7" fill="var(--tank)" stroke="var(--line)" stroke-width="2"/>
+  <clipPath id="cl${o.id}"><rect x="32" y="${T0}" width="60" height="${TH}" rx="7"/></clipPath>
+  <g clip-path="url(#cl${o.id})"><g class="liq"><rect x="32" y="${T0+TH-liqH}" width="60" height="${liqH}" fill="${cor}" opacity=".88"/>
+   ${liqH>4?`<path d="M32 ${T0+TH-liqH+3} q7.5 -5 15 0 t15 0 t15 0 t15 0 v6 h-60z" fill="#fff" opacity=".28"/>`:''}</g></g>
+  <line x1="28" x2="96" y1="${yM}" y2="${yM}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 3" opacity=".7"/>
+  ${yR!=null?`<path d="M96 ${yR} l8 -5 v10z" fill="var(--orange)"/><line x1="86" x2="96" y1="${yR}" y2="${yR}" stroke="var(--orange)" stroke-width="3"/>`:''}
+  <rect x="104" y="70" width="12" height="40" rx="3" fill="var(--blue)"/>
+  <path d="M110 110 C110 175, 140 150, 138 205" fill="none" stroke="#1b2a3a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M116 64 h20 l6 8 v8 h-10 v-6 h-16z" fill="#1b2a3a"/>
+  ${p>0&&p<1?`<circle class="gota" cx="140" cy="86" r="3" fill="${cor}"/>`:''}
+  <text x="62" y="214" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="13" fill="var(--ink)">${esc(fmtUc(o.r,o.un))}</text></svg>` }
+function barrasH(L,un){ const mx=Math.max(1e-9,...L.map(l=>Math.max(l.v||0,l.m||0)));
+  return `<div class="bhs">${L.map(l=>`<div class="bh" ${l.ck?`data-ck="${esc(l.ck)}" role="button" tabindex="0"`:''}><span class="bh-n" title="${esc(l.n)}">${esc(l.n)}${l.s?`<small>${esc(l.s)}</small>`:''}</span><span class="bh-b"><i style="width:${Math.max(0,l.v)/mx*100}%;background:${l.m?corP(l.v/l.m):'var(--blue)'}"></i>${l.m?`<em style="left:${Math.min(100,l.m/mx*100)}%" title="meta"></em>`:''}</span><b>${fmtUc(l.v,un)}${l.m?` <small style="color:${corP(l.v/l.m)}">${fmtP(l.v/l.m)}</small>`:l.pc!=null?` <small class="muted">${fmtN(l.pc*100,0)}%</small>`:''}</b></div>`).join('')}</div>` }
+function barrasV(C,un){ /* C:[{rot,v,m}] */ if(!C.length) return '<p class="small muted">Sem dados nesse período.</p>';
+  const W=Math.max(320,C.length*34), H=190, B=24, mx=Math.max(1e-9,...C.map(c=>Math.max(c.v||0,c.m||0)))*1.1, bw=(W-20)/C.length;
+  return `<div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${Math.min(W,640)}px;height:auto;max-height:250px" role="img">${C.map((c,i)=>{ const x=10+i*bw, h=(H-B-14)*(c.v||0)/mx, hm=c.m?(H-B-14)*c.m/mx:0;
+    return `<rect x="${x+bw*.15}" y="${H-B-h}" width="${bw*.7}" height="${h}" rx="3" fill="${c.m?corP(c.v/c.m):'var(--blue)'}"><title>${esc(c.rot)}: ${esc(fmtUc(c.v,un))}${c.m?' de '+esc(fmtUc(c.m,un)):''}</title></rect>${c.m?`<line x1="${x+bw*.08}" x2="${x+bw*.92}" y1="${H-B-hm}" y2="${H-B-hm}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 2" opacity=".6"/>`:''}<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(c.rot)}</text>` }).join('')}</svg></div>` }
+function chipsHtml(ops,atual,attr){ return `<div class="chips" role="group">${ops.map(([k,t])=>`<button class="chip" ${attr}="${k}" aria-pressed="${atual===k}">${t}</button>`).join('')}</div>` }
+function dlgLargo(html){ let d=$('#dlgG'); if(!d){ d=document.createElement('dialog'); d.id='dlgG'; document.body.appendChild(d) }
+  d.innerHTML=`<div class="row" style="justify-content:flex-end;position:sticky;top:-18px;background:var(--card);z-index:2;margin:-6px 0 0"><button class="btn alt sm" data-fechar>Fechar ✕</button></div>`+html; d.querySelector('[data-fechar]').onclick=()=>d.close(); if(!d.open) d.showModal(); return d }
+
+/* ---------- bloco: bombas do posto (filtro dia/hora/semana/mês/ano) ---------- */
+function blocoBombas(box,cfg){ if(!box) return; const k=S.bombPer||'dia', R=resumoPer(cfg,k), cm=cfgMes(cfg,hoje());
+  const itens=[...grupo(cm,'comb').map(c=>({key:c.id,rot:c.nome})),{key:'comb',rot:'Combustíveis (total)'},{key:'mix',rot:'Mix de produtos'}];
+  const html=itens.map((x,i)=>{ const un=unDe(cfg,x.key), r=valDe(cfg,R.v,x.key), m=valDe(cfg,R.m,x.key), ma=valDe(cfg,R.ma,x.key);
+    return `<div class="bomba-box" data-bk="${x.key}" role="button" tabindex="0" title="Toque para ver detalhes"><div class="bomba-rot">${esc(x.rot)}</div>${svgBomba({id:'b'+i+x.key,rot:x.rot,r,m,ma:k==='hora'?null:ma,un})}<div class="small muted">meta ${fmtUc(m,un)}${m&&r<m?` · falta ${fmtUc(m-r,un)}`:m?' · bateu ✓':''}</div></div>` }).join('');
+  const mixB=grupo(cm,'mix').map(c=>({n:c.nome,v:R.v[c.id]||0,m:R.m[c.id]||0,ck:c.id}));
+  box.innerHTML=`${chipsHtml(PER2,k,'data-bp')}<p class="small muted" style="margin:4px 2px">${k==='hora'?'Agora: realizado × meta até o horário da última parcial'+(R.h?' ('+R.h+')':''):nomePer2(k)+': '+nomePer(R.de,R.fim)+' · nível = realizado ÷ meta do período inteiro · ▸ laranja = onde deveria estar agora'}</p>
+   <div class="bombas">${html}</div><div class="card" style="padding:8px 10px;margin-top:8px"><h3 style="margin:2px 0 6px">Serviços e produtos (R$)</h3>${barrasH(mixB,'R$')}</div>
+   <p class="small muted">Toque numa bomba ou num serviço para ver por hora, dia, colaborador, caixa, produto e líder.</p>`;
+  $$('[data-bp]',box).forEach(b=>b.onclick=()=>{ S.bombPer=b.dataset.bp; blocoBombas(box,cfg) });
+  $$('[data-bk]',box).forEach(b=>{ b.onclick=()=>detalheCat(cfg,b.dataset.bk); b.onkeydown=e=>{ if(e.key==='Enter') detalheCat(cfg,b.dataset.bk) } });
+  $$('[data-ck]',box).forEach(b=>b.onclick=()=>detalheCat(cfg,b.dataset.ck)) }
+
+/* ---------- detalhe de uma categoria: tempo, colaborador, caixa, produto, cliente, líder ---------- */
+function vendasItensPer(cfg,de,ate){ const o={}; for(let d=de;d<=ate;d=addDias(d,1)){ const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv); if(!u) continue;
+  for(const it of u.itens||[]){ const c=catDoItem(cfg,it); if(!c||c.grupo!=='mix') continue; const x=o[it.vd]=o[it.vd]||{q:0,linhas:0}; x.q+=+it.q||0; x.linhas++ } } return o }
+function prodPer(cfg,key,de,ate){ const P={}; for(let d=de;d<=ate;d=addDias(d,1)){ const dd=S.dias[cfg.codigo+'_'+d], u=ultimo(dd); if(!u) continue;
+  for(const it of u.itens||[]){ const c=catDoItem(cfg,it); if(!c) continue; if(key==='comb'||key==='mix'){ if(c.grupo!==key) continue } else if(c.id!==key) continue;
+    const x=P[it.c]=P[it.c]||{n:dd.nomes?.[it.c]||it.n||it.c,q:0,v:0,un:c.un}; x.q+=+it.q||0; x.v+=+it.v||0 } } return Object.values(P) }
+function horasDia(cfg,key,d){ const dd=S.dias[cfg.codigo+'_'+d], ps=parciaisOrd(dd); const out=[]; let ant=null;
+  for(const p of ps){ const v=valDe(cfg,calc(cfgMes(cfg,d),p.itens).v,key), va=ant?valDe(cfg,calc(cfgMes(cfg,d),ant.itens).v,key):0; const ini=ant?hmin(ant.h):0, fim=hmin(p.h);
+    const m=cfgMes(cfg,d).categorias.filter(c=>key==='comb'||key==='mix'?c.grupo===key:c.id===key).reduce((a,c)=>a+(+c.meta||0)*(share(cfg.codigo,c.id,fim)-share(cfg.codigo,c.id,ini)),0);
+    out.push({rot:(ant?ant.h:'00:00')+'–'+p.h,v:v-va,m}); ant=p } return out }
+function metaColPer(cfg,k,de,ate){ const o=zeros(cfg); if(!k) return o; for(let d=de;d<=ate;d=addDias(d,1)){ if(!trabalha(k,d)) continue; const md=metaDiaColab(cfg,k,d); if(md) cfg.categorias.forEach(c=>o[c.id]+=md[c.id]||0) } return o }
+function detalheCat(cfg,key){ S.dcPer=S.dcPer||S.bombPer||'dia'; S.dcVer=S.dcVer||'tempo'; const un=unDe(cfg,key);
+  const pinta=()=>{ const k=S.dcPer, P=perDatas(k), R=resumoPer(cfg,k), r=valDe(cfg,R.v,key), m=valDe(cfg,R.m,key); let corpo='';
+    if(S.dcVer==='tempo'){ if(k==='hora'||k==='dia'){ const H=horasDia(cfg,key,P.de); corpo=`<h3>Por horário (entre parciais) – ${dataBR(P.de)}</h3>${barrasV(H,un)}<p class="small muted">Cada barra = o que vendeu entre uma parcial e a seguinte; tracejado = meta daquele intervalo.</p>` }
+      else if(k==='ano'){ const C=[]; for(let i=0;i<12;i++){ const m0=`${P.de.slice(0,4)}-${pad(i+1)}-01`; if(m0>P.ate) { C.push({rot:MESES_PT[i].slice(0,3),v:0,m:valDe(cfg,(()=>{const z=zeros(cfg);for(let d=m0;d<=fimMes(m0);d=addDias(d,1))cfgMes(cfg,d).categorias.forEach(c=>z[c.id]+=+c.meta||0);return z})(),key)}); continue }
+          const ate=fimMes(m0)<P.ate?fimMes(m0):P.ate, z=zeros(cfg); for(let d=m0;d<=fimMes(m0);d=addDias(d,1)) cfgMes(cfg,d).categorias.forEach(c=>z[c.id]+=+c.meta||0); C.push({rot:MESES_PT[i].slice(0,3),v:valDe(cfg,somaPeriodo(cfg.codigo,m0,ate),key),m:valDe(cfg,z,key)}) } corpo=`<h3>Por mês</h3>${barrasV(C,un)}` }
+      else { const C=[]; for(let d=P.de;d<=P.fim;d=addDias(d,1)){ const z=zeros(cfg); cfgMes(cfg,d).categorias.forEach(c=>z[c.id]=+c.meta||0); const dd=S.dias[cfg.codigo+'_'+d], td=d<=P.ate&&dd&&totalDia(dd); C.push({rot:k==='semana'?NOMES_DIA[diaSemana(d)].slice(0,3):d.slice(8),v:td?valDe(cfg,td.v,key):0,m:valDe(cfg,z,key)}) } corpo=`<h3>Por dia</h3>${barrasV(C,un)}` } }
+    if(S.dcVer==='colab'||S.dcVer==='caixa'){ const ag=colabAgg(cfg,P.de,P.ate); let L=Object.entries(ag).map(([vd,a])=>{ const kk=colab(cfg,vd); return {vd,k:kk,n:(kk?.nome||a.nome).split(' ').slice(0,2).join(' '),s:kk?.funcao||'',v:valDe(cfg,a.v,key),mt:metaColPer(cfg,kk,P.de,P.ate)} });
+      if(S.dcVer==='caixa') L=L.filter(x=>/caixa/i.test(x.s)); L=L.filter(x=>naEquipe(cfg,x.vd)&&Math.abs(x.v)>0.004).sort((a,b)=>b.v-a.v); const tot=L.reduce((a,x)=>a+x.v,0);
+      corpo=`<h3>${S.dcVer==='caixa'?'Por caixa':'Por colaborador'}</h3>${L.length?barrasH(L.map(x=>({n:x.n,s:x.s,v:x.v,m:k==='hora'?0:valDe(cfg,x.mt,key),pc:tot?x.v/tot:null,ck:'col:'+x.vd})),un):`<p class="small muted">${S.dcVer==='caixa'?'Nenhum colaborador com função “Caixa” vendeu':'Sem relatório de vendedores'} nesse período.</p>`}<p class="small muted">Barra tracejada = meta do colaborador nos dias escalados. Toque no nome para ver a ficha.</p>` }
+    if(S.dcVer==='produto'){ const L=prodPer(cfg,key,P.de,P.ate).sort((a,b)=>b.v-a.v).slice(0,20), tot=L.reduce((a,x)=>a+x.v,0);
+      corpo=`<h3>Produtos que mais venderam (R$)</h3>${L.length?barrasH(L.map(x=>({n:x.n,s:(x.un==='L'?fmtN(x.q,0)+' L':fmtN(x.q,0)+' un'),v:x.v,pc:tot?x.v/tot:null})),'R$'):'<p class="small muted">Sem parciais nesse período.</p>'}` }
+    if(S.dcVer==='lider'){ const ag=agregarLideres(cfg.codigo,P.de,P.ate); const L=Object.entries(ag).filter(([id])=>liderVe(cfg,'comparativo')||id===S.eu?.lider).map(([id,a])=>({n:a.nome,v:valDe(cfg,a.v,key),m:valDe(cfg,a.m,key),ck:'lid:'+id})).sort((a,b)=>b.v-a.v);
+      corpo=`<h3>Por líder (soma da equipe)</h3>${L.length?barrasH(L,un):'<p class="small muted">Sem vendas por líder nesse período.</p>'}` }
+    if(S.dcVer==='cliente'){ corpo=`<h3>Clientes: maiores faturamentos e abastecimentos</h3><div class="aviso">O relatório do B2Click que entra no app (produtos e vendedores) não traz o cliente. Para ver os clientes aqui, anexe um exemplo do relatório <b>“Vendas por cliente”</b> do B2Click em Anexar arquivo e avise a TI para incluir a leitura.</div>` }
+    const d=dlgLargo(`<h3 style="margin-top:0">${esc(nomeKey(cfg,key))} – ${esc(cfg.nome)}</h3>${chipsHtml(PER2,k,'data-dp2')}
+      <div class="agora" style="margin-top:8px"><div class="medidor"><div class="rot">Realizado · ${esc(nomePer2(k))}</div><div class="num" style="font-size:34px;color:${m?corP(r/m):'inherit'}">${fmtUc(r,un)}</div><div class="small muted">${m?fmtP(r/m)+' de '+fmtUc(m,un):'sem meta'}</div><div class="barra"><i style="width:${m?Math.min(100,r/m*100):0}%;background:${m?corP(r/m):'var(--blue)'}"></i></div></div>
+      <div class="medidor"><div class="rot">${m>r?'Falta para a meta':'Acima da meta'}</div><div class="num" style="font-size:34px;color:${m>r?'var(--bad)':'var(--ok)'}">${fmtUc(Math.abs(m-r),un)}</div><div class="small muted">${nomePer(R.de,R.fim)}</div></div></div>
+      ${chipsHtml([['tempo','⏱ Tempo'],['colab','👤 Colaborador'],['caixa','💰 Caixa'],['produto','📦 Produto'],['lider','⭐ Líder'],['cliente','🚚 Clientes']],S.dcVer,'data-dv')}<div class="card" style="margin-top:8px">${corpo}</div>`);
+    $$('[data-dp2]',d).forEach(b=>b.onclick=()=>{S.dcPer=b.dataset.dp2;pinta()}); $$('[data-dv]',d).forEach(b=>b.onclick=()=>{S.dcVer=b.dataset.dv;pinta()});
+    $$('[data-ck]',d).forEach(b=>b.onclick=()=>{ const [t,id]=b.dataset.ck.split(':'); if(t==='col') fichaPessoa(cfg,'col',id); if(t==='lid') detalheLider(cfg,id) }) };
+  pinta() }
+
+/* ---------- barra de destaques ---------- */
+function destaques(box,cfg){ if(!box) return; const k=S.destPer||'mes', P=perDatas(k==='hora'?'dia':k), ag=colabAgg(cfg,P.de,P.ate), out=[];
+  const L=agregarLideres(cfg.codigo,P.de,P.ate); let bl=null; for(const id in L){ if(id==='_') continue; const a=L[id], mc=somaG(cfg,a.m,'comb'), mm=somaG(cfg,a.m,'mix'); if(!mc&&!mm) continue; const sc=((mc?somaG(cfg,a.v,'comb')/mc:0)+(mm?somaG(cfg,a.v,'mix')/mm:0))/((mc?1:0)+(mm?1:0)); if(!bl||sc>bl.sc) bl={id,a,sc} }
+  out.push(bl?{t:'Líder destaque',n:bl.a.nome,ck:'lid:'+bl.id,x:fmtP(bl.sc)+' da meta (média comb. e mix)',foto:bl.id}:{t:'Líder destaque',n:'–',x:'sem dados no período'});
+  const cols=Object.entries(ag).map(([vd,a])=>{ const kk=colab(cfg,vd), mt=metaColPer(cfg,kk,P.de,P.ate); return {vd,k:kk,nome:kk?.nome||a.nome,fn:kk?.funcao||'',v:a.v,mc:somaG(cfg,mt,'comb'),mm:somaG(cfg,mt,'mix')} }).filter(x=>naEquipe(cfg,x.vd));
+  const melhor=(arr,f)=>arr.map(x=>({x,s:f(x)})).filter(y=>y.s>0).sort((a,b)=>b.s-a.s)[0]?.x;
+  const tr=melhor(cols.filter(x=>/trocador/i.test(x.fn)),x=>x.mm?somaG(cfg,x.v,'mix')/x.mm:somaG(cfg,x.v,'mix')/1e6);
+  const vd=melhor(cols.filter(x=>!/trocador|caixa/i.test(x.fn)),x=>x.mc?somaG(cfg,x.v,'comb')/x.mc:somaG(cfg,x.v,'comb')/1e7);
+  const cx=melhor(cols.filter(x=>/caixa/i.test(x.fn)),x=>somaG(cfg,x.v,'mix'));
+  const lin=(t,x,txt)=>x?{t,n:x.nome.split(' ').slice(0,2).join(' '),ck:'col:'+x.vd,x:txt(x)}:{t,n:'–',x:'sem dados no período'};
+  out.push(lin('Trocador destaque',tr,x=>fmtUc(somaG(cfg,x.v,'mix'),'R$')+(x.mm?' · '+fmtP(somaG(cfg,x.v,'mix')/x.mm)+' da meta':'')));
+  out.push(lin('Vendedor destaque',vd,x=>fmtUc(somaG(cfg,x.v,'comb'),'L')+(x.mc?' · '+fmtP(somaG(cfg,x.v,'comb')/x.mc)+' da meta':'')));
+  out.push(lin('Caixa destaque',cx,x=>fmtUc(somaG(cfg,x.v,'mix'),'R$')+' em produtos'));
+  out.push({t:'Cliente destaque',n:'–',x:'precisa do relatório de clientes',cli:1});
+  box.innerHTML=`${chipsHtml([['dia','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano']],k,'data-dsp')}<div class="destaques">${out.map((o,i)=>`<div class="dest ${o.ck?'':'vazio'}" ${o.ck?`data-ck="${esc(o.ck)}" role="button" tabindex="0"`:''}><span class="dest-t">${esc(o.t)}</span><span data-df="${i}">${htmlFoto(null,o.n==='–'?'?':o.n,'foto mini')}</span><b>${esc(o.n)}</b><span class="small muted">${esc(o.x)}</span></div>`).join('')}</div>`;
+  $$('[data-dsp]',box).forEach(b=>b.onclick=()=>{ S.destPer=b.dataset.dsp; destaques(box,cfg) });
+  $$('[data-ck]',box).forEach(b=>{ const f=()=>{ const [t,id]=b.dataset.ck.split(':'); if(t==='col') fichaPessoa(cfg,'col',id); else fichaPessoa(cfg,'lid',id) }; b.onclick=f; b.onkeydown=e=>{ if(e.key==='Enter') f() } });
+  out.forEach(async(o,i)=>{ if(!o.foto&&!o.ck) return; const [t,id]=(o.ck||'').split(':'); const src=await fotoDe(cfg.codigo,t==='lid'?id:'col'+id); if(src){ const s=box.querySelector(`[data-df="${i}"]`); if(s) s.innerHTML=htmlFoto(src,o.n,'foto mini') } }) }
+
+/* ---------- ficha da pessoa (clicar no nome) e mensagem rápida ---------- */
+function acharPorNome(cfg,nome){ const n=semAc(nome); if(!n) return null; const l=(cfg.lideres||[]).find(x=>semAc(x.nome)===n||semAc(x.nome).startsWith(n)||n.startsWith(semAc(x.nome))); if(l) return {t:'lid',id:l.id};
+  const k=(cfg.colaboradores||[]).find(x=>semAc(x.nome)===n||semAc(x.nome).split(' ').slice(0,2).join(' ')===n.split(' ').slice(0,2).join(' ')); return k?{t:'col',id:String(k.cod)}:null }
+async function fichaPessoa(cfg,tipo,id){ const t=hoje(), m0=t.slice(0,8)+'01'; let nome,k=null,l=null,sub=[],src=null;
+  if(tipo==='lid'){ l=(cfg.lideres||[]).find(x=>x.id===id); if(!l) return; nome=l.nome; k=colabDoLider(cfg,l); src=await fotoDe(cfg.codigo,id); sub.push('Líder') }
+  else { k=colab(cfg,id); nome=k?.nome||nomeVend(cfg,id,null); src=await fotoDe(cfg.codigo,'col'+id); if(k?.funcao) sub.push(k.funcao); const ls=lideresDe(cfg,k); if(ls.length) sub.push('Líder: '+ls.join(' / ')) }
+  const esc2=k?escalaDe(k,t):null, hojeTrab=k?trabalha(k,t):null;
+  let resumo=''; if(tipo==='col'){ const a=colabAgg(cfg,m0,t)[id], mt=metaColPer(cfg,k,m0,t), mes=t.slice(0,7), mc=metaCol(cfg,String(id),mes,'comb',k), mx=metaCol(cfg,String(id),mes,'mix',k);
+    const rc=a?somaG(cfg,a.v,'comb'):0, rx=a?somaG(cfg,a.v,'mix'):0;
+    resumo=`<div class="grid2"><div class="medidor"><div class="rot">Combustíveis no mês</div><div class="num" style="font-size:30px;color:${mc?corP(rc/mc):'inherit'}">${fmtUc(rc,'L')}</div><div class="small muted">${mc?fmtP(rc/mc)+' de '+fmtUc(mc,'L'):'sem meta'}${somaG(cfg,mt,'comb')?' · até hoje deveria '+fmtUc(somaG(cfg,mt,'comb'),'L'):''}</div></div>
+      <div class="medidor"><div class="rot">Mix no mês</div><div class="num" style="font-size:30px;color:${mx?corP(rx/mx):'inherit'}">${fmtUc(rx,'R$')}</div><div class="small muted">${mx?fmtP(rx/mx)+' de '+fmtUc(mx,'R$'):'sem meta'}</div></div></div>` }
+  else { const a=agregarLideres(cfg.codigo,m0,t)[id]; if(a){ const rc=somaG(cfg,a.v,'comb'), mc=somaG(cfg,a.m,'comb'), rx=somaG(cfg,a.v,'mix'), mx=somaG(cfg,a.m,'mix');
+    resumo=`<div class="grid2"><div class="medidor"><div class="rot">Equipe: combustíveis no mês</div><div class="num" style="font-size:30px;color:${mc?corP(rc/mc):'inherit'}">${fmtUc(rc,'L')}</div><div class="small muted">${mc?fmtP(rc/mc)+' de '+fmtUc(mc,'L'):''}</div></div><div class="medidor"><div class="rot">Equipe: mix no mês</div><div class="num" style="font-size:30px;color:${mx?corP(rx/mx):'inherit'}">${fmtUc(rx,'R$')}</div><div class="small muted">${mx?fmtP(rx/mx)+' de '+fmtUc(mx,'R$'):''}</div></div></div>` } }
+  const html=`<div class="ficha">${htmlFoto(src,nome,'foto grande')}<div><h3 style="margin:0">${esc(nome)}</h3><div class="small muted">${esc(sub.join(' · '))}</div>
+    ${k?`<div style="margin-top:6px">${hojeTrab?'<span class="pill ok">trabalha hoje</span>':'<span class="pill warn">folga hoje (pela escala)</span>'} <span class="small muted">${esc(nomeEscala(esc2,t.slice(0,7)))}${k.ini?' · '+esc(k.ini+'–'+k.fim):''}</span></div>`:''}${tipo==='col'?`<div class="small muted">Código ${esc(id)}</div>`:''}</div></div>
+    ${resumo}${S.eu?.admin||S.mode==='local'?`<label class="btn alt sm" style="cursor:pointer;margin-top:8px">📷 Trocar foto<input type="file" accept="image/*" id="fpF" hidden></label>`:''}`;
+  const bts=[...(S.mode==='api'?[{t:'💬 Mensagem',cls:'orange',v:'msg'}]:[]),{t:tipo==='lid'?'⭐ Equipe e detalhes':'📊 Painel completo',cls:'alt',v:'painel'},...(S.mode==='api'&&tipo==='col'?[{t:'📝 Obs. ao gerente',cls:'alt',v:'obs'}]:[]),{t:'Fechar',cls:'alt',v:null}];
+  const pr=dialogo(html,bts); const fp=$('#fpF'); if(fp) fp.onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const img=await reduzirImg(f,360); const key=tipo==='lid'?id:'col'+id; await Store.salvarFoto(cfg.codigo,key,img); S.fotos[cfg.codigo+'-'+key]=img; toast('Foto salva'); $('#dlg').close() }catch(er){ toast(er.msg||'Não salvou a foto') } };
+  const r=await pr; if(r==='msg') msgRapida(cfg,{t:tipo,id,nome,k}); if(r==='painel'){ if(tipo==='lid') detalheLider(cfg,id); else painelColab(cfg,id) } if(r==='obs') anotarColab(cfg,id) }
+function destinosPessoa(cfg,a){ if(a.t==='gerente') return ['gerente']; if(a.t==='lid') return ['lider:'+a.id]; const ls=lideresNaData(a.k||colab(cfg,a.id),hoje()); return ['col:'+a.id,...ls.map(x=>'lider:'+x)] }
+async function msgRapida(cfg,a){ const col=a.t==='col';
+  const r=await dialogo(`<h3>Mensagem para ${esc(a.nome)}</h3><label class="f">Mensagem<textarea id="qmT" rows="4" maxlength="4000" style="width:100%"></textarea></label>
+    ${col?'<label class="ck"><input type="checkbox" id="qmP" checked> aparecer no celular da pista (login do posto)</label><label class="ck"><input type="checkbox" id="qmL" checked> cópia para o líder dele</label>':''}${a.t!=='gerente'?'<label class="ck"><input type="checkbox" id="qmG"> cópia para o gerente</label>':''}
+    <p class="small muted">Fica em Mensagens de quem recebe${col?' (o colaborador vê pelo login da pista ou o líder repassa)':''}.</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Enviar',cls:'orange',ler:d=>({t:$('#qmT',d).value.trim(),p:$('#qmP',d)?.checked,l:$('#qmL',d)?.checked,g:$('#qmG',d)?.checked})}]);
+  if(!r) return; if(!r.t) return toast('Escreva a mensagem'); let para=destinosPessoa(cfg,a); if(col&&!r.l) para=para.filter(x=>!x.startsWith('lider:')); if(col&&r.p) para.push('pista'); if(r.g&&!para.includes('gerente')) para.push('gerente');
+  try{ await api('msgEnviar',{posto:cfg.codigo,m:{tipo:'livre',para,assunto:'Mensagem para '+a.nome.split(' ').slice(0,2).join(' '),texto:r.t,campos:{Para:a.nome}}}); toast('Mensagem enviada'); checarMsgs(true) }catch(e){ toast(e.msg||'Não enviou. Confira a internet.') } }
+function nomeDest(cfg,x){ if(DEST_N[x]) return DEST_N[x]; const [t,id]=String(x).split(':'); if(t==='lider') return 'Líder '+((cfg?.lideres||[]).find(l=>l.id===id)?.nome||id); if(t==='col') return (cfg&&colab(cfg,id)?.nome||'colaborador '+id).split(' ').slice(0,2).join(' '); return x }
+
+/* ---------- detalhe do líder (equipe, produtividade, meta, venda, projeção) ---------- */
+function deDash(per){ const t=hoje(); return per==='hoje'?t:per==='7'?addDias(t,-6):per==='ano'?t.slice(0,5)+'01-01':t.slice(0,8)+'01' }
+function fracPer(cfg,de,ate){ const n=nDias(de,ate), agora=ate<hojeReal()?1440:hmin(agoraHM()); const sh=share(cfg.codigo,grupo(cfg,'comb')[0]?.id,agora); return Math.max(0.05,(n-1+sh)/n) }
+function infoLid(cfg,a,de,ate){ if(!a) return ''; const rc=somaG(cfg,a.v,'comb'), mc=somaG(cfg,a.m,'comb'), f=fracPer(cfg,de,ate), pj=rc/f;
+  return `<div class="lid-info small"><div>Comb.: <b>${fmtUc(rc,'L')}</b> de ${fmtUc(mc,'L')}</div><div class="${rc-mc>=0?'pos':'neg'}">dif. ${rc-mc>=0?'+':'−'}${fmtUc(Math.abs(rc-mc),'L')}</div><div style="color:${mc?corP(pj/mc):'inherit'}">proj. ${fmtUc(pj,'L')}${mc?' ('+fmtP(pj/mc)+')':''}</div></div>` }
+async function detalheLider(cfg,id){ const l=(cfg.lideres||[]).find(x=>x.id===id); if(!l) return; S.dlPer=S.dlPer||'mes'; const src=await fotoDe(cfg.codigo,id);
+  const pinta=()=>{ const k=S.dlPer, P=perDatas(k==='hora'?'dia':k), a=agregarLideres(cfg.codigo,P.de,P.ate)[id], it=vendasItensPer(cfg,P.de,P.ate), ag=colabAgg(cfg,P.de,P.ate), f=fracPer(cfg,P.de,P.ate);
+    const kpi=(g,un,rot)=>{ const r=a?somaG(cfg,a.v,g):0, m=a?somaG(cfg,a.m,g):0, pj=r/f; return `<div class="medidor"><div class="rot">${rot}</div><div class="num" style="font-size:30px;color:${m?corP(r/m):'inherit'}">${fmtUc(r,un)}</div><div class="small">meta ${fmtUc(m,un)} · <span class="${r-m>=0?'pos':'neg'}">dif. ${r-m>=0?'+':'−'}${fmtUc(Math.abs(r-m),un)}</span></div><div class="small" style="color:${m?corP(pj/m):'inherit'}">projeção ${fmtUc(pj,un)}${m?' ('+fmtP(pj/m)+')':''}</div><div class="barra"><i style="width:${m?Math.min(100,r/m*100):0}%;background:${m?corP(r/m):'var(--blue)'}"></i></div></div>` };
+    const eq=a?Object.entries(a.equipe).map(([vd,e])=>({vd,k:colab(cfg,vd),e,dias:ag[vd]?.dias||0,itens:it[vd]?.q||0})).sort((x,y)=>somaG(cfg,y.e.v,'comb')-somaG(cfg,x.e.v,'comb')):[];
+    const H=horasDia(cfg,'comb',P.ate).length&&(k==='hora'||k==='dia');
+    const d=dlgLargo(`<div class="ficha">${htmlFoto(src,l.nome,'foto grande')}<div><h3 style="margin:0">${esc(l.nome)}</h3><div class="small muted">Líder · equipe pela escala · ${esc(nomePer(P.de,P.ate))}</div></div></div>
+      ${chipsHtml([['dia','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano']],k,'data-lp')}
+      <div class="agora" style="margin-top:8px">${kpi('comb','L','Combustíveis')}${kpi('mix','R$','Mix de produtos')}</div>
+      <h3>Equipe: produtividade, meta e venda</h3>${eq.length?`<div class="scroll"><table class="t small"><thead><tr><th>Colaborador</th><th>Dias</th><th>Comb.</th><th>L/dia</th><th>Mix</th><th>R$/dia</th><th>Itens</th><th>Comandas</th></tr></thead><tbody>
+      ${eq.map(x=>{ const rc=somaG(cfg,x.e.v,'comb'), mc=somaG(cfg,x.e.m,'comb'), rx=somaG(cfg,x.e.v,'mix'), mx=somaG(cfg,x.e.m,'mix'); return `<tr><td><a href="javascript:void 0" data-fc="${esc(x.vd)}" class="lnk">${esc(nomeVend(cfg,x.vd,null).split(' ').slice(0,2).join(' '))}</a><span class="p muted">${esc(x.k?.funcao||'')}</span></td><td>${x.dias}</td><td>${celDM(rc,mc,'L')}</td><td>${x.dias?fmtN(rc/x.dias,0):'–'}</td><td>${celDM(rx,mx,'R$')}</td><td>${x.dias?fmtN(rx/x.dias,0):'–'}</td><td>${fmtN(x.itens,0)}</td><td class="muted">–</td></tr>` }).join('')}</tbody></table></div>
+      <p class="small muted">Itens = unidades de produtos (mix) no relatório de vendedores. Comandas: entra quando o app for ligado ao Comanda Eletrônica (pendente).</p>`:'<p class="small muted">Sem vendas por colaborador nesse período (envie o relatório de vendedores).</p>'}
+      ${H?`<h3>Posto por horário hoje (combustíveis)</h3>${barrasV(horasDia(cfg,'comb',P.ate),'L')}`:''}
+      <div class="row" style="margin-top:10px"><button class="btn alt sm" id="dlObr">✓ Obrigações e parciais de hoje</button>${S.mode==='api'?'<button class="btn orange sm" id="dlMsg">💬 Mensagem para o líder</button>':''}</div>`);
+    $$('[data-lp]',d).forEach(b=>b.onclick=()=>{S.dlPer=b.dataset.lp;pinta()}); $$('[data-fc]',d).forEach(b=>b.onclick=()=>{ d.close(); fichaPessoa(cfg,'col',b.dataset.fc) });
+    $('#dlObr',d).onclick=()=>{ d.close(); abrirLider(cfg,id) }; if($('#dlMsg',d)) $('#dlMsg',d).onclick=()=>{ d.close(); msgRapida(cfg,{t:'lid',id,nome:l.nome}) } };
+  pinta() }
+
+/* ---------- líder: pedir correção de meta ao gerente ---------- */
+function cardCorrMeta(cfg){ const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&naEquipe(cfg,String(k.cod)));
+  return `<div class="card" id="corrMeta"><h3>Metas: só o gerente altera</h3><p class="small muted">Viu uma meta errada (do posto, da equipe ou de um colaborador)? Peça a correção: vai para o gerente em Mensagens e por e-mail.</p>
+  <div class="grid2"><label class="f">Mês<input type="month" id="cmMes" value="${hoje().slice(0,7)}"></label><label class="f">Meta de<select id="cmDe"><option>Posto</option><option>Minha equipe</option>${K.map(k=>`<option>${esc(k.nome)}</option>`).join('')}</select></label>
+  <label class="f">Categoria<select id="cmCat"><option>Combustíveis</option><option>Mix de produtos</option>${cfg.categorias.map(c=>`<option>${esc(c.nome)}</option>`).join('')}</select></label><label class="f">Valor que está no app<input id="cmAt" inputmode="decimal"></label>
+  <label class="f">Valor correto<input id="cmOk" inputmode="decimal"></label><label class="f">Motivo<input id="cmMot" maxlength="300" placeholder="Ex.: colaborador de férias 10 dias"></label></div>
+  <button class="btn orange" id="cmEnv" style="width:100%">Pedir correção ao gerente</button></div>` }
+function ligarCorrMeta(el,cfg){ const b=$('#cmEnv',el); if(!b) return; b.onclick=async()=>{ if(S.mode!=='api') return toast('Funciona na versão online do app'); const c={'Mês':$('#cmMes',el).value,'Meta de':$('#cmDe',el).value,'Categoria':$('#cmCat',el).value,'Valor no app':$('#cmAt',el).value,'Valor correto':$('#cmOk',el).value,'Motivo':$('#cmMot',el).value.trim()};
+  if(!c['Valor correto']&&!c['Motivo']) return toast('Informe o valor correto ou o motivo'); b.disabled=true; b.textContent='Enviando…';
+  try{ await api('msgEnviar',{posto:cfg.codigo,m:{tipo:'corrMeta',para:['gerente'],assunto:'Correção de meta – '+c['Meta de']+' ('+c['Mês'].slice(5)+'/'+c['Mês'].slice(0,4)+')',texto:'',campos:c}}); b.textContent='Pedido enviado ✓'; toast('Pedido enviado ao gerente') }catch(e){ b.disabled=false; b.textContent='Pedir correção ao gerente'; toast(e.msg||'Não enviou') } } }
+
+/* ---------- anotações (painel ao lado no computador, aba na borda no celular) ---------- */
+const NOTAS_K=()=>'notas_'+meuQuem();
+const notasLer=()=>{ try{ return JSON.parse(lsGet(NOTAS_K())||'[]') }catch{ return [] } };
+const notasGravar=L=>lsSet(NOTAS_K(),JSON.stringify(L.slice(0,200)));
+const largo=()=>matchMedia('(min-width:1100px)').matches;
+function notasIniciar(){ if($('#notas')) return notasRender();
+  const a=document.createElement('aside'); a.id='notas'; a.setAttribute('aria-label','Anotações'); document.body.appendChild(a);
+  const bg=document.createElement('div'); bg.id='notasBg'; bg.onclick=()=>notasAbrir(false); document.body.appendChild(bg);
+  const ab=document.createElement('button'); ab.id='notasAba'; ab.textContent='📝 Anotações'; ab.onclick=()=>notasAbrir(true); document.body.appendChild(ab);
+  const tb=document.createElement('button'); tb.id='btNotas'; tb.className='btn sm'; tb.style.cssText='background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35)'; tb.textContent='📝'; tb.title='Anotações'; tb.onclick=()=>notasAbrir(!($('#notas').classList.contains('on')||document.body.classList.contains('notas-fixo'))); $('.top').appendChild(tb);
+  if(largo()&&lsGet('notasFixo')!=='0') document.body.classList.add('notas-fixo');
+  addEventListener('resize',()=>{ if(!largo()) document.body.classList.remove('notas-fixo'); else if(lsGet('notasFixo')!=='0') document.body.classList.add('notas-fixo') });
+  notasRender() }
+function notasAbrir(on){ if(largo()){ lsSet('notasFixo',on?'1':'0'); document.body.classList.toggle('notas-fixo',on); $('#notas').classList.remove('on'); $('#notasBg').classList.remove('on'); return }
+  $('#notas').classList.toggle('on',on); $('#notasBg').classList.toggle('on',on); if(on) setTimeout(()=>$('#ntT')?.focus(),200) }
+function opcDestinos(cfg){ if(!cfg) return ''; return `<option value="gerente">Gerente</option><option value="triagem">Triagem</option><option value="pista">Pista (celular do posto)</option><option value="lideres">Todos os líderes</option>
+  <optgroup label="Líder">${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="lider:${esc(l.id)}">${esc(l.nome)}</option>`).join('')}</optgroup>
+  <optgroup label="Colaborador">${(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>`<option value="col:${esc(k.cod)}">${esc(k.nome)}</option>`).join('')}</optgroup>` }
+function notasRender(){ const a=$('#notas'); if(!a) return; const L=notasLer(), cfg=cfgDe(S.posto), api_=S.mode==='api'&&cfg&&S.posto!=='REDE';
+  a.innerHTML=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0">📝 Anotações</h3><button class="btn alt sm" id="ntX" aria-label="Fechar anotações">✕</button></div>
+  <textarea id="ntT" rows="4" placeholder="Escreva aqui…" style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:9px;padding:8px;background:var(--card);color:var(--ink)"></textarea>
+  <div class="chips" role="group" aria-label="O que fazer" style="margin:6px 0"><button class="chip" data-nm="so" aria-pressed="${S.ntModo!=='env'}">Só anotar</button>${api_?`<button class="chip" data-nm="env" aria-pressed="${S.ntModo==='env'}">Enviar para…</button>`:''}</div>
+  ${api_&&S.ntModo==='env'?`<label class="f">Para quem vai<select id="ntPara">${opcDestinos(cfg)}</select></label>`:''}
+  <button class="btn orange sm" id="ntOk" style="width:100%">${api_&&S.ntModo==='env'?'Salvar e enviar':'Salvar anotação'}</button>
+  <div class="notas-lista">${L.length?L.map(n=>`<div class="nota ${n.feita?'feita':''}" data-nid="${n.id}"><div class="small muted">${esc(dataBR(n.em.slice(0,10))+' '+n.em.slice(11,16))}${n.env?' · enviada para '+esc(n.env):''}</div><div style="white-space:pre-wrap">${esc(n.t)}</div>
+    <div class="row" style="gap:4px;margin-top:4px"><button class="btn alt sm" data-nf>${n.feita?'↺':'✓ Feito'}</button>${api_&&!n.env?'<button class="btn alt sm" data-ne>Enviar…</button>':''}<button class="btn alt sm" data-nd aria-label="Apagar">🗑</button></div></div>`).join(''):'<p class="small muted">Nada anotado. As anotações ficam neste aparelho, no seu login.</p>'}</div>`;
+  $('#ntX',a).onclick=()=>notasAbrir(false); $$('[data-nm]',a).forEach(b=>b.onclick=()=>{ const tx=$('#ntT',a).value; S.ntModo=b.dataset.nm; notasRender(); $('#ntT').value=tx });
+  const enviar=async(txt,para)=>{ await api('msgEnviar',{posto:cfg.codigo,m:{tipo:'nota',para:[para],assunto:'Anotação de '+(S.eu?.nome||meuQuem()),texto:txt,campos:{}}}); return nomeDest(cfg,para) };
+  $('#ntOk',a).onclick=async e=>{ const txt=$('#ntT',a).value.trim(); if(!txt) return toast('Escreva a anotação'); const n={id:uid(),t:txt,em:new Date().toISOString().replace('T',' ').slice(0,19),feita:false};
+    if(api_&&S.ntModo==='env'){ const p=$('#ntPara',a).value; e.target.disabled=true; try{ n.env=await enviar(txt,p); toast('Enviada para '+n.env) }catch(er){ e.target.disabled=false; return toast(er.msg||'Não enviou. Confira a internet.') } }
+    const L2=notasLer(); L2.unshift(n); notasGravar(L2); notasRender() };
+  $$('[data-nid]',a).forEach(x=>{ const id=x.dataset.nid, upd=f=>{ const L2=notasLer(); const n=L2.find(y=>y.id===id); if(n) f(n,L2); notasGravar(L2.filter(y=>!y._del)); notasRender() };
+    $('[data-nf]',x).onclick=()=>upd(n=>n.feita=!n.feita); $('[data-nd]',x).onclick=()=>upd(n=>n._del=true);
+    const ne=$('[data-ne]',x); if(ne) ne.onclick=async()=>{ const r=await dialogo(`<h3>Enviar anotação</h3><label class="f">Para quem<select id="ntP2">${opcDestinos(cfg)}</select></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Enviar',cls:'orange',ler:d=>$('#ntP2',d).value}]); if(!r) return;
+      const n=notasLer().find(y=>y.id===id); try{ const nm=await enviar(n.t,r); upd(n2=>n2.env=nm); toast('Enviada para '+nm) }catch(er){ toast(er.msg||'Não enviou') } } }) }
+
+/* ---------- anexar: um botão para qualquer arquivo ---------- */
+async function anexarArquivos(fs){ const box=$('#lido'); const img=f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
+  if(fs.every(img)) return cbFotos(fs);
+  const f=fs.find(x=>!img(x)); if(fs.length>1) toast('Lendo só '+f.name+' (fotos podem ir várias de uma vez)');
+  box.innerHTML='<p class="muted">Vendo que arquivo é…</p>';
+  try{ const t=await tipoArquivo(f); await tratarArquivo(t,f) }catch(err){ box.innerHTML=`<div class="aviso bad">${esc(err.message||'Não consegui ler este arquivo.')}</div>`; escolherTipo(f,true) } }
+async function tipoArquivo(f){ const n=f.name.toLowerCase();
+  if(/\.xml$/.test(n)||/xml/.test(f.type)){ const nf=lerXmlNFe(await f.text()); return nf?{t:'nfe',nf}:{t:'?'} }
+  if(/\.pdf$/.test(n)||f.type==='application/pdf') return {t:'b2'};
+  if(/\.(xlsx|xls|csv|ods)$/.test(n)){ if(!(await garantirLib('xlsx'))) throw new Error('O leitor de planilha não carregou. Confira a internet.');
+    const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'}), rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
+    const top=rows.slice(0,40), txt=semAc(top.map(r=>r.join(' ')).join(' | ')), H=top.map(r=>r.map(semAc));
+    if(/RESUMO DE PRODUTOS VENDIDOS|COMISSAO SOBRE VENDAS|VENDAS POR VENDEDOR/.test(txt)) return {t:'b2'};
+    if(/META COMBUSTIVEL|META LUBRIFICANTE|META MIX|META ADITIVO/.test(txt)||wb.SheetNames.some(a=>mesDaAba(a))) return {t:'metas'};
+    if(H.some(r=>r.some(x=>/^(CONTAGEM|CONTADO|QTD CONTADA|QUANTIDADE CONTADA|QTDE CONTADA)$/.test(x)))) return {t:'contagem',rows};
+    if(H.some(r=>r.some(x=>/SUGEST|A PEDIR|QTD\.? ?PEDIDO/.test(x)))) return {t:'sugestao'};
+    if(/ESTOQUE|SALDO/.test(txt)) return {t:'estoque'};
+    try{ const R=lerXLSX(new Uint8Array(await f.arrayBuffer()),XLSX); if(R.tipo==='vend'||Object.keys(R.postos||{}).length) return {t:'b2'} }catch{}
+    return {t:'?'} }
+  return {t:'?'} }
+const TIPOS_ARQ=[['b2','Relatório de vendas do B2Click (geral ou por vendedor)'],['estoque','Relatório de estoque'],['sugestao','Sugestão de compra do B2Click'],['metas','Planilha do gerente (metas, colaboradores, escala)'],['contagem','Contagem de estoque (planilha)'],['anexo','Pedido de compra, nota ou outro anexo de uma compra']];
+function escolherTipo(f,depoisErro){ const box=$('#lido'); box.insertAdjacentHTML('beforeend',`<div class="card"><h3>${depoisErro?'Escolha o tipo':'Que arquivo é este?'}</h3><p class="small muted">${esc(f.name)}</p>${TIPOS_ARQ.map(([k,t])=>`<button class="btn alt sm" data-ta="${k}" style="margin:0 6px 6px 0">${esc(t)}</button>`).join('')}</div>`);
+  $$('[data-ta]',box).forEach(b=>b.onclick=async()=>{ box.innerHTML='<p class="muted">Lendo…</p>'; try{ await tratarArquivo({t:b.dataset.ta},f) }catch(err){ box.innerHTML=`<div class="aviso bad">${esc(err.message||'Não consegui ler.')}</div>` } }) }
+async function entregarArquivo(hash,sel,f){ if(location.hash!==hash) location.hash=hash; else rota();
+  for(let i=0;i<48;i++){ await new Promise(r=>setTimeout(r,250)); const inp=$(sel); if(inp){ const dt=new DataTransfer(); dt.items.add(f); inp.files=dt.files; inp.dispatchEvent(new Event('change',{bubbles:true})); return true } }
+  toast('Não achei onde colocar este arquivo: seu login pode não ter acesso a essa parte.'); return false }
+async function tratarArquivo(t,f){ const box=$('#lido'), cfg=cfgDe(S.posto);
+  if(t.t==='b2') return lerArquivo(f);
+  if(t.t==='?'){ box.innerHTML=''; return escolherTipo(f) }
+  if(t.t==='nfe') return mostrarNFe(f,t.nf);
+  if(t.t==='sugestao'){ S.sugB2={posto:S.posto,arq:f.name,itens:await lerSugestaoB2(f)}; S.rel='produtos'; toast(Object.keys(S.sugB2.itens).length+' itens da sugestão do B2Click – veja em Produtos'); location.hash='#relatorios'; return }
+  if(t.t==='estoque'){ if(S.mode!=='api') throw new Error('O estoque único funciona na versão online.'); S.rel='estoque'; box.innerHTML='<p class="muted">Abrindo Relatórios › Estoque…</p>'; return entregarArquivo('#relatorios','#esArq',f) }
+  if(t.t==='metas'){ box.innerHTML=`<div class="card"><h3>Planilha do gerente</h3><p class="small">${esc(f.name)}</p>${S.canEdit?'':'<div class="aviso">Só o gerente usa esta planilha no app. Líder: peça a correção em Metas.</div>'}
+      <div class="row">${S.canEdit?'<button class="btn sm" id="pgMet">Usar nas metas do mês</button><button class="btn alt sm" id="pgCol">Usar em colaboradores e escala</button>':'<a class="btn alt sm" href="#metas">Abrir Metas</a>'}</div></div>`;
+    if($('#pgMet')){ $('#pgMet').onclick=()=>entregarArquivo('#metas','#mArq',f); $('#pgCol').onclick=()=>entregarArquivo('#ajustes','#kPlanArq',f) } return }
+  if(t.t==='contagem'){ const rows=t.rows||(await (async()=>{ if(!(await garantirLib('xlsx'))) throw new Error('O leitor de planilha não carregou.'); const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'}); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true}) })()); const itens=contagemDeLinhas(rows); if(!itens.length) throw new Error('Não achei as colunas de código e quantidade contada.');
+    S.cb={modo:'contagem',itens:{},ref:f.name}; itens.forEach(x=>S.cb.itens[x.cod]={cod:x.cod,q:x.q}); cbSalvar(); return cbTela() }
+  if(t.t==='anexo') return anexoCompra(f,null) }
+function contagemDeLinhas(rows){ for(let i=0;i<Math.min(30,rows.length);i++){ const H=rows[i].map(semAc); const cC=H.findIndex(x=>/^(COD|CODIGO|COD\.? ?PRODUTO|EAN|COD\.? ?BARRAS|CODIGO DE BARRAS|BARRAS)$/.test(x)); const cQ=H.findIndex(x=>/^(CONTAGEM|CONTADO|QTD CONTADA|QUANTIDADE CONTADA|QTDE CONTADA|QTD|QUANTIDADE)$/.test(x)); if(cC<0||cQ<0) continue;
+  return rows.slice(i+1).map(r=>({cod:String(r[cC]).trim(),q:typeof r[cQ]==='number'?r[cQ]:numBR(String(r[cQ]))})).filter(x=>x.cod&&isFinite(x.q)) } return [] }
+async function comprasLista(cfg){ try{ const j=await api('comprasLer',{posto:cfg.codigo}); return j } catch(e){ return {erro:e.msg||e.message} } }
+async function anexoCompra(f,nf){ const box=$('#lido'), cfg=cfgDe(S.posto); if(S.mode!=='api'){ box.innerHTML='<div class="aviso">Anexos de compra funcionam na versão online.</div>'; return }
+  const j=await comprasLista(cfg); if(j.erro){ box.insertAdjacentHTML('beforeend',`<div class="aviso bad">${esc(j.erro)}</div>`); return }
+  const cs=(j.ciclos||[]).filter(c=>c.status!=='FECHADO'); if(!j.podeEditar){ box.insertAdjacentHTML('beforeend','<div class="aviso">Só gerente, triagem ou administrador anexam nas compras. Mande para eles em Mensagens.</div>'); return }
+  box.insertAdjacentHTML('beforeend',`<div class="card"><h3>Anexar a uma compra</h3>${cs.length?`<label class="f">Compra<select id="axC">${cs.map(c=>`<option value="${esc(c.id)}">${esc(c.titulo)} · ${esc(nomeSt(c.status))}</option>`).join('')}</select></label>
+    <label class="f">Tipo<select id="axT2">${TIPO_ANX.map(([k,t])=>`<option value="${k}" ${nf?(k==='NFE_FORNECEDOR'?'selected':''):k==='PEDIDO_GERADO'?'selected':''}>${t}</option>`).join('')}</select></label>
+    <div class="grid3"><label class="f">Fornecedor<input id="axFo2" value="${esc(nf?.fornecedor||'')}"></label><label class="f">Número<input id="axN2" value="${esc(nf?.numero||'')}"></label><label class="f">Valor<input id="axV2" value="${nf?fmtN(nf.valor,2):''}"></label></div>
+    <button class="btn orange" id="axOk2" style="width:100%">Anexar ${esc(f.name)}</button>`:'<p class="small muted">Nenhuma compra aberta. Crie em Relatórios › Compras.</p>'}</div>`);
+  const b=$('#axOk2'); if(b) b.onclick=async()=>{ if(f.size>12*1024*1024) return toast('Arquivo maior que 12 MB'); b.disabled=true; b.textContent='Enviando…';
+    try{ await api('comprasAnexar',{posto:cfg.codigo,cicloId:$('#axC').value,tipo:$('#axT2').value,fornecedor:$('#axFo2').value.trim(),numero:$('#axN2').value.trim(),valor:numBR($('#axV2').value)||'',meta:nf||null,arquivo:{nome:f.name,mime:f.type||'application/octet-stream',base64:await b64DeArquivo(f)}}); b.textContent='Anexado ✓'; toast('Anexado na compra') }catch(er){ b.disabled=false; b.textContent='Anexar'; toast(er.msg||er.message||'Não anexou') } } }
+function mostrarNFe(f,nf){ const box=$('#lido');
+  box.innerHTML=`<div class="aviso ok">NF-e ${esc(nf.numero)} de ${esc(nf.fornecedor)} · ${dataBR(nf.emissao)} · ${nf.itens.length} item(ns) · R$ ${fmtN(nf.valor,2)}</div>
+  <div class="card"><div class="scroll"><table class="t small"><thead><tr><th>Produto</th><th>EAN</th><th>Qtd</th><th>Total</th></tr></thead><tbody>${nf.itens.map(i=>`<tr><td>${esc(i.n)}</td><td>${esc(i.ean&&i.ean!=='SEM GTIN'?i.ean:'–')}</td><td>${fmtN(i.q,i.q%1?3:0)} ${esc(i.un)}</td><td>R$ ${fmtN(i.v,2)}</td></tr>`).join('')}</tbody></table></div>
+  <button class="btn sm" id="nfRec" style="margin-top:8px">📦 Conferir o recebimento com o código de barras</button></div>`;
+  $('#nfRec').onclick=()=>{ S.cb={modo:'recebimento',itens:{},ref:'NF-e '+nf.numero+' – '+nf.fornecedor,esperado:nf.itens.filter(i=>i.ean&&i.ean!=='SEM GTIN').map(i=>({cod:i.ean,n:i.n,q:i.q}))}; cbSalvar(); cbTela() };
+  anexoCompra(f,nf) }
+
+/* ---------- código de barras: recebimento e contagem ---------- */
+const CB_FMT=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code'];
+function cbCarregar(){ try{ S.cb=JSON.parse(lsGet('cb_'+meuQuem())||'null') }catch{} if(!S.cb) S.cb={modo:'contagem',itens:{},ref:''} }
+function cbSalvar(){ lsSet('cb_'+meuQuem(),JSON.stringify(S.cb)) }
+async function garantirZX(){ if(window.ZXing) return true; for(const u of ['https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js','https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js']){ try{ await carregarScript(u); if(window.ZXing) return true }catch{} } return false }
+async function lerCodigosImg(f){ const out=new Set();
+  if('BarcodeDetector' in window){ try{ const det=new BarcodeDetector({formats:CB_FMT.filter(x=>x)}); const bmp=await createImageBitmap(f); (await det.detect(bmp)).forEach(x=>out.add(x.rawValue)) }catch{} }
+  if(!out.size&&await garantirZX()){ try{ const img=new Image(); img.src=URL.createObjectURL(f); await img.decode(); const h=new Map(); h.set(ZXing.DecodeHintType.TRY_HARDER,true); const r=await new ZXing.BrowserMultiFormatReader(h).decodeFromImageElement(img); out.add(r.getText()); URL.revokeObjectURL(img.src) }catch{} }
+  return [...out] }
+async function estMapa(){ const cfg=cfgDe(S.posto); if(!cfg||S.mode!=='api') return {}; S.estMap=S.estMap||{}; if(S.estMap[cfg.codigo]) return S.estMap[cfg.codigo];
+  try{ const j=await api('estoqueLer',{posto:cfg.codigo}); const m={}; (j.itens||[]).forEach(i=>{ m['c:'+i.c]=i; String(i.b||'').split(/[;,\s]+/).filter(Boolean).forEach(b=>m['b:'+b]=i) }); S.estMap[cfg.codigo]=m; return m }catch{ return {} } }
+function cbAdd(cod,q=1){ cod=String(cod).trim(); if(!cod) return; const x=S.cb.itens[cod]=S.cb.itens[cod]||{cod,q:0}; x.q=Math.round((x.q+q)*1000)/1000; x.em=Date.now(); cbSalvar() }
+async function cbFotos(fs){ cbCarregar(); if(location.hash!=='#enviar'){ location.hash='#enviar'; await new Promise(r=>setTimeout(r,300)) } const box=$('#lido'); box.innerHTML='<p class="muted">Lendo o código de barras das fotos…</p>'; let n=0, sem=0;
+  for(const f of fs){ const cs=await lerCodigosImg(f); if(!cs.length) sem++; cs.forEach(c=>{ cbAdd(c,1); n++ }) }
+  await cbTela(); toast(n?`${n} código(s) lido(s)${sem?' · '+sem+' foto(s) sem código legível':''}`:'Não achei código de barras nas fotos. Tente mais perto e com luz.') }
+async function cbCamera(){ if(!navigator.mediaDevices?.getUserMedia) return toast('Este aparelho não deixa usar a câmera aqui. Use “Fotos”.');
+  const d=dlgLargo(`<h3 style="margin-top:0">Ler código de barras</h3><video id="cbV" playsinline muted style="width:100%;max-height:55vh;background:#000;border-radius:10px"></video><div id="cbUlt" class="aviso" style="margin-top:8px">Aponte para o código de barras…</div><p class="small muted">Cada leitura soma 1. Ajuste a quantidade depois na lista.</p>`);
+  let st=null, parar=false, ult='', ultT=0, zx=null; const v=$('#cbV',d);
+  const lido=c=>{ const t=Date.now(); if(c===ult&&t-ultT<1500) return; ult=c; ultT=t; cbAdd(c,1); bipe(); const it=S.cb.itens[c]; $('#cbUlt',d).innerHTML=`<b>${esc(c)}</b> · ${fmtN(it.q,0)} lido(s)`; };
+  d.addEventListener('close',()=>{ parar=true; try{ st&&st.getTracks().forEach(x=>x.stop()) }catch{} try{ zx&&zx.reset() }catch{} cbTela() },{once:true});
+  try{ if('BarcodeDetector' in window){ st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}); v.srcObject=st; await v.play(); const det=new BarcodeDetector({formats:CB_FMT});
+      const loop=async()=>{ if(parar) return; try{ (await det.detect(v)).forEach(x=>lido(x.rawValue)) }catch{} setTimeout(loop,250) }; loop() }
+    else if(await garantirZX()){ zx=new ZXing.BrowserMultiFormatReader(); zx.decodeFromVideoDevice(undefined,v,(r)=>{ if(r) lido(r.getText()) }) }
+    else { $('#cbUlt',d).textContent='Leitor de código não carregou. Use “Fotos” ou digite o código.' } }
+  catch(e){ $('#cbUlt',d).textContent='Não consegui abrir a câmera: '+(e.message||e) } }
+async function cbTela(){ if(!S.cb) cbCarregar(); const box=$('#lido'); if(!box) return; const cb=S.cb, mp=await estMapa(), cfg=cfgDe(S.posto);
+  const esp={}; (cb.esperado||[]).forEach(x=>esp[x.cod]=x); const acha=c=>mp['b:'+c]||mp['c:'+c]||null;
+  const chaves=[...new Set([...Object.keys(cb.itens),...Object.keys(esp)])];
+  const L=chaves.map(c=>{ const e=acha(c), x=cb.itens[c]; const q=x?x.q:0; const ex=cb.modo==='contagem'?(e?e.sd:null):(esp[c]?esp[c].q:null); return {c,n:e?.n||esp[c]?.n||'(não achei no estoque)',ci:e?.c||'',q,ex,em:x?.em||0} }).sort((a,b)=>b.em-a.em);
+  const dif=L.filter(x=>x.ex!=null&&Math.abs(x.q-x.ex)>0.0005).length;
+  box.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${cb.modo==='contagem'?'🔢 Contagem de estoque':'📦 Recebimento de produtos'}</h3>${chipsHtml([['contagem','Contagem'],['recebimento','Recebimento']],cb.modo,'data-cbm')}</div>
+   ${cb.ref?`<div class="small muted">${esc(cb.ref)}</div>`:''}
+   <div class="row" style="margin:8px 0"><button class="btn sm" id="cbCam">📷 Câmera</button><label class="btn alt sm" style="cursor:pointer">🖼 Fotos<input type="file" id="cbF" accept="image/*" multiple hidden></label>
+   <input id="cbD" placeholder="Digite o código ou EAN" inputmode="numeric" style="flex:1;min-width:150px;padding:8px;border:1.5px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)"><button class="btn alt sm" id="cbDok">+</button></div>
+   ${L.length?`<div class="scroll"><table class="t small"><thead><tr><th>Produto</th><th>${cb.modo==='contagem'?'Saldo no app':'Esperado'}</th><th>${cb.modo==='contagem'?'Contado':'Recebido'}</th><th>Diferença</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.n)}<span class="p muted">${esc(x.ci?x.ci+' · ':'')}${esc(x.c)}</span></td><td>${x.ex==null?'–':fmtN(x.ex,x.ex%1?3:0)}</td>
+     <td><input data-cbq="${esc(x.c)}" value="${fmtN(x.q,x.q%1?3:0)}" inputmode="decimal" style="width:74px;padding:5px;border:1.5px solid var(--line);border-radius:7px;text-align:right;background:var(--card);color:var(--ink)"></td>
+     <td class="${x.ex==null?'':Math.abs(x.q-x.ex)<0.0005?'pos':'neg'}">${x.ex==null?'–':Math.abs(x.q-x.ex)<0.0005?'ok':(x.q-x.ex>0?'+':'−')+fmtN(Math.abs(x.q-x.ex),Math.abs(x.q-x.ex)%1?3:0)}</td></tr>`).join('')}</tbody></table></div>
+     <p class="small muted">${L.length} produto(s)${dif?' · '+dif+' com diferença':''}. ${cb.modo==='contagem'?'Saldo no app = estoque único (relatório − baixas).':'Esperado = itens da NF-e (pelo EAN).'}</p>
+     <div class="row">${S.mode==='api'?'<button class="btn orange sm" id="cbEnv">Enviar ao gerente</button>':''}<button class="btn alt sm" id="cbXls">⬇ Baixar planilha</button><button class="btn danger sm" id="cbLimpar">Limpar</button></div>`:'<p class="small muted">Leia os códigos pela câmera, por fotos ou digitando. A lista fica guardada neste aparelho até você limpar.</p>'}</div>`;
+  $$('[data-cbm]',box).forEach(b=>b.onclick=()=>{ S.cb.modo=b.dataset.cbm; cbSalvar(); cbTela() });
+  $('#cbCam').onclick=cbCamera; $('#cbF').onchange=e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length) cbFotos(fs) };
+  const dig=()=>{ const v=$('#cbD').value.trim(); if(!v) return; cbAdd(v,1); cbTela().then(()=>$('#cbD')?.focus()) }; $('#cbDok').onclick=dig; $('#cbD').onkeydown=e=>{ if(e.key==='Enter') dig() };
+  $$('[data-cbq]',box).forEach(i=>i.onchange=()=>{ const c=i.dataset.cbq, q=numBR(i.value); if(!S.cb.itens[c]) S.cb.itens[c]={cod:c,q:0,em:Date.now()}; S.cb.itens[c].q=isFinite(q)?q:0; cbSalvar(); cbTela() });
+  if($('#cbLimpar')) $('#cbLimpar').onclick=async()=>{ if(!(await confirmar('Limpar a lista?','Limpar'))) return; S.cb={modo:S.cb.modo,itens:{},ref:''}; cbSalvar(); cbTela() };
+  if($('#cbXls')) $('#cbXls').onclick=async()=>{ if(!(await garantirLib('xlsx'))) return; const aoa=[[cb.modo==='contagem'?'CONTAGEM DE ESTOQUE':'RECEBIMENTO DE PRODUTOS',cfg?.nome||'',dataBR(hojeReal()),cb.ref||''],[],['CODIGO','EAN/LIDO','PRODUTO',cb.modo==='contagem'?'SALDO NO APP':'ESPERADO',cb.modo==='contagem'?'CONTADO':'RECEBIDO','DIFERENCA']];
+    L.forEach(x=>aoa.push([x.ci,x.c,x.n,x.ex??'',x.q,x.ex==null?'':Math.round((x.q-x.ex)*1000)/1000])); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),cb.modo==='contagem'?'CONTAGEM':'RECEBIMENTO'); XLSX.writeFile(wb,`${cb.modo} ${cfg?.codigo||''} ${hojeReal()}.xlsx`) };
+  if($('#cbEnv')) $('#cbEnv').onclick=async e=>{ const b=e.currentTarget; const linhas=L.map(x=>`${x.n} (${x.ci||x.c}): ${cb.modo==='contagem'?'contado':'recebido'} ${fmtN(x.q,x.q%1?3:0)}${x.ex!=null?' · '+(cb.modo==='contagem'?'app':'esperado')+' '+fmtN(x.ex,x.ex%1?3:0)+(Math.abs(x.q-x.ex)>0.0005?' · DIF '+fmtN(x.q-x.ex,3):''):''}`);
+    b.disabled=true; try{ await api('msgEnviar',{posto:S.posto,m:{tipo:cb.modo==='contagem'?'contagem':'produtos',para:cb.modo==='contagem'?['gerente']:['gerente','triagem'],assunto:(cb.modo==='contagem'?'Contagem de estoque':'Recebimento de produtos')+(cb.ref?' – '+cb.ref:''),texto:linhas.join('\n').slice(0,3900),campos:cb.modo==='recebimento'?{'Confere com o pedido?':dif?'Não confere':'Sim, confere','Itens com diferença':String(dif)}:{'Produtos':String(L.length),'Com diferença':String(dif)}}}); toast('Enviado ao gerente'); b.textContent='Enviado ✓' }catch(er){ b.disabled=false; toast(er.msg||'Não enviou') } } }
+
 iniciar();
 </script>
 </body>
