@@ -133,6 +133,7 @@ dialog::backdrop{background:rgba(10,16,24,.55)}
 .tabs a{position:relative}.bdg{position:absolute;top:2px;right:18%;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font:700 11px/18px sans-serif;text-align:center}
 .msg.nova>summary{border-left:4px solid var(--orange);padding-left:8px}.atalho{flex-direction:column;gap:2px}.atalho .st{font-size:12px;font-weight:600;color:var(--muted)}.atalho .st.ok{color:var(--ok)}.atalho .st.bad{color:var(--bad)}
 @media print{.tabs,#selPosto,.noprint,.btn,.chips,details,#toast,header .row{display:none!important}body{background:#fff}.card{break-inside:avoid;box-shadow:none;border:1px solid #ccc}h2{break-after:avoid}}
+section.blk{position:relative}.blkbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1.5px dashed var(--line);border-radius:10px;padding:6px 10px;margin:10px 0 4px;cursor:grab;font-weight:700}.blk.dragalvo{outline:3px dashed var(--orange);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -244,7 +245,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.13.1';
+const VERSAO='2.14.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -363,6 +364,25 @@ async function fotoDe(p,id){ const k=p+'-'+id; if(!(k in S.fotos)){ S.fotos[k]=n
 /* ---------- início ---------- */
 function htmlFoto(src,nome,cls='foto'){return src?`<img class="${cls}" src="${src}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc(iniciais(nome))}</div>`}
 function corP(p){return p>=1?'var(--ok)':p>=.9?'var(--orange)':'var(--bad)'}
+/* ---------- v2.14: ordem dos blocos do Início (por aparelho e login) e gráfico do posto ---------- */
+const ORDEM_PADRAO=['parcial','lider','grafico','rank','colParc','listaMV','posto','equipe'];
+function ordemInicio(ids){ let o=[]; try{ o=JSON.parse(lsGet('ordemIni_'+meuQuem())||'[]') }catch{} o=o.filter(x=>ids.includes(x)); ORDEM_PADRAO.concat(ids).forEach(x=>{ if(ids.includes(x)&&!o.includes(x)) o.push(x) }); return o }
+function salvarOrdem(o){ lsSet('ordemIni_'+meuQuem(),JSON.stringify(o)) }
+function ligarOrganizar(el){ const ids=()=>$$('[data-blk]',el).map(x=>x.dataset.blk); const mover=(id,dz)=>{ const o=ordemInicio(ids()), i=o.indexOf(id), j=i+dz; if(j<0||j>=o.length) return; [o[i],o[j]]=[o[j],o[i]]; salvarOrdem(o); vInicio() };
+  $$('[data-up]',el).forEach(b=>b.onclick=()=>mover(b.dataset.up,-1)); $$('[data-dn]',el).forEach(b=>b.onclick=()=>mover(b.dataset.dn,1));
+  let arr=null; $$('[data-blk]',el).forEach(x=>{ x.ondragstart=e=>{arr=x.dataset.blk;e.dataTransfer.effectAllowed='move'}; x.ondragover=e=>{e.preventDefault();x.classList.add('dragalvo')}; x.ondragleave=()=>x.classList.remove('dragalvo');
+    x.ondrop=e=>{ e.preventDefault(); x.classList.remove('dragalvo'); if(!arr||arr===x.dataset.blk) return; const o=ordemInicio(ids()).filter(y=>y!==arr); o.splice(o.indexOf(x.dataset.blk),0,arr); salvarOrdem(o); vInicio() } }) }
+function grafPosto(box,cfg){ if(!box||!cfg) return; const t=hoje(), m0=t.slice(0,8)+'01', fim=fimMes(t), n=nDias(m0,fim);
+  const svg=(g,un,rot)=>{ const real=[],meta=[]; let ar=0,am=0; for(let i=0;i<n;i++){ const d=addDias(m0,i); am+=metaG(cfgMes(cfg,d),g); meta.push(am); if(d<=t){ const dd=S.dias[cfg.codigo+'_'+d], td=dd&&totalDia(dd); ar+=td?somaG(cfg,td.v,g):0; real.push(ar) } }
+    const pm=projMes(cfg,g,t), mx=Math.max(am,pm,ar)*1.08||1, W=640, H=220, L=48, B=26, x=i=>L+(W-L-8)*i/(n-1||1), y=v=>H-B-(H-B-10)*v/mx;
+    const pl=a=>a.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '); const ti=real.length-1;
+    const ticks=[0,.25,.5,.75,1].map(f=>`<line x1="${L}" x2="${W-8}" y1="${y(mx*f/1.08)}" y2="${y(mx*f/1.08)}" stroke="var(--line)"/><text x="${L-4}" y="${y(mx*f/1.08)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${fmtN(mx*f/1.08/(un==='L'?1000:1000),0)}k</text>`).join('');
+    const dias=[1,8,15,22,n].map(dd=>`<text x="${x(dd-1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--muted)">${dd}</text>`).join('');
+    return `<div class="card" style="padding:8px"><h3 style="margin:2px 4px 4px">${rot}</h3><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="${esc(rot)}">${ticks}${dias}
+      <polyline points="${pl(meta)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>
+      ${ti>=0?`<polyline points="${pl(real)}" fill="none" stroke="var(--pri,#1e5aa8)" stroke-width="3"/><line x1="${x(ti)}" y1="${y(ar)}" x2="${x(n-1)}" y2="${y(pm)}" stroke="var(--orange)" stroke-width="2" stroke-dasharray="2 3"/><circle cx="${x(n-1)}" cy="${y(pm)}" r="4" fill="var(--orange)"/>`:''}</svg>
+      <div class="row small" style="gap:14px"><span><b style="color:var(--pri,#1e5aa8)">━</b> Realizado ${fmtUc(ar,un)}</span><span><b style="color:var(--muted)">┅</b> Meta do mês ${fmtUc(am,un)}</span><span><b style="color:var(--orange)">┄</b> Projeção ${fmtUc(pm,un)} (${fmtP(am?pm/am:0)})</span></div></div>` };
+  box.innerHTML=svg('comb','L','Combustíveis (litros), acumulado do mês')+svg('mix','R$','Mix de produtos (R$), acumulado do mês') }
 async function vInicio(){ const el=$('#v-inicio');
   if(!Object.keys(S.cfgs).length){ el.innerHTML=`<div class="card vazio"><h3>Nenhum posto cadastrado</h3><p>Cadastre o posto, as metas e os líderes para começar.</p><a class="btn" href="#ajustes">Abrir ajustes</a></div>`; return }
   el.innerHTML='<p class="muted">Carregando…</p>';
@@ -370,7 +390,7 @@ async function vInicio(){ const el=$('#v-inicio');
   if(S.posto==='REDE') return inicioRede(el);
   const cfg=cfgMes(cfgDe(S.posto),hoje()), d=S.dias[S.posto+'_'+hoje()];
   const parc=parciaisOrd(d); const sel=(S.parcSel&&d?.parciais[S.parcSel])||parc[parc.length-1];
-  let h=htmlAtalhos(cfg)+`<div class="row" style="margin:2px 2px 10px;align-items:flex-end"><label class="f" style="margin:0;max-width:190px">Ver o dia<input type="date" id="iniData" value="${hoje()}" max="${hojeReal()}"></label>${S.dataRef?'<button class="btn alt sm" id="iniHoje">Voltar para hoje</button>':''}<button class="btn alt sm noprint" id="iniPrint">Imprimir</button></div>`;
+  let h=htmlAtalhos(cfg)+`<div class="row" style="margin:2px 2px 10px;align-items:flex-end"><label class="f" style="margin:0;max-width:190px">Ver o dia<input type="date" id="iniData" value="${hoje()}" max="${hojeReal()}"></label>${S.dataRef?'<button class="btn alt sm" id="iniHoje">Voltar para hoje</button>':''}<button class="btn alt sm noprint" id="iniPrint">Imprimir</button><button class="btn alt sm noprint" id="iniOrg">${S.organizar?'✓ Pronto':'↕ Organizar tela'}</button></div>`; const topo=h; h='';
   if(!sel){ h+=`<div class="card vazio"><h3>Sem parcial hoje</h3><p>Anexe o relatório do B2Click para ver como o dia está indo.</p>${(()=>{const u=Object.values(S.dias).filter(x=>x.posto===S.posto&&x.data<hoje()&&Object.keys(x.parciais||{}).length).sort((x,y)=>x.data<y.data?-1:1).pop();return u?`<button class="btn sm" id="iniUlt" data-d="${u.data}" style="margin:0 0 10px">Ver a última parcial (${u.data.slice(8)}/${u.data.slice(5,7)})</button><br>`:''})()}<a class="btn orange" href="#enviar">Enviar parcial</a></div>`; }
   else {
     const v=calc(cfg,sel.itens).v; const fim=(sel.tipo==='fech'&&sel.turno===cfg.fechamentos.length-1)?1440:hmin(sel.h);
@@ -381,11 +401,22 @@ async function vInicio(){ const el=$('#v-inicio');
     h+=`<div class="card" style="padding:6px 6px 2px"><div class="scroll">${tabelaParcial(cfg,v,fim,sel.h)}</div></div>`;
     h+=`<div class="row" style="margin-bottom:6px"><button class="btn alt sm" id="btImgHoje">Imagem para o WhatsApp</button></div><div id="imgHoje"></div>`;
   }
-  h+=`<h2>Por líder</h2><div class="chips" role="group" aria-label="Período">${[['hoje','Hoje'],['7','7 dias'],['mes','Este mês']].map(([k,t])=>`<button class="chip" data-dp="${k}" aria-pressed="${S.dashPer===k}">${t}</button>`).join('')}</div><div id="dashCat"></div><div id="dashLid"></div><h2>Melhores vendedores por produto</h2><div id="rankVend"></div>${sel?'<h2>Colaboradores nesta parcial</h2><div id="colParc"></div>':''}<h2>Colaboradores: meta × vendas</h2><div id="listaMV"></div><h2>Posto: realizado × meta</h2><div id="painelPosto"></div><h2>Dia e mês da equipe</h2><div id="painelEquipe"></div><p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
+  const B={parcial:{t:'Parcial do dia',html:h},
+    grafico:{t:'Posto: vendas × metas e projeção do mês',html:'<h2>Posto: vendas × metas e projeção do mês</h2><div id="grafPosto"></div>'},
+    lider:{t:'Por líder',html:`<h2>Por líder</h2><div class="chips" role="group" aria-label="Período">${[['hoje','Hoje'],['7','7 dias'],['mes','Este mês']].map(([k,t])=>`<button class="chip" data-dp="${k}" aria-pressed="${S.dashPer===k}">${t}</button>`).join('')}</div><div id="dashCat"></div><div id="dashLid"></div>`},
+    rank:{t:'Melhores vendedores por produto',html:'<h2>Melhores vendedores por produto</h2><div id="rankVend"></div>'},
+    colParc:{t:'Colaboradores nesta parcial',html:sel?'<h2>Colaboradores nesta parcial</h2><div id="colParc"></div>':''},
+    listaMV:{t:'Colaboradores: meta × vendas',html:'<h2>Colaboradores: meta × vendas</h2><div id="listaMV"></div>'},
+    posto:{t:'Posto: realizado × meta',html:'<h2>Posto: realizado × meta</h2><div id="painelPosto"></div>'},
+    equipe:{t:'Dia e mês da equipe',html:'<h2>Dia e mês da equipe</h2><div id="painelEquipe"></div>'}};
+  const ordem=ordemInicio(Object.keys(B));
+  h=topo+ordem.filter(id=>B[id].html).map((id,i,a)=>`<section class="blk" data-blk="${id}" ${S.organizar?'draggable="true"':''}>${S.organizar?`<div class="blkbar"><span>☰ ${esc(B[id].t)}</span><span><button class="btn alt sm" data-up="${id}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn alt sm" data-dn="${id}" ${i<a.length-1?'':'disabled'} aria-label="Descer">↓</button></span></div>`:''}${B[id].html}</section>`).join('')+`<p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
   el.innerHTML=h;
   const mudaData=v=>{ S.dataRef=(!v||v>=hojeReal())?null:v; DATA_REF=S.dataRef; S.parcSel=null; carregadoRecente={}; vInicio() };
   if($('#iniData')) $('#iniData').onchange=e=>mudaData(e.target.value); if($('#iniHoje')) $('#iniHoje').onclick=()=>mudaData(null); if($('#iniUlt')) $('#iniUlt').onclick=e=>mudaData(e.currentTarget.dataset.d); if($('#iniPrint')) $('#iniPrint').onclick=()=>window.print(); $$('[data-atid]',el).forEach(x=>x.addEventListener('click',()=>{ const a=atalhosDe(cfg).find(y=>(y.id||y.nome)===x.dataset.atid); if(a) clicarAtalho(cfg,a); setTimeout(()=>marcarAtalhos(el,cfg),400) })); marcarAtalhos(el,cfg);
   $$('.lt',el).forEach(b=>b.onclick=()=>{S.parcSel=b.dataset.k;vInicio()});
+  $('#iniOrg').onclick=()=>{ S.organizar=!S.organizar; vInicio() }; if(S.organizar) ligarOrganizar(el);
+  try{ grafPosto($('#grafPosto'),cfgDe(S.posto)) }catch(e){ $('#grafPosto').innerHTML='' }
   $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio()});
   if(sel) $('#btImgHoje').onclick=async()=>{await fontes();mostrarImagem($('#imgHoje'),imgParcial(cfg,S.posto,d.data,sel),`parcial_${S.posto}_${d.data}_${sel.h.replace(':','')}.png`,textoParcial(cfg,d.data,sel),emailDe(cfg))};
   if(liderVe(cfg,'posto')){ painelPosto($('#painelPosto'),cfg); painelEquipe($('#painelEquipe'),cfg) } else { $('#painelPosto').innerHTML=$('#painelEquipe').innerHTML='<p class="small muted">O gerente liberou só os seus turnos e a sua equipe.</p>' }
@@ -405,13 +436,51 @@ async function dashLideres(box,cfg){
   const ag=agregarLideres(cfg.codigo,de,hoje());
   const lista=ativos.map(l=>{const a=ag[l.id];const pc=a?somaG(cfg,a.v,'comb')/(somaG(cfg,a.m,'comb')||1):null, pm=a?somaG(cfg,a.v,'mix')/(somaG(cfg,a.m,'mix')||1):null;return {l,a,pc,pm,sc:a?(pc+pm)/2:-1}}).sort((x,y)=>y.sc-x.sc);
   const tanque=(p,rot)=>{const alt=p==null?0:Math.min(1,p/1.3);return `<div class="tq"><div class="corpo"><span class="alvo" style="bottom:${100/1.3}%"></span><i style="height:${alt*100}%;background:${p==null?'transparent':corP(p)}"></i></div><b style="color:${p==null?'var(--muted)':corP(p)}">${p==null?'–':fmtP(p)}</b><span>${rot}</span></div>`};
-  box.innerHTML=`<div class="lideres">${lista.map((x,i)=>`<div class="lider" data-lid="${x.l.id}" role="button" tabindex="0" style="cursor:pointer"><span class="rank ${i===0&&x.a?'r1':''}">${x.a?i+1+'º':''}</span><span data-foto="${x.l.id}">${htmlFoto(null,x.l.nome)}</span><div class="nome">${esc(x.l.nome)}</div><div class="small muted">${x.a?x.a.n+(x.a.n>1?' turnos':' turno'):'sem turno fechado'}</div><div data-obb="${x.l.id}" style="min-height:24px;margin-top:4px"></div><div class="tanques">${tanque(x.pc,'Comb.')}${tanque(x.pm,'Mix')}</div></div>`).join('')}</div>
-  <p class="small muted">Tanque cheio até a linha tracejada = meta do turno batida. Conta só os turnos fechados (${cfg.fechamentos.join(', ')}). Toque no líder para ver obrigações, parciais e equipe.</p>`;
+  box.innerHTML=`<div class="lideres">${lista.map((x,i)=>`<div class="lider" data-lid="${x.l.id}" role="button" tabindex="0" style="cursor:pointer"><span class="rank ${i===0&&x.a?'r1':''}">${x.a?i+1+'º':''}</span><span data-foto="${x.l.id}">${htmlFoto(null,x.l.nome)}</span><div class="nome">${esc(x.l.nome)}</div><div class="small muted">${x.a?x.a.n+(x.a.modelo?(x.a.n>1?' dias':' dia'):(x.a.n>1?' turnos':' turno')):'sem venda no período'}</div><div data-obb="${x.l.id}" style="min-height:24px;margin-top:4px"></div><div class="tanques">${tanque(x.pc,'Comb.')}${tanque(x.pm,'Mix')}</div></div>`).join('')}</div>
+  <p class="small muted">${usaEquipe(cfg)?'Tanque cheio até a linha tracejada = meta da equipe batida. Meta e vendas do líder = soma dos colaboradores dele (líder de cada um + escala; quem trabalha na folga conta para o líder do horário).':`Tanque cheio até a linha tracejada = meta do turno batida. Conta só os turnos fechados (${cfg.fechamentos.join(', ')}).`} Toque no líder para ver obrigações, parciais e equipe.</p>`;
   $$('[data-lid]',box).forEach(c=>{c.onclick=()=>abrirLider(cfg,c.dataset.lid);c.onkeydown=e=>{if(e.key==='Enter')abrirLider(cfg,c.dataset.lid)}});
   try{ const mk=await marcasDe(cfg.codigo,hoje()); for(const x of lista){ const obs=obrigHoje(cfg,x.l,hoje()); const b=box.querySelector(`[data-obb="${x.l.id}"]`); if(b&&obs.length){const f=obs.filter(o=>mk[o.id+'_'+x.l.id]).length; b.innerHTML=`<span class="pill ${f===obs.length?'ok':'bad'}">${f}/${obs.length} obrigações</span>`} } }catch{}
   for(const x of lista){ const src=await fotoDe(cfg.codigo,x.l.id); if(src){const s=box.querySelector(`[data-foto="${x.l.id}"]`); if(s) s.innerHTML=htmlFoto(src,x.l.nome)} }
 }
-function agregarLideres(posto,de,ate){ const cfg=cfgDe(posto); const o={};
+/* ---------- v2.14: líder = soma da equipe (líder do colaborador + escala, com histórico por data) ---------- */
+const MIX_COL=['lub','adt','car','arla','pec'];
+function lideresNaData(k,d){ const H=(k?.lidHist||[]).filter(h=>!h.desde||h.desde<=d).sort((a,b)=>(a.desde||'')<(b.desde||'')?-1:1);
+  const ids=H.length?H[H.length-1].ids:[k?.lider,...(k?.lideres||[])]; return [...new Set((ids||[]).filter(Boolean))] }
+function colabDoLider(cfg,l){ const pn=semAc(l.nome).split(/\s+/).filter(Boolean); if(!pn.length) return null;
+  return (cfg.colaboradores||[]).find(k=>{ const kn=semAc(k.nome).split(/\s+/); return pn.every(p=>kn.includes(p)) })||null }
+function liderTrabalha(cfg,id,d){ const l=(cfg.lideres||[]).find(x=>x.id===id); if(!l) return false; const k=colabDoLider(cfg,l); return k?trabalha(k,d):true }
+/** Líder que recebe a venda/meta do colaborador no dia. Folga trabalhada → líder do horário (turno) ou o líder de plantão. */
+function liderDoColab(cfg,k,d,turnoLid){ const at=new Set((cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>l.id)); const L=lideresNaData(k,d).filter(id=>at.has(id));
+  if(k&&k.nome&&!trabalha(k,d)){ if(turnoLid) return turnoLid; const p=(cfg.lideres||[]).filter(l=>l.ativo!==false&&liderTrabalha(cfg,l.id,d)); const pl=p.find(l=>L.includes(l.id))||p[0]; return pl?pl.id:(L[0]||'') }
+  if(L.length<=1) return L[0]||turnoLid||'';
+  if(turnoLid&&L.includes(turnoLid)) return turnoLid;
+  return L.find(id=>liderTrabalha(cfg,id,d))||L[0] }
+/** Meta do colaborador num dia trabalhado, por categoria (meta do mês ÷ dias trabalhados; combustível repartido pelas categorias de combustível). */
+function metaDiaColab(cfg,k,d){ const mes=d.slice(0,7), cm=cfgMes(cfg,d), dt=diasTrab(cfg,String(k.cod),mes,k)||0; if(!dt) return null;
+  const o={}, comb=metaCol(cfg,String(k.cod),mes,'comb',k)/dt, gc=grupo(cm,'comb'), tc=gc.reduce((a,c)=>a+(+c.meta||0),0); let tem=comb>0;
+  cm.categorias.forEach(c=>{ if(c.grupo==='comb') o[c.id]=tc?comb*(+c.meta||0)/tc:comb/(gc.length||1); else { const v=MIX_COL.includes(c.id)?metaCol(cfg,String(k.cod),mes,c.id,k)/dt:0; o[c.id]=v; if(v>0) tem=true } });
+  if(!tem&&k.metaMix){ const gm=grupo(cm,'mix'), tm=gm.reduce((a,c)=>a+(+c.meta||0),0); gm.forEach(c=>o[c.id]=tm?k.metaMix*(+c.meta||0)/tm:0); tem=true }
+  return tem?o:null }
+const usaEquipe=cfg=>(cfg.colaboradores||[]).some(k=>k.lider||(k.lideres||[]).length||(k.lidHist||[]).length);
+function agregarLideres(posto,de,ate){ const cfg=cfgDe(posto); if(!cfg) return {}; if(!usaEquipe(cfg)) return agregarLideresTurno(posto,de,ate);
+  const o={}, nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||'Sem líder';
+  const A=id=>o[id||'_']=o[id||'_']||{nome:nomeL(id),v:zeros(cfg),m:zeros(cfg),n:0,dias:{},equipe:{},modelo:'equipe'};
+  const E=(a,vd)=>a.equipe[vd]=a.equipe[vd]||{v:zeros(cfg),m:zeros(cfg)};
+  for(let d=de;d<=ate;d=addDias(d,1)){ const dv=S.vend[posto+'_'+d], u=ultimo(dv); if(!u) continue; const cm=cfgMes(cfg,d);
+    const pv=porVend(cm,u.itens), tv=vendTurnos(dv,cm), acum={};
+    const somar=(vd,v,tl)=>{ const k=colab(cfg,vd)||{cod:vd}; const a=A(liderDoColab(cfg,k,d,tl)); a.dias[d]=1; const e=E(a,vd); cfg.categorias.forEach(c=>{ a.v[c.id]+=v[c.id]||0; e.v[c.id]+=v[c.id]||0 }) };
+    tv.forEach(t=>{ for(const vd in t.porVd){ somar(vd,t.porVd[vd],t.lider?.id||null); const x=acum[vd]=acum[vd]||zeros(cfg); cfg.categorias.forEach(c=>x[c.id]+=t.porVd[vd][c.id]||0) } });
+    for(const vd in pv){ const r={}; let tem=false; cfg.categorias.forEach(c=>{ r[c.id]=(pv[vd][c.id]||0)-(acum[vd]?.[c.id]||0); if(Math.abs(r[c.id])>0.001) tem=true }); if(tem) somar(vd,r,null) }
+    for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false)){ if(!trabalha(k,d)) continue; const md=metaDiaColab(cfg,k,d); if(!md) continue;
+      const a=A(liderDoColab(cfg,k,d,null)); a.dias[d]=1; const e=E(a,String(k.cod)); cfg.categorias.forEach(c=>{ a.m[c.id]+=md[c.id]||0; e.m[c.id]+=md[c.id]||0 }) } }
+  for(const id in o) o[id].n=Object.keys(o[id].dias).length;
+  return o }
+/** Guarda a troca de líder do colaborador com a data (as vendas daí em diante vão para o novo líder). */
+function registrarHistLideres(novo,velho,desde){ const vk={}; (velho?.colaboradores||[]).forEach(k=>vk[k.cod]=k);
+  (novo.colaboradores||[]).forEach(k=>{ const ids=[...new Set([k.lider,...(k.lideres||[])].filter(Boolean))], o=vk[k.cod]; const antes=o?lideresNaData(o,'9999-12-31'):[];
+    if(ids.join(',')===antes.join(',')) return; k.lidHist=(o?.lidHist||k.lidHist||[]).slice(); if(!k.lidHist.length&&antes.length) k.lidHist.push({desde:'',ids:antes});
+    k.lidHist=k.lidHist.filter(h=>(h.desde||'')<desde); k.lidHist.push({desde,ids}) }) }
+function agregarLideresTurno(posto,de,ate){ const cfg=cfgDe(posto); const o={};
   for(const d of Object.values(S.dias)){ if(d.posto!==posto||d.data<de||d.data>ate) continue;
     for(const t of turnos(d)){ const k=t.lider.id||'_'; const a=o[k]=o[k]||{nome:t.lider.nome,v:zeros(cfg),m:zeros(cfg),n:0}; a.n++; cfg.categorias.forEach(c=>{a.v[c.id]+=t.v[c.id];a.m[c.id]+=t.m[c.id]}); } }
   return o }
@@ -443,7 +512,10 @@ async function abrirLider(cfg,id){ const l=(cfg.lideres||[]).find(x=>x.id===id);
   <h3 style="margin-top:14px">Obrigações de hoje</h3>${obs.length?obs.map(o=>`<label class="ck" style="display:flex;justify-content:space-between;margin-bottom:6px"><span><input type="checkbox" data-ob="${o.id}" ${mk[o.id+'_'+id]?'checked':''}> ${esc(o.nome)}</span><span class="st">${st(o,mk[o.id+'_'+id])}</span></label>`).join(''):'<p class="small muted">Nenhuma obrigação marcada para hoje. Defina em Ajustes › Líderes.</p>'}
   <h3 style="margin-top:14px">Turnos fechados hoje</h3>${ts.length?ts.map(t=>`<div class="small" style="margin-bottom:4px">${minh(t.ini)} às ${t.fim===1440?'23:59':minh(t.fim)}: combustíveis ${pc(t.v,t.m,'comb')}, mix ${pc(t.v,t.m,'mix')} da meta do turno</div>`).join(''):'<p class="small muted">Nenhum turno fechado hoje.</p>'}
   <h3 style="margin-top:14px">Parciais enviadas hoje</h3>${ps.length?ps.map(p=>{const v=calc(cfg,p.itens).v,f=hmin(p.h);const m=Object.fromEntries(cfg.categorias.map(c=>[c.id,c.meta*share(cfg.codigo,c.id,f)]));return `<div class="small" style="margin-bottom:4px"><b>${p.h}</b> ${p.tipo==='fech'?'fecha turno':'acompanhamento'}${p.obs?' <i>('+esc(p.obs)+')</i>':''}: dia em ${pc(v,m,'comb')} comb., ${pc(v,m,'mix')} mix</div>`}).join(''):'<p class="small muted">Nenhuma parcial dele hoje.</p>'}
-  <h3 style="margin-top:14px">Equipe e vendas nos turnos dele hoje</h3>${(()=>{ const dv=S.vend[cfg.codigo+'_'+data]; const ag={}; if(dv) vendTurnos(dv,cfg).filter(t=>t.lider.id===id).forEach(t=>{ for(const vd in t.porVd){ const a=ag[vd]=ag[vd]||zeros(cfg); cfg.categorias.forEach(c=>a[c.id]+=t.porVd[vd][c.id]) } });
+  ${usaEquipe(cfg)?(()=>{ const ag=agregarLideres(cfg.codigo,data.slice(0,8)+'01',data)[id], hj=agregarLideres(cfg.codigo,data,data)[id]; if(!ag) return '<h3 style="margin-top:14px">Equipe</h3><p class="small muted">Sem vendas por colaborador no mês (envie o relatório de vendedores).</p>';
+    const ln=Object.entries(ag.equipe).sort((a,b)=>somaG(cfg,b[1].v,'comb')-somaG(cfg,a[1].v,'comb')).map(([vd,e])=>{ const h=hj?.equipe?.[vd]; return `<tr><td>${esc(nomeVend(cfg,vd,null).split(' ').slice(0,2).join(' '))}<span class="p muted">${esc(colab(cfg,vd)?.funcao||'')}</span></td><td>${celDM(h?somaG(cfg,h.v,'comb'):0,h?somaG(cfg,h.m,'comb'):0,'L')}</td><td>${celDM(somaG(cfg,e.v,'comb'),somaG(cfg,e.m,'comb'),'L')}</td><td>${celDM(h?somaG(cfg,h.v,'mix'):0,h?somaG(cfg,h.m,'mix'):0,'R$')}</td><td>${celDM(somaG(cfg,e.v,'mix'),somaG(cfg,e.m,'mix'),'R$')}</td></tr>` }).join('');
+    return `<h3 style="margin-top:14px">Equipe (pela escala): hoje e mês</h3><div class="scroll"><table class="t small"><thead><tr><th>Colaborador</th><th>Comb. hoje</th><th>Comb. mês</th><th>Mix hoje</th><th>Mix mês</th></tr></thead><tbody>${ln}<tr class="sub"><td><b>Equipe</b></td><td>${celDM(hj?somaG(cfg,hj.v,'comb'):0,hj?somaG(cfg,hj.m,'comb'):0,'L')}</td><td>${celDM(somaG(cfg,ag.v,'comb'),somaG(cfg,ag.m,'comb'),'L')}</td><td>${celDM(hj?somaG(cfg,hj.v,'mix'):0,hj?somaG(cfg,hj.m,'mix'):0,'R$')}</td><td>${celDM(somaG(cfg,ag.v,'mix'),somaG(cfg,ag.m,'mix'),'R$')}</td></tr></tbody></table></div>` })():''}
+  <h3 style="margin-top:14px">Vendas nos turnos dele hoje</h3>${(()=>{ const dv=S.vend[cfg.codigo+'_'+data]; const ag={}; if(dv) vendTurnos(dv,cfg).filter(t=>t.lider.id===id).forEach(t=>{ for(const vd in t.porVd){ const a=ag[vd]=ag[vd]||zeros(cfg); cfg.categorias.forEach(c=>a[c.id]+=t.porVd[vd][c.id]) } });
     const lista=Object.entries(ag).sort((a,b)=>somaG(cfg,b[1],'comb')-somaG(cfg,a[1],'comb'));
     const cad=equipeDoLider(cfg,l).filter(k=>!ag[k.cod]);
     return (lista.length?`<table class="t small"><thead><tr><th>Colaborador</th><th>Comb.</th><th>Mix</th></tr></thead><tbody>${lista.map(([vd,v])=>`<tr><td>${esc(nomeVend(cfg,vd,dv))}<span class="p muted">${esc(colab(cfg,vd)?.funcao||'')}</span></td><td>${fmtUc(somaG(cfg,v,'comb'),'L')}</td><td>${fmtUc(somaG(cfg,v,'mix'),'R$')}</td></tr>`).join('')}</tbody></table>`:'<p class="small muted">Sem vendas por colaborador nos turnos dele hoje (envie o relatório de vendedores no fechamento).</p>')
@@ -485,7 +557,7 @@ function mostrarLidoVend(){ const R=S.lidoV, box=$('#lido'); const cod=R.posto, 
   ${novos.length?`<div class="aviso">${novos.length} colaborador(es) novo(s). ${S.canEdit?'Ao salvar, entram em Ajustes › Colaboradores para definir função e horário.':'Peça ao responsável para definir função e horário em Ajustes.'}</div>`:''}
   <div class="scroll"><table class="t"><thead><tr><th>Colaborador</th><th>Combustíveis</th><th>Mix</th></tr></thead><tbody>${linhas.map(x=>`<tr><td>${esc(x.x.nome)}<span class="p muted">${esc(colab(cfg,x.vd)?.funcao||'sem função')}</span></td><td>${fmtUc(somaG(cfg,x.v,'comb'),'L')}</td><td>${fmtUc(somaG(cfg,x.v,'mix'),'R$')}</td></tr>`).join('')}</tbody></table></div>
   <div id="vFolga">${htmlFolgas(cfg,data,pv)}</div>
-  <label class="f">Observação (opcional)<input name="obs" maxlength="200" placeholder="Ex.: líder trocou o dia com outro"></label><p class="small muted">Para dividir a venda entre os líderes, envie este relatório também nos fechamentos de turno (06:00, 18:00, 23:59).</p>
+  <label class="f">Observação (opcional)<input name="obs" maxlength="200" placeholder="Ex.: líder trocou o dia com outro"></label><p class="small muted">Este relatório também gera a parcial do posto (a parcial é a soma das vendas dos colaboradores) – não precisa subir o relatório de produtos. Para o total bater com o caixa, gere no B2Click com “Incluir vendedor não identificado: SIM”. Para dividir a venda entre os líderes, envie também nos fechamentos de turno (06:00, 18:00, 23:59).</p>
   <button class="btn orange" data-vsalvar style="width:100%">Salvar vendas por colaborador</button></div>`;
   const card=box.querySelector('[data-vposto]'), f=n=>card.querySelector(`[name="${n}"]`);
   f('data').addEventListener('change',()=>{ $('#vFolga',card).innerHTML=htmlFolgas(cfg,f('data').value,pv) });
@@ -496,8 +568,11 @@ function mostrarLidoVend(){ const R=S.lidoV, box=$('#lido'); const cod=R.posto, 
     const p={h,tipo:t==='a'?'acomp':'fech',turno:t==='a'?null:+t,lider:{id:lid.id,nome:lid.nome},obs:(f('obs')?.value||'').trim(),folgas:lerFolgas(card),em:new Date().toISOString(),itens:its.map(i=>({vd:i.vd,s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100}))};
     const nomes=Object.fromEntries(Object.entries(R.vend).map(([vd,x])=>[vd,x.nome])); bt.disabled=true; bt.textContent='Salvando…';
     try{ S.vend[cod+'_'+d]=await Store.salvarVend(cod,d,p,nomes);
+      // v2.14: a parcial do posto é a soma das vendas dos colaboradores – gera a parcial do mesmo horário se não houver relatório de produtos
+      const kp=p.h.replace(':',''); let gerou=false; try{ const dd=S.dias[cod+'_'+d]; const ex=dd?.parciais?.[kp]; if(!ex||ex.fonte==='vend'){ const ag={}; p.itens.forEach(i=>{ const x=ag[i.c]=ag[i.c]||{s:i.s,c:i.c,q:0,v:0}; x.q+=i.q; x.v+=i.v });
+        const itens=Object.values(ag).map(i=>({...i,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100})); S.dias[cod+'_'+d]=await Store.salvarParcial(cod,d,{h:p.h,tipo:p.tipo,turno:p.turno,lider:p.lider,fonte:'vend',em:p.em,por:meuQuem(),obs:'Gerada do relatório de vendas por vendedor'+(p.obs?' – '+p.obs:''),folgas:p.folgas,itens},{},R.setores||{}); montarCurva(cod); gerou=true } }catch{}
       if(S.canEdit&&novos.length){ const c=JSON.parse(JSON.stringify(cfg)); c.colaboradores=c.colaboradores||[]; novos.forEach(vd=>c.colaboradores.push({cod:vd,nome:R.vend[vd].nome,funcao:'',ini:'',fim:'',lider:'',ativo:true})); await Store.salvarCfg(c); S.cfgs[cod]=c; ED=null; }
-      bt.textContent='Salvo ✓'; toast('Vendas por colaborador salvas'); }catch{ bt.disabled=false; bt.textContent='Salvar vendas por colaborador'; toast('Não salvou. Confira a internet.') } };
+      if(gerou) marcarObrigParcial(cfg); bt.textContent='Salvo ✓'; toast(gerou?'Vendas por colaborador salvas e parcial do posto gerada':'Vendas por colaborador salvas'); }catch{ bt.disabled=false; bt.textContent='Salvar vendas por colaborador'; toast('Não salvou. Confira a internet.') } };
 }
 function relColab(de,ate){ const cfg=cfgDe(S.posto), cols=colsCat(cfg); const ag={}; const tv=zeros(cfg);
   for(let d=de;d<=ate;d=addDias(d,1)){ const dv=S.vend[S.posto+'_'+d]; const u=ultimo(dv); if(!u) continue; const pv=porVend(cfg,u.itens);
@@ -525,14 +600,14 @@ function painelEquipe(box,cfg){ const t=hoje(), m0=t.slice(0,8)+'01'; const ld=a
   const ids=[...new Set([...(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>l.id),...Object.keys(lm)])];
   const nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||lm[id]?.nome||'Sem líder';
   const linL=ids.map(id=>{ const a=ld[id], b=lm[id]; const g=(x,gr)=>x?[somaG(cfg,x.v,gr),somaG(cfg,x.m,gr)]:[0,0]; const [cd,cdm]=g(a,'comb'),[cm,cmm]=g(b,'comb'),[md,mdm]=g(a,'mix'),[mm,mmm]=g(b,'mix');
-    return `<tr><td>${esc(nomeL(id))}<span class="p muted">${b?b.n+' turno(s) no mês':'sem turno no mês'}</span></td><td>${celDM(cd,cdm,'L')}</td><td>${celDM(cm,cmm,'L')}</td><td>${saldoCel(cm,cmm,'L')}</td><td>${celDM(md,mdm,'R$')}</td><td>${celDM(mm,mmm,'R$')}</td><td>${saldoCel(mm,mmm,'R$')}</td></tr>` }).join('');
+    return `<tr><td>${esc(nomeL(id))}<span class="p muted">${b?b.n+(b.modelo?' dia(s)':' turno(s)')+' no mês':'sem venda no mês'}</span></td><td>${celDM(cd,cdm,'L')}</td><td>${celDM(cm,cmm,'L')}</td><td>${saldoCel(cm,cmm,'L')}</td><td>${celDM(md,mdm,'R$')}</td><td>${celDM(mm,mmm,'R$')}</td><td>${saldoCel(mm,mmm,'R$')}</td></tr>` }).join('');
   const cd=colabAgg(cfg,t,t), cm=colabAgg(cfg,m0,t);
   const vds=Object.keys(cm).sort((a,b)=>somaG(cfg,cm[b].v,'comb')-somaG(cfg,cm[a].v,'comb'));
   const linC=vds.map(vd=>{ const k=colab(cfg,vd)||{}, a=cd[vd], b=cm[vd]; const mc=+k.metaComb||0, mx=+k.metaMix||0;
     const c1=a?somaG(cfg,a.v,'comb'):0, c2=somaG(cfg,b.v,'comb'), x1=a?somaG(cfg,a.v,'mix'):0, x2=somaG(cfg,b.v,'mix');
     return `<tr><td>${esc(b.nome.split(' ').slice(0,2).join(' '))}<span class="p muted">${esc(k.funcao||'')} ${b.dias} dia(s)</span></td><td>${celDM(c1,a?mc:0,'L')}</td><td>${celDM(c2,mc*b.dias,'L')}</td><td>${saldoCel(c2,mc*b.dias,'L')}</td><td>${celDM(x1,a?mx:0,'R$')}</td><td>${celDM(x2,mx*b.dias,'R$')}</td><td>${saldoCel(x2,mx*b.dias,'R$')}</td></tr>` }).join('');
   const hd=`<thead><tr><th></th><th>Comb. hoje</th><th>Comb. mês</th><th>Saldo mês</th><th>Mix hoje</th><th>Mix mês</th><th>Saldo mês</th></tr></thead>`;
-  box.innerHTML=`<div class="card" style="padding:8px 6px"><h3 style="margin:2px 6px 6px">Líderes</h3>${ids.length?`<div class="scroll"><table class="t">${hd}<tbody>${linL}</tbody></table></div><p class="small muted" style="margin:6px">Meta do líder = meta dos turnos que ele fechou. Saldo negativo = quanto falta.</p>`:'<p class="small muted">Cadastre os líderes em Ajustes.</p>'}</div>
+  box.innerHTML=`<div class="card" style="padding:8px 6px"><h3 style="margin:2px 6px 6px">Líderes</h3>${ids.length?`<div class="scroll"><table class="t">${hd}<tbody>${linL}</tbody></table></div><p class="small muted" style="margin:6px">${usaEquipe(cfg)?'Meta do líder = soma das metas dos colaboradores dele nos dias escalados; vendas = soma das vendas deles.':'Meta do líder = meta dos turnos que ele fechou.'} Saldo negativo = quanto falta.</p>`:'<p class="small muted">Cadastre os líderes em Ajustes.</p>'}</div>
   <div class="card" style="padding:8px 6px"><h3 style="margin:2px 6px 6px">Colaboradores</h3>${vds.length?`<div class="scroll"><table class="t">${hd}<tbody>${linC}</tbody></table></div><p class="small muted" style="margin:6px">Meta por colaborador (por dia trabalhado) em Ajustes › Colaboradores.</p>`:'<p class="small muted">Envie o relatório de vendedores do B2Click para ver as vendas por colaborador.</p>'}</div>` }
 function rankVend(box,cfg){ const per=S.rankPer||'mes', t=hoje(), de=per==='hoje'?t:per==='7'?addDias(t,-6):t.slice(0,8)+'01'; const ag=colabAgg(cfg,de,t);
   const cats=[{n:'Combustíveis',f:v=>somaG(cfg,v,'comb'),un:'L'},...cfg.categorias.map(c=>({n:c.nome,f:v=>v[c.id],un:c.un})),{n:'Mix produtos',f:v=>somaG(cfg,v,'mix'),un:'R$'}];
@@ -627,7 +702,7 @@ function dashCols(){ try{ const a=JSON.parse(lsGet('dashCols')||'null'); if(Arra
 function baixarImgTab(box,o,nome){ fontes().then(()=>mostrarImagem(box,imgTabela(o.titulo,o.sub,o.cols,o.linhas),nome,'',emailDe(cfgDe(S.posto)))) }
 function dashCat(box,cfg){ const per=S.dashPer||'hoje', t=hoje(), de=per==='hoje'?t:per==='7'?addDias(t,-6):t.slice(0,8)+'01';
   const ag=agregarLideres(cfg.codigo,de,t), opc=DASH_OPC(cfg), ks=dashCols(), sel=opc.filter(o=>ks.includes(o.k));
-  { const dH=S.dias[cfg.codigo+'_'+t], u=ultimo(dH); if(u&&u.tipo!=='fech'){ const fs=Object.values(fechPorTurno(dH)).filter(p=>p.h<=u.h).sort((a,b)=>a.h<b.h?-1:1), pv=fs[fs.length-1];
+  if(!usaEquipe(cfg)){ const dH=S.dias[cfg.codigo+'_'+t], u=ultimo(dH); if(u&&u.tipo!=='fech'){ const fs=Object.values(fechPorTurno(dH)).filter(p=>p.h<=u.h).sort((a,b)=>a.h<b.h?-1:1), pv=fs[fs.length-1];
     const ini=pv?fimFech(cfg,pv.turno):0, fim=hmin(u.h), vu=calc(cfg,u.itens).v, va=pv?calc(cfg,pv.itens).v:zeros(cfg), L=u.lider||{id:'',nome:'Sem líder'}, k=L.id||'_';
     const a=ag[k]=ag[k]||{nome:L.nome,v:zeros(cfg),m:zeros(cfg),n:0}; cfg.categorias.forEach(c=>{ a.v[c.id]+=vu[c.id]-va[c.id]; a.m[c.id]+=c.meta*Math.max(0,share(cfg.codigo,c.id,fim)-share(cfg.codigo,c.id,ini)) }); a.and=u.h } }
   const ids=[...new Set([...(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>l.id),...Object.keys(ag)])].filter(id=>liderVe(cfg,'comparativo')||id===S.eu?.lider);
@@ -639,11 +714,11 @@ function dashCat(box,cfg){ const per=S.dashPer||'hoje', t=hoje(), de=per==='hoje
   S._imgLid={titulo:'Por líder – '+cfg.nome,sub:rotP+' · '+nomePer(de,t),cols:[{t:'Líder',w:300},...sel.map(o=>({t:o.n+(o.un==='%'?'':' ('+o.un+')'),w:230}))],
     linhas:[...linhas.map(x=>({cel:[x.n,...sel.map(o=>cel(x.a,o))]})),{tipo:'tot',cel:['Posto',...sel.map(o=>cel(tot,o)[0])]}]};
   box.innerHTML=`<div class="card" style="padding:8px 6px"><h3 style="margin:2px 6px 6px">Totais por líder · ${rotP}</h3>${sel.length?`<div class="scroll"><table class="t"><thead><tr><th>Líder</th>${sel.map(o=>`<th>${esc(o.n)}${o.un==='%'?'':' ('+o.un+')'}</th>`).join('')}</tr></thead><tbody>
-    ${linhas.map(x=>`<tr><td>${esc(x.n)}<span class="p muted">${x.a?[x.a.n?x.a.n+(x.a.n>1?' turnos fechados':' turno fechado'):'',x.a.and?'em andamento até '+x.a.and:''].filter(Boolean).join(' + '):'sem turno'}</span></td>${sel.map(o=>{const c=cel(x.a,o);return `<td>${c[0]}${c[1]?`<span class="p" style="color:${c[2]}">${c[1]}</span>`:''}</td>`}).join('')}</tr>`).join('')}
+    ${linhas.map(x=>`<tr><td>${esc(x.n)}<span class="p muted">${x.a?[x.a.n?x.a.n+(x.a.modelo?(x.a.n>1?' dias':' dia'):(x.a.n>1?' turnos fechados':' turno fechado')):'',x.a.and?'em andamento até '+x.a.and:''].filter(Boolean).join(' + '):'sem turno'}</span></td>${sel.map(o=>{const c=cel(x.a,o);return `<td>${c[0]}${c[1]?`<span class="p" style="color:${c[2]}">${c[1]}</span>`:''}</td>`}).join('')}</tr>`).join('')}
     ${liderVe(cfg,'posto')?`<tr><td><b>Posto</b></td>${sel.map(o=>`<td><b>${cel(tot,o)[0]}</b></td>`).join('')}</tr>`:''}</tbody></table></div>`:'<p class="small muted" style="margin:6px">Escolha ao menos uma categoria.</p>'}
     <details class="noprint" style="margin:6px"><summary class="small">Incluir ou tirar categorias deste painel</summary><div class="cks">${opc.map(o=>`<label class="ck"><input type="checkbox" data-dc="${o.k}" ${ks.includes(o.k)?'checked':''}>${esc(o.n)}</label>`).join('')}</div></details>
     <div class="row noprint" style="margin:6px"><button class="btn alt sm" id="dcImg">Salvar imagem</button><button class="btn alt sm" id="dcPrint">Imprimir</button></div><div id="dcImgBox"></div>
-    <p class="small muted" style="margin:6px">Soma os turnos fechados de cada líder e, hoje, o turno em andamento até a última parcial. Duramais = Dura Mais ÷ (gasolina comum + Dura Mais).</p></div>`;
+    <p class="small muted" style="margin:6px">${usaEquipe(cfg)?'Soma das vendas e metas dos colaboradores de cada líder (pela escala).':'Soma os turnos fechados de cada líder e, hoje, o turno em andamento até a última parcial.'} Duramais = Dura Mais ÷ (gasolina comum + Dura Mais).</p></div>`;
   $$('[data-dc]',box).forEach(i=>i.onchange=()=>{ lsSet('dashCols',JSON.stringify($$('[data-dc]',box).filter(x=>x.checked).map(x=>x.dataset.dc))); dashCat(box,cfg) });
   $('#dcImg',box).onclick=()=>baixarImgTab($('#dcImgBox',box),S._imgLid,`lideres_${cfg.codigo}_${t}.png`);
   $('#dcPrint',box).onclick=()=>window.print();
@@ -671,6 +746,29 @@ function colabParcial(box,cfg,data,h){ const dv=S.vend[cfg.codigo+'_'+data]; con
     <div class="row noprint" style="margin:6px"><button class="btn alt sm" id="cpImg">Salvar imagem</button></div><div id="cpImgBox"></div></div>`;
   $('#cpImg',box).onclick=()=>baixarImgTab($('#cpImgBox',box),S._imgCol,`colaboradores_${cfg.codigo}_${data}_${p.h.replace(':','')}.png`);
 }
+/* ---------- v2.14: painel do colaborador (meta × vendas × projeção do mês) ---------- */
+function painelColab(cfg,vd){ const k=colab(cfg,vd)||{cod:vd,nome:nomeVend(cfg,vd,null)}, t=hoje(), m0=t.slice(0,8)+'01', fim=fimMes(t), mes=t.slice(0,7), n=nDias(m0,fim);
+  const dt=diasTrab(cfg,String(vd),mes,k)||0, dias=[]; let trab=0, rest=0; for(let i=0;i<n;i++){ const d=addDias(m0,i), w=trabalha(k,d); if(w){ if(d<=t) trab++; else rest++ } const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv); const v=u?(porVend(cfgMes(cfg,d),u.itens)[vd]||null):null; dias.push({d,w,v}) }
+  const linhas=[{k:'comb',n:'Combustíveis',un:'L',m:metaCol(cfg,String(vd),mes,'comb',k),f:v=>somaG(cfg,v,'comb')},...grupo(cfg,'mix').map(c=>({k:c.id,n:c.nome,un:'R$',m:MIX_COL.includes(c.id)?metaCol(cfg,String(vd),mes,c.id,k):0,f:v=>v[c.id]||0})),{k:'mix',n:'Mix total',un:'R$',m:metaCol(cfg,String(vd),mes,'mix',k),f:v=>somaG(cfg,v,'mix')}];
+  const comVenda=dias.filter(x=>x.v&&x.d<=t).length;
+  const tab=linhas.map(l=>{ const r=dias.reduce((a,x)=>a+(x.v?l.f(x.v):0),0), med=comVenda?r/comVenda:0, pj=r+med*rest; return `<tr><td>${esc(l.n)}</td><td>${l.m?fmtUc(l.m,l.un):'–'}</td><td>${celDM(r,l.m,l.un)}</td><td>${l.m?(l.m>r?`<span class="neg">${fmtUc(l.m-r,l.un)}</span>`:'<span class="pos">bateu ✓</span>'):'–'}</td><td>${celDM(pj,l.m,l.un)}</td><td>${l.m&&rest&&l.m>r?fmtUc((l.m-r)/rest,l.un)+'/dia':'–'}</td></tr>` }).join('');
+  const mxC=Math.max(1,...dias.map(x=>x.v?somaG(cfg,x.v,'comb'):0)), mdC=dt?metaCol(cfg,String(vd),mes,'comb',k)/dt:0;
+  const barras=`<div style="display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin-top:6px">${dias.map(x=>{ const v=x.v?somaG(cfg,x.v,'comb'):0; return `<div title="${dataBR(x.d)}: ${fmtUc(v,'L')}${x.w?'':' (folga)'}" style="flex:1;height:${Math.max(2,v/Math.max(mxC,mdC)*86)}px;background:${x.d>t?'transparent':x.w?(mdC&&v>=mdC?'var(--ok)':'var(--pri,#1e5aa8)'):'var(--orange)'};border-radius:2px 2px 0 0;opacity:${x.w?1:.8}"></div>` }).join('')}</div><div class="small muted" style="display:flex;justify-content:space-between"><span>1</span><span>${n}</span></div>`;
+  dialogo(`<h3 style="margin-top:0">${esc(k.nome||vd)}</h3><p class="small muted">${esc([k.funcao,lideresDe(cfg,k).join(' / '),nomeEscala(escalaDe(k,t),mes)].filter(Boolean).join(' · '))} · ${trab} dia(s) escalado(s) até hoje, ${rest} pela frente${dt?' · '+dt+' dias de trabalho no mês':''}</p>
+    <div class="scroll"><table class="t small"><thead><tr><th></th><th>Meta do mês</th><th>Vendido</th><th>Falta</th><th>Projeção</th><th>Precisa</th></tr></thead><tbody>${tab}</tbody></table></div>
+    <h3 style="margin-top:12px">Combustíveis por dia</h3>${barras}<p class="small muted">Azul = dia escalado · verde = bateu a meta do dia${mdC?' ('+fmtUc(mdC,'L')+')':''} · laranja = vendeu na folga. Projeção = vendido + média dos dias com venda × dias escalados que faltam.</p>`,[{t:'Fechar',v:true}]) }
+/* ---------- v2.14: sugestão de escala pelos dias em que o colaborador vendeu ---------- */
+function sugerirEscalas(cfg){ const t=hojeReal(), mes=t.slice(0,7), out=[];
+  for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false)){ const D=[]; for(let i=0;i<40;i++){ const d=addDias(t,-i), u=ultimo(S.vend[cfg.codigo+'_'+d]); if(u&&(u.itens||[]).some(it=>String(it.vd)===String(k.cod))) D.push(d) } D.sort(); const u6=D.slice(-6); if(u6.length<6) continue;
+    const fora=u6.filter(d=>!trabalha(k,d)); const e=escalaDe(k,t); const semPar=e.tipo==='12x36'&&!e.base; if(fora.length<2&&!semPar) continue;
+    const gaps=u6.slice(1).map((d,i)=>nDias(u6[i],d)-1); let sug=null;
+    if(gaps.every(g=>g===2)){ const desde=mes+'-01', ref=u6.filter(d=>d.slice(0,7)===mes).pop()||u6[5]; let par=+ref.slice(8)%2===0?'par':'impar'; if(ref.slice(0,7)!==mes){ const tmp={escalas:[{desde:'',tipo:'12x36',base:ref}]}; par=trabalha(tmp,mes+'-02')?'par':'impar' }
+      sug={desde,tipo:'12x36',base:baseParidade(desde,par),par}; }
+    else if(gaps.every(g=>g===1)&&e.tipo!=='diario'&&e.tipo!=='6x1'&&e.tipo!=='6x2') sug={desde:mes+'-01',tipo:'diario',base:''};
+    if(!sug) continue; const tst={escalas:[sug]}; if(u6.some(d=>d>=sug.desde&&!trabalha(tst,d))) continue;
+    if(e.tipo===sug.tipo&&(e.par||'')===(sug.par||'')&&e.base===sug.base) continue;
+    out.push({k,sug,u6,fora:fora.length}) }
+  return out }
 function listaMV(box,cfg){ const F=S.mvF=S.mvF||{q:'',lid:'',k:'comb',fn:''}; const t=hoje(), m0=t.slice(0,8)+'01', mes=t.slice(0,7), ag=colabAgg(cfg,m0,t);
   const opc=[{k:'comb',n:'Combustíveis',un:'L'},{k:'mix',n:'Mix produtos',un:'R$'},...grupo(cfg,'mix').map(c=>({k:c.id,n:c.nome,un:c.un}))]; const o=opc.find(x=>x.k===F.k)||opc[0];
   const vds=[...new Set([...(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>String(k.cod)),...Object.keys(ag)])];
@@ -683,12 +781,12 @@ function listaMV(box,cfg){ const F=S.mvF=S.mvF||{q:'',lid:'',k:'comb',fn:''}; co
     linhas:L.map(x=>({cel:[x.nome.split(' ').slice(0,2).join(' '),x.m?fmtUc(x.m,o.un):'–',[fmtUc(x.r,o.un),x.m?fmtP(x.r/x.m):'',x.m?corP(x.r/x.m):''],x.m?(x.m>x.r?fmtUc(x.m-x.r,o.un):'bateu ✓'):'–',[fmtUc(x.pm,o.un),x.m?fmtP(x.pm/x.m):'',x.m?corP(x.pm/x.m):'']]}))};
   box.innerHTML=`<div class="card" style="padding:8px 6px"><div class="grid2 noprint" style="margin:2px 6px 6px"><label class="f">Buscar nome ou código<input id="mvQ" value="${esc(F.q)}"></label><label class="f">Categoria<select id="mvK">${opc.map(x=>`<option value="${x.k}" ${x===o?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>
     <label class="f">Líder<select id="mvL"><option value="">Todos</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="${l.id}" ${F.lid===l.id?'selected':''}>${esc(l.nome)}</option>`).join('')}</select></label><label class="f">Função<select id="mvF"><option value="">Todas</option>${fns.map(f=>`<option ${F.fn===f?'selected':''}>${esc(f)}</option>`).join('')}</select></label></div>
-    ${L.length?`<div class="scroll"><table class="t"><thead><tr><th>Colaborador</th><th>Meta do mês</th><th>Vendido</th><th>Falta</th><th>Projeção</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.nome.split(' ').slice(0,2).join(' '))}${S.mode==='api'?`<button class="btn alt sm noprint" data-anot="${esc(x.vd)}" title="Anotar observação para o gerente" style="margin-left:6px;padding:2px 8px">📝</button>`:''}<span class="p muted">${esc([x.fn,x.lids.join(' / ')].filter(Boolean).join(' · '))}</span></td><td>${x.m?fmtUc(x.m,o.un):'–'}</td><td>${celDM(x.r,x.m,o.un)}</td><td>${x.m?(x.m>x.r?`<span class="neg">${fmtUc(x.m-x.r,o.un)}</span>`:'<span class="pos">bateu ✓</span>'):'–'}</td><td>${celDM(x.pm,x.m,o.un)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted" style="margin:6px">Ninguém com esse filtro.</p>'}
+    ${L.length?`<div class="scroll"><table class="t"><thead><tr><th>Colaborador</th><th>Meta do mês</th><th>Vendido</th><th>Falta</th><th>Projeção</th></tr></thead><tbody>${L.map(x=>`<tr><td><a href="javascript:void 0" data-pcol="${esc(x.vd)}" style="font-weight:700;color:inherit;text-decoration:underline dotted">${esc(x.nome.split(' ').slice(0,2).join(' '))}</a>${S.mode==='api'?`<button class="btn alt sm noprint" data-anot="${esc(x.vd)}" title="Anotar observação para o gerente" style="margin-left:6px;padding:2px 8px">📝</button>`:''}<span class="p muted">${esc([x.fn,x.lids.join(' / ')].filter(Boolean).join(' · '))}</span></td><td>${x.m?fmtUc(x.m,o.un):'–'}</td><td>${celDM(x.r,x.m,o.un)}</td><td>${x.m?(x.m>x.r?`<span class="neg">${fmtUc(x.m-x.r,o.un)}</span>`:'<span class="pos">bateu ✓</span>'):'–'}</td><td>${celDM(x.pm,x.m,o.un)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted" style="margin:6px">Ninguém com esse filtro.</p>'}
     <div class="row noprint" style="margin:6px"><button class="btn alt sm" id="mvImg">Salvar imagem</button><button class="btn alt sm" id="mvPrint">Imprimir</button></div><div id="mvImgBox"></div>
     <p class="small muted" style="margin:6px">Meta do mês vem da aba Metas (planilha do gerente). Projeção = vendido + média por dia trabalhado × dias de trabalho que ainda faltam no mês.</p></div>`;
   const re=()=>listaMV(box,cfg); $('#mvQ',box).oninput=e=>{ F.q=e.target.value; clearTimeout(S._mvT); S._mvT=setTimeout(()=>{re(); const i=$('#mvQ',box); if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350) };
   $('#mvK',box).onchange=e=>{F.k=e.target.value;re()}; $('#mvL',box).onchange=e=>{F.lid=e.target.value;re()}; $('#mvF',box).onchange=e=>{F.fn=e.target.value;re()};
-  $$('[data-anot]',box).forEach(b=>b.onclick=()=>anotarColab(cfg,b.dataset.anot)); $('#mvImg',box).onclick=()=>baixarImgTab($('#mvImgBox',box),S._imgMV,`meta_vendas_${cfg.codigo}_${t}.png`); $('#mvPrint',box).onclick=()=>window.print();
+  $$('[data-anot]',box).forEach(b=>b.onclick=()=>anotarColab(cfg,b.dataset.anot)); $$('[data-pcol]',box).forEach(a=>a.onclick=()=>painelColab(cfg,a.dataset.pcol)); $('#mvImg',box).onclick=()=>baixarImgTab($('#mvImgBox',box),S._imgMV,`meta_vendas_${cfg.codigo}_${t}.png`); $('#mvPrint',box).onclick=()=>window.print();
 }
 
 /* ---------- v2.7: planilha de metas do gerente ---------- */
@@ -758,7 +856,8 @@ function blocoPlanilha(cfg,mes,m){ const url=cfg.planilhaMetas||'', ok=/^https:\
   const soma=q=>K.reduce((a,cod)=>a+(+m.col?.[cod]?.[q]||0),0), tot=S.metaTot||totaisDeCat(cfg,m.cat||{},mes);
   return `<div class="cat"><b>Planilha de metas do gerente</b>
     <label class="f">Link da planilha online (OneDrive/SharePoint)<input id="mLink" value="${esc(url)}" placeholder="https://…"></label>
-    <div class="row"><button class="btn alt sm" id="mLinkSalvar">Salvar link</button>${ok?`<a class="btn alt sm" href="${esc(url)}" target="_blank" rel="noopener">Abrir planilha</a>`:''}</div>
+    <div class="row"><button class="btn alt sm" id="mLinkSalvar">Salvar link</button>${ok?`<a class="btn alt sm" href="${esc(url)}" target="_blank" rel="noopener">Abrir planilha</a>`:''}${ok&&S.mode==='api'?'<button class="btn sm orange" id="mPuxar">⬇ Puxar metas da planilha online</button>':''}</div>
+    ${ok?'<p class="small muted">Puxar: o app baixa a planilha pelo link e mostra as abas; escolha a do mês (ex.: DEZEMBRO-2026) e toque em Usar esta aba. Se não baixar, compartilhe a planilha como “Qualquer pessoa com o link” ou anexe a cópia abaixo.</p>':''}
     <label class="f" style="margin-top:8px">Importar metas da planilha (.xlsx)<input type="file" id="mArq" accept=".xlsx,.xls"></label><div id="mAbas"></div>
     <p class="small muted">Na planilha online: Arquivo › Criar uma cópia › Baixar uma cópia. Anexe aqui e escolha a aba do mês. O app acha as colunas pelo título (META COMBUSTÍVEL, META LUBRIFICANTES, LÍDER, CHEFE DE PISTA, DIAS TRAB, ESCALA, PAR OU ÍMPAR…), então pode trocar a ordem e incluir colunas ou linhas.</p>
     <div class="row"><button class="btn alt sm" id="mProx">Criar mês seguinte</button><button class="btn alt sm" id="mAdd">+ colaborador</button><button class="btn alt sm" id="mBaixar">Baixar aba deste mês (.xlsx)</button><button class="btn alt sm" id="mAno">Baixar planilha do ano (.xlsx)</button></div><p class="small muted">Sem planilha? O gerente pode preencher tudo aqui (inclusive incluir colaboradores) e baixar a planilha pronta no modelo dele.</p></div>
@@ -768,6 +867,10 @@ function blocoPlanilha(cfg,mes,m){ const url=cfg.planilhaMetas||'', ok=/^https:\
 function ligarPlanilha(el,cfg){ const mes=()=>$('#mMes').value;
   $('#mLinkSalvar').onclick=async()=>{ const u=$('#mLink').value.trim(); if(u&&!/^https:\/\//i.test(u)) return toast('O link precisa começar com https://'); const c=JSON.parse(JSON.stringify(S.cfgs[S.posto])); c.planilhaMetas=u;
     try{ await Store.salvarCfg(c); S.cfgs[S.posto]=c; _cm.clear(); ED=null; toast('Link salvo'); vMetas() }catch{ toast('Não salvou. Confira a internet.') } };
+  if($('#mPuxar')) $('#mPuxar').onclick=async e=>{ const b=e.currentTarget; b.disabled=true; b.textContent='Baixando…';
+    try{ const r=await api('planilhaBaixar',{posto:cfg.codigo,url:cfg.planilhaMetas}); const bin=atob(r.base64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+      await $('#mArq').onchange({target:{files:[new File([u],'metas.xlsx')]}}); toast('Planilha baixada: escolha a aba do mês') }catch(err){ toast(err.msg||err.message||'Não consegui baixar a planilha') }
+    b.disabled=false; b.textContent='⬇ Puxar metas da planilha online' };
   $('#mArq').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const wb=await importarMetas(cfg,f); S._wbMetas=wb; const abas=wb.SheetNames, mz=$('#mMes').value, pref=abas.find(a=>mesDaAba(a)===mz)||abas.filter(a=>mesDaAba(a)).sort((x,y)=>mesDaAba(x)<mesDaAba(y)?-1:1).pop()||abas[0];
       $('#mAbas').innerHTML=`<div class="row" style="align-items:flex-end"><label class="f" style="margin:0">Aba<select id="mAba">${abas.map(a=>`<option ${a===pref?'selected':''}>${esc(a)}</option>`).join('')}</select></label><button class="btn sm" id="mAbaOk">Usar esta aba</button></div>`;
       $('#mAbaOk').onclick=()=>{ try{ const r=aplicarAba(cfg,S._wbMetas,$('#mAba').value); toast(`${r.n} colaboradores lidos para ${r.mes.slice(5)}/${r.mes.slice(0,4)}. Confira e salve.`); vMetas() }catch(err){ toast(err.message) } } }catch(err){ toast(err.message||'Não consegui ler a planilha') } };
@@ -963,8 +1066,17 @@ async function agenda(box,cfg){ box.innerHTML='<p class="muted">Carregando…</p
 /* ---------- v2.9: atalhos com responsáveis, acessos ---------- */
 const QUEM_AT={todos:'Todos',lideres:'Líderes',gerente:'Gerente',pista:'Pista',triagem:'Triagem'};
 function atalhoParaMim(a){ if(!S.eu||S.eu.admin||S.eu.papel==='gerente') return true; const q=a.quem||['todos']; if(q.includes('todos')) return true; if(S.eu.papel==='lider') return q.includes('lideres')||q.includes('lider:'+S.eu.lider); return q.includes(S.eu.papel) }
-async function clicarAtalho(cfg,a){ const k='at_'+(a.id||a.nome)+'_'+meuQuem(); try{ if(S.mode==='api') api('acesso',{posto:cfg.codigo,tipo:'link',alvo:a.nome}).catch(()=>{}); const mk=await marcasDe(cfg.codigo,hojeReal()); if(!mk[k]){ mk[k]=agoraHM(); Store.marcar(cfg.codigo,hojeReal(),k,agoraHM()).catch(()=>{}) } }catch{} }
-async function marcarAtalhos(box,cfg){ try{ const mk=await marcasDe(cfg.codigo,hojeReal()); $$('[data-atid]',box).forEach(x=>{ const h=mk['at_'+x.dataset.atid+'_'+meuQuem()]; const s=x.querySelector('.st'); if(s){ s.textContent=h?'✓ feito '+h:x.dataset.obr==='1'?'pendente':'opcional'; s.className='st '+(h?'ok':x.dataset.obr==='1'?'bad':'') } }) }catch{} }
+/* v2.14: obrigação só fica OK depois de concluída. Link externo: abrir marca "aberto"; o líder confirma em "Concluí". Enviar parcial: OK quando a parcial é salva. */
+async function clicarAtalho(cfg,a){ const id=(a.id||a.nome), obr=a.tipo==='obrig', k=(obr?'ab_':'at_')+id+'_'+meuQuem(); try{ if(S.mode==='api') api('acesso',{posto:cfg.codigo,tipo:'link',alvo:a.nome}).catch(()=>{}); if(obr&&String(a.url).startsWith('#')) return; const mk=await marcasDe(cfg.codigo,hojeReal()); if(!mk[k]){ mk[k]=agoraHM(); Store.marcar(cfg.codigo,hojeReal(),k,agoraHM()).catch(()=>{}) } }catch{} }
+async function concluirAtalho(cfg,id){ const k='at_'+id+'_'+meuQuem(); const mk=await marcasDe(cfg.codigo,hojeReal()); mk[k]=agoraHM(); await Store.marcar(cfg.codigo,hojeReal(),k,mk[k]) }
+async function marcarObrigParcial(cfg){ try{ const id=(atalhosDe(cfg).find(a=>String(a.url)==='#enviar')||{}).id||'parcial'; await concluirAtalho(cfg,id) }catch{} }
+async function marcarAtalhos(box,cfg){ try{ const mk=await marcasDe(cfg.codigo,hojeReal()), pend=[];
+  $$('[data-atid]',box).forEach(x=>{ const id=x.dataset.atid, h=mk['at_'+id+'_'+meuQuem()], ab=mk['ab_'+id+'_'+meuQuem()], obr=x.dataset.obr==='1'; const s=x.querySelector('.st');
+    if(s){ s.textContent=h?'✓ feito '+h:obr?(ab?'aberto '+ab+' – falta concluir':'pendente'):'opcional'; s.className='st '+(h?'ok':obr?'bad':'') }
+    if(obr&&ab&&!h) pend.push([id,x.querySelector('span')?.textContent||id]) });
+  let c=box.querySelector('#atConc'); if(!c){ c=document.createElement('div'); c.id='atConc'; c.className='noprint'; const at=box.querySelector('.atalhos'); if(at) at.after(c) }
+  c.innerHTML=pend.length?`<div class="card" style="padding:8px 10px;margin:6px 0"><div class="small" style="margin-bottom:6px"><b>Terminou de preencher?</b> A obrigação só conta depois que você confirmar.</div><div class="row">${pend.map(([id,n])=>`<button class="btn sm orange" data-conc="${esc(id)}">✓ Concluí: ${esc(n)}</button>`).join('')}</div></div>`:'';
+  $$('[data-conc]',c).forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await concluirAtalho(cfg,b.dataset.conc); toast('Obrigação concluída'); marcarAtalhos(box,cfg) }catch{ b.disabled=false; toast('Não salvou. Confira a internet.') } }) }catch{} }
 async function relAcessos(out,cfg,de,ate){ out.innerHTML='<p class="muted">Carregando…</p>'; let L=[]; try{ L=await api('acessos',{posto:cfg.codigo,de,ate}) }catch(e){ out.innerHTML=`<div class="aviso bad">${esc(e.msg||'Só o gerente e o administrador veem os acessos.')}</div>`; return }
   const links=L.filter(x=>x.tipo==='link'), conts=L.filter(x=>x.tipo==='contato'); const ag={}; links.forEach(x=>{ const a=ag[x.alvo]=ag[x.alvo]||{n:0,p:{},ult:''}; a.n++; a.p[x.quem]=(a.p[x.quem]||0)+1; if(x.q>a.ult) a.ult=x.q });
   const dias=nDias(de,ate), obr=atalhosDe(cfg).filter(a=>a.tipo==='obrig'&&a.url);
@@ -1070,7 +1182,7 @@ async function salvarLido(card,cod,bt){ const cfg=cfgDe(cod), R=S.lido, f=n=>car
   const p={h,tipo:tipo==='a'?'acomp':'fech',turno:tipo==='a'?null:+tipo,lider:{id:lid.id,nome:lid.nome},fonte:R.fonte,em:new Date().toISOString(),por,obs:(f('obs')?.value||'').trim(),itens};
   bt.disabled=true; bt.textContent='Salvando…';
   try{ const d=await Store.salvarParcial(cod,data,p,nomes,setores); S.dias[cod+'_'+data]=d; montarCurva(cod);
-    toast('Parcial salva'); bt.textContent='Salva ✓'; await fontes();
+    toast('Parcial salva'); bt.textContent='Salva ✓'; marcarObrigParcial(cfgDe(cod)); await fontes();
     try{ mostrarImagem(card.querySelector('.saida'),imgParcial(cfgMes(cfg,data),cod,data,p),`parcial_${cod}_${data}_${h.replace(':','')}.png`,textoParcial(cfgMes(cfg,data),data,p),emailDe(cfg)); }catch(e2){ console.error(e2); toast('Parcial salva, mas a imagem falhou: '+(e2?.message||e2)) }
   }catch(e){ console.error(e); bt.disabled=false; bt.textContent='Salvar e gerar imagem'; toast(e?.code==='invalid_argument'?'Você não tem permissão para salvar. Peça acesso de colaborador ao app.':(e?.msg?'Não salvou: '+e.msg:'Não salvou. Confira a internet e tente de novo.')) } }
 function mostrarImagem(box,canvas,nome,texto,email){ const url=canvas.toDataURL('image/png'); const tl=texto?texto.replace(/\*/g,''):'';
@@ -1234,7 +1346,7 @@ async function lerEstoqueArq(f){ if(!(await garantirLib('xlsx'))) throw new Erro
   throw new Error('Não achei as colunas de código e estoque/saldo no arquivo.') }
 /** Setor (grupo do B2Click) de cada produto pelo relatório de estoque – usado nas vendas quando o relatório não traz o grupo. */
 async function garantirEstSetor(posto){ if(S.mode!=='api'||!posto||posto==='REDE') return; S.estSetorOk=S.estSetorOk||{}; if(S.estSetorOk[posto]) return;
-  try{ const r=await api('estoqueLer',{posto}); window.EST_SETOR=window.EST_SETOR||{}; (r.itens||[]).forEach(i=>{ if(i.s) EST_SETOR[i.c]=String(i.s) }); S.estSetorOk[posto]=true }catch{} }
+  try{ const r=await api('estoqueLer',{posto}); window.EST_SETOR=window.EST_SETOR||{}; window.EST_GRUPOS=window.EST_GRUPOS||{}; (r.itens||[]).forEach(i=>{ if(i.s){ EST_SETOR[i.c]=String(i.s); if(i.g&&!EST_GRUPOS[i.s]) EST_GRUPOS[String(i.s)]=i.g } }); S.estSetorOk[posto]=true }catch{} }
 async function relEstoque(out,cfg){ out.innerHTML='<p class="muted">Carregando o estoque…</p>'; let j;
   try{ j=await api('estoqueLer',{posto:cfg.codigo}) }catch(e){ out.innerHTML=`<div class="aviso bad">${esc(e.msg||e.message||'Não consegui ler o estoque.')}${/desconhecida/i.test(e.msg||'')?' (o servidor ainda não tem o Estoque.gs – versão 1.4.0)':''}</div>`; return }
   S.estG=S.estG||{}; if(j.lote){ const m={}; j.itens.forEach(i=>m[i.c]=i); S.estG[cfg.codigo]={t:Date.now(),m} }
@@ -1370,9 +1482,9 @@ const nomePer=(de,ate)=>de===ate?dataBR(de):dataBR(de)+' a '+dataBR(ate);
 function relLider(de,ate){ const cfg=cfgDe(S.posto), ag=agregarLideres(S.posto,de,ate), cols=colsCat(cfg);
   const ord=Object.entries(ag).sort((a,b)=>somaG(cfg,b[1].v,'comb')/(somaG(cfg,b[1].m,'comb')||1)-somaG(cfg,a[1].v,'comb')/(somaG(cfg,a[1].m,'comb')||1));
   const tv=zeros(cfg),tm=zeros(cfg); ord.forEach(([,a])=>cfg.categorias.forEach(c=>{tv[c.id]+=a.v[c.id];tm[c.id]+=a.m[c.id]}));
-  const linhas=ord.map(([,a])=>({cel:[[a.nome,a.n+(a.n>1?' turnos':' turno')],...celulas(cfg,cols,a.v,a.m)]}));
+  const linhas=ord.map(([,a])=>({cel:[[a.nome,a.n+(a.modelo?(a.n>1?' dias':' dia'):(a.n>1?' turnos':' turno'))],...celulas(cfg,cols,a.v,a.m)]}));
   if(linhas.length) linhas.push({tipo:'tot',cel:[['Total'],...celulas(cfg,cols,tv,tm)]});
-  return {titulo:`${cfg.codigo} - ${cfg.nome}: vendas por líder`,sub:nomePer(de,ate)+' · turnos fechados',cols:[{t:'Líder'},...cols],linhas,nota:'Cada turno = diferença entre o fechamento e o fechamento anterior. % = realizado ÷ meta do turno.'} }
+  return {titulo:`${cfg.codigo} - ${cfg.nome}: vendas por líder`,sub:nomePer(de,ate)+(usaEquipe(cfg)?' · equipe de cada líder':' · turnos fechados'),cols:[{t:'Líder'},...cols],linhas,nota:usaEquipe(cfg)?'Meta e vendas do líder = soma dos colaboradores dele (líder de cada um + escala, com as trocas por data). % = realizado ÷ meta.':'Cada turno = diferença entre o fechamento e o fechamento anterior. % = realizado ÷ meta do turno.'} }
 function relDia(de,ate){ const ps=postosAtivos(); const cfg=cfgDe(ps[0]); const cols=colsCat(cfg); const linhas=[]; const tv=zeros(cfg),tm=zeros(cfg);
   for(let d=de;d<=ate;d=addDias(d,1)){ const v=zeros(cfg),m=zeros(cfg); let tem=false, inc=false;
     for(const p of ps){ const dd=S.dias[p+'_'+d]; const t=dd&&totalDia(dd); if(!t) continue; tem=true; if(!t.completo) inc=t.h; const c2=cfgDe(p); c2.categorias.forEach(c=>{ if(c.id in v){v[c.id]+=t.v[c.id];m[c.id]+=t.m[c.id]} }); }
@@ -1395,7 +1507,7 @@ function relPosto(de,ate){ const ref=cfgDe(Object.keys(S.cfgs)[0]), cols=colsCat
 
 /* ---------- ajustes ---------- */
 let ED=null; /* cópia em edição */
-async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit;
+async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.mode==='api'&&S.posto&&S.posto!=='REDE'&&!S.estSetorOk?.[S.posto]) await garantirEstSetor(S.posto);
   if(S.mode==='api'&&S.eu&&!S.eu.admin&&S.eu.papel!=='gerente'){ el.innerHTML=`<div class="card"><h3>Minha conta</h3><p>${esc(S.eu.nome||meuQuem())} · ${PAPEL_N[S.eu.papel]||''}</p><div class="row">${S.eu.usuario?'<button class="btn alt sm" onclick="minhaSenha()">Trocar minha senha</button>':''}<button class="btn alt sm" onclick="sair()">Sair deste aparelho</button></div></div><p class="small muted">Bipe e notificação de mensagens: aba Mensagens. Versão ${VERSAO}.</p>`; return }
   const cods=Object.keys(S.cfgs); const alvo=S.posto&&S.posto!=='REDE'?S.posto:cods[0];
   if(!ED||ED.codigo!==alvo) ED=alvo?JSON.parse(JSON.stringify(S.cfgs[alvo])):null;
@@ -1418,7 +1530,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit;
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Líderes</h3>${aplicar('lideres')}</div>${ED.lideres.length?'':'<p class="muted small">Nenhum líder ainda.</p>'}
    ${ED.lideres.map((l,i)=>`<div class="lidrow"><label title="Trocar foto" style="position:relative"><span data-lf="${l.id}">${htmlFoto(null,l.nome)}</span>${ro?'':`<input type="file" accept="image/*" data-foto="${i}" style="position:absolute;width:1px;height:1px;opacity:0">`}</label>
     <div><div class="grid2"><label class="f">Nome<input data-ln="${i}" value="${esc(l.nome)}" ${dis}></label><label class="f">Turno de costume<select data-lt="${i}" ${dis}><option value="">—</option>${ED.fechamentos.map((f,t)=>`<option value="${t}" ${String(l.turno)===String(t)?'selected':''}>até ${f}</option>`).join('')}</select></label></div>
-    <label class="f">Equipe (nomes separados por vírgula)<input data-leq="${i}" value="${esc(l.equipe||'')}" ${dis}></label><div class="small muted">Obrigações deste líder</div><div class="cks">${(ED.obrigacoes||[]).map(o=>`<label class="ck"><input type="checkbox" data-lob="${i}" value="${o.id}" ${(l.obrig||[]).includes(o.id)?'checked':''} ${dis}>${esc(o.nome)}</label>`).join('')}</div><div class="row"><label class="ck"><input type="checkbox" data-la="${i}" ${l.ativo!==false?'checked':''} ${dis}> ativo</label>${ro?'':`<button class="btn danger sm" data-lr="${i}">Remover</button>`}</div></div></div>`).join('')}
+    <input type="hidden" data-leq="${i}" value="${esc(l.equipe||'')}"><p class="small muted" style="margin:4px 0">Equipe: vem da escala e do líder de cada colaborador (Ajustes › Colaboradores).</p><div class="small muted">Obrigações deste líder</div><div class="cks">${(ED.obrigacoes||[]).map(o=>`<label class="ck"><input type="checkbox" data-lob="${i}" value="${o.id}" ${(l.obrig||[]).includes(o.id)?'checked':''} ${dis}>${esc(o.nome)}</label>`).join('')}</div><div class="row"><label class="ck"><input type="checkbox" data-la="${i}" ${l.ativo!==false?'checked':''} ${dis}> ativo</label>${ro?'':`<button class="btn danger sm" data-lr="${i}">Remover</button>`}</div></div></div>`).join('')}
    ${ro?'':'<button class="btn alt sm" id="lMais" style="margin-top:10px">+ líder</button>'}<p class="small muted">Toque na foto para trocar. A foto é dado pessoal: fica só no app, visível para quem tem acesso.</p></div>`;
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Categorias e metas diárias</h3>${aplicar('categorias')}</div>
    <p class="small muted">Combustíveis contam em litros (escolha os produtos). Os demais contam em R$ (marque os setores do B2Click que somam na categoria).</p>
@@ -1433,7 +1545,9 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit;
    ${ro?'':'<button class="btn alt sm" id="cMais">+ categoria</button>'}
    <div class="grid2" style="margin-top:12px"><label class="f">Mix Duramais: gasolina comum<select id="dmC" ${dis}>${grupo(ED,'comb').map(c=>`<option value="${c.id}" ${ED.duramais?.comum===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label><label class="f">Gasolina Duramais<select id="dmD" ${dis}>${grupo(ED,'comb').map(c=>`<option value="${c.id}" ${ED.duramais?.dura===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label></div></div>`;
   const lidOpt=(sel)=>`<option value="">Pelo horário</option>${ED.lideres.map(l=>`<option value="${l.id}" ${sel===l.id?'selected':''}>${esc(l.nome)}</option>`).join('')}`;
-  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Colaboradores</h3>${ro?'':'<div class="row"><button class="btn alt sm" id="kPlan">Cadastrar pela planilha do gerente</button><button class="btn alt sm" id="kPuxar">Puxar do relatório de vendedores</button><input type="file" id="kPlanArq" accept=".xlsx,.xls" hidden></div>'}</div>
+  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Colaboradores e escala</h3>${ro?'':'<div class="row"><button class="btn sm orange" id="kPlan">📄 Subir planilha do gerente (escala, líder, função)</button><button class="btn alt sm" id="kBaixar">⬇ Baixar planilha do gerente</button><button class="btn alt sm" id="kPuxar">Puxar do relatório de vendedores</button><input type="file" id="kPlanArq" accept=".xlsx,.xls" hidden></div>'}</div>
+  ${(()=>{ if(ro) return ''; const Sg=sugerirEscalas(ED); return Sg.length?`<div class="aviso" style="margin:8px 0"><b>Sugestão de escala</b> (pelos últimos 6 plantões no relatório de vendedores):<br>${Sg.map((x,i)=>`<div class="row" style="justify-content:space-between;margin-top:4px"><span>${esc(x.k.nome)}: ${esc(nomeEscala(escalaDe(x.k,hojeReal())))} → <b>${esc(nomeEscala(x.sug,hojeReal().slice(0,7)))}</b> desde ${esc(dataBR(x.sug.desde))}${x.fora?` <span class="small muted">(${x.fora} plantão(ões) fora da escala atual)</span>`:''}</span><button class="btn sm" data-sugesc="${i}">Aplicar</button></div>`).join('')}<p class="small muted" style="margin:6px 0 0">Aplicar e depois tocar em Salvar alterações.</p></div>`:'' })()}
+  <p class="small"><b>Escala:</b> suba a planilha do gerente (mesmo modelo que se baixa aqui: LÍDER, CHEFE DE PISTA, FUNÇÃO, ESCALA, PAR OU ÍMPAR, 1º DIA DO CICLO, ENTRADA, SAÍDA) ou abra cada colaborador abaixo e use “+ mudança de escala”. A troca vale a partir da data informada.</p>
   <p class="small muted">Vêm do relatório de vendedores do B2Click (código). Defina função, horário e líder. “Pelo horário” liga o colaborador ao líder de cada turno que o horário dele cruza — quem trabalha 10h–22h fica com dois líderes.</p>
   ${(ED.colaboradores||[]).length?'':'<p class="small muted">Nenhum colaborador ainda. Envie o relatório de vendedores em Enviar.</p>'}
   ${(ED.colaboradores||[]).map((k,i)=>`<details class="cat" ${S.ajAberto===i?'open':''}><summary><span>${esc(k.nome)} <span class="muted small">${esc(k.cod)}</span></span><span class="muted small">${esc(k.funcao||'sem função')} ${k.ini?esc(k.ini+'–'+k.fim):''}${' · '+esc(nomeEscala(escalaDe(k,hojeReal())))}</span></summary>
@@ -1452,7 +1566,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit;
   for(const l of ED.lideres){ const src=await fotoDe(ED.codigo,l.id); const s=el.querySelector(`[data-lf="${l.id}"]`); if(s&&src) s.innerHTML=htmlFoto(src,l.nome) }
   listaParciaisAj(ro);
 }
-function setoresConhecidos(cfg){ const o={...(cfg.setores||{})}; for(const d of Object.values(S.dias)) if(d.posto===cfg.codigo) Object.assign(o,d.setores||{});
+function setoresConhecidos(cfg){ const o={...(window.EST_GRUPOS||{}),...(cfg.setores||{})}; for(const d of Object.values(S.dias)) if(d.posto===cfg.codigo) Object.assign(o,d.setores||{});
   cfg.categorias.forEach(c=>(c.setores||[]).forEach(s=>{if(!o[s])o[s]='(sem nome ainda)'})); if(S.lido) Object.assign(o,S.lido.setores);
   return Object.fromEntries(Object.entries(o).sort((a,b)=>+a[0]-+b[0])) }
 function produtosConhecidos(cfg){ const o={...(cfg.produtosComb||{})}; const combS=new Set(['1']);
@@ -1496,9 +1610,11 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
     if(S.lidoV&&S.lidoV.posto===ED.codigo) for(const [vd,x] of Object.entries(S.lidoV.vend)) if(!ED.colaboradores.some(k=>String(k.cod)===vd)){ ED.colaboradores.push({cod:vd,nome:x.nome,funcao:'',ini:'',fim:'',lider:'',ativo:true}); n++ }
     toast(n?`${n} colaborador(es) incluído(s). Salve as alterações.`:'Nenhum colaborador novo.'); vAjustes() });
   on('#kPlan',()=>$('#kPlanArq').click());
+  $$('[data-sugesc]',el).forEach(b=>b.onclick=()=>{ lerCampos(el); const x=sugerirEscalas(ED)[+b.dataset.sugesc]; if(!x) return; const k=ED.colaboradores.find(y=>String(y.cod)===String(x.k.cod)); k.escalas=escList(k).filter(e=>(e.desde||'')<x.sug.desde).concat([x.sug]); toast('Escala aplicada a '+k.nome.split(' ')[0]+'. Toque em Salvar alterações.'); vAjustes() });
+  on('#kBaixar',()=>{ lerCampos(el); const mes=hojeReal().slice(0,7), m=ED.metasMes?.[mes]||{}; baixarAbaMetas(ED,mes,m.cat||{},m.col||{}) });
   if($('#kPlanArq')) $('#kPlanArq').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ lerCampos(el); const wb=await importarMetas(ED,f), abas=wb.SheetNames, pref=abas.filter(a=>mesDaAba(a)).sort((x,y)=>mesDaAba(x)<mesDaAba(y)?-1:1).pop()||abas[0];
       const aba=await dialogo(`<h3>Cadastrar pela planilha do gerente</h3><label class="f">Aba<select id="kA">${abas.map(a=>`<option ${a===pref?'selected':''}>${esc(a)}</option>`).join('')}</select></label><p class="small">Serve a planilha de metas do gerente ou o relatório “Comissão sobre vendas por vendedor” do B2Click. O app inclui quem ainda não está cadastrado e atualiza quem já está: líder (LÍDER e CHEFE DE PISTA / LÍDERES NO DIA), FUNÇÃO, ESCALA, PAR OU ÍMPAR (12x36 do mês da aba), 1º DIA DO CICLO, ENTRADA e SAÍDA, quando essas colunas existirem. A escala vale a partir do dia 1º do mês da aba. Cadastre os líderes antes. Depois toque em Salvar alterações.</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Cadastrar',ler:d=>$('#kA',d).value}]); if(!aba) return;
-      const R=lerAbaMetas(wb.Sheets[aba],{semMetas:true}); ED.colaboradores=ED.colaboradores||[]; let nv=0,at=0,sl=0,es=0,sp=0;
+      const R=lerAbaMetas(wb.Sheets[aba],{semMetas:true}); ED.colaboradores=ED.colaboradores||[]; { const mA=mesDaAba(aba); if(mA) ED._lidDesde=mA+'-01' } let nv=0,at=0,sl=0,es=0,sp=0;
       for(const cod in R.col){ const x=R.col[cod], ids=acharLideres(ED,[x.lidPri,x.lidTxt].filter(Boolean).join('/')); let k=ED.colaboradores.find(y=>String(y.cod)===cod);
         if(!k){ k={cod,nome:x.nome,funcao:'',ini:'',fim:'',lider:'',ativo:true}; ED.colaboradores.push(k); nv++ } else at++; if(ids.length){ k.lider=ids[0]; k.lideres=ids } else if(R.temLider) sl++;
         if(x.fn) k.funcao=funcDeTexto(x.fn); if(x.ini) k.ini=x.ini; if(x.fim) k.fim=x.fim; k.ativo=true;
@@ -1526,7 +1642,7 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
     if(ED.fechamentos.some(f=>!f)) return toast('Preencha todos os horários');
     const ord=[...ED.fechamentos].sort(); if(ord.join()!==ED.fechamentos.join()){ED.fechamentos=ord}
     ED.categorias.forEach(c=>c.un=c.grupo==='comb'?'L':'R$'); ED.setores={...setoresConhecidos(ED)}; ED.produtosComb=produtosConhecidos(ED);
-    b.disabled=true;b.textContent='Salvando…';
+    b.disabled=true;b.textContent='Salvando…'; registrarHistLideres(ED,S.cfgs[ED.codigo],ED._lidDesde||hojeReal()); delete ED._lidDesde;
     try{ await Store.salvarCfg(ED); S.cfgs[ED.codigo]=JSON.parse(JSON.stringify(ED)); montarCurva(ED.codigo); preencherPostos(); toast('Alterações salvas'); }catch{ toast('Não salvou. Confira a internet.') }
     b.disabled=false;b.textContent='Salvar alterações' });
 }
