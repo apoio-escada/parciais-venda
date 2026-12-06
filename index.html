@@ -307,7 +307,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.17.0';
+const VERSAO='2.18.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -351,7 +351,7 @@ function cfgPadrao(cod,nome){return {codigo:String(cod),nome:nome||'',fechamento
  duramais:{comum:'gc',dura:'gd'}, setores:{}, produtosComb:{}, emailPista:String(cod)==='16'?'pista.escada@pichilau.com.br':'', obrigacoes:JSON.parse(JSON.stringify(OBRIG_PADRAO))}}
 
 /* ---------- armazenamento: banco do app (compartilhado) ou deste aparelho ---------- */
-const S={mode:'local',canEdit:true,cfgs:{},posto:null,dias:{},fotos:{},curvas:{},rel:'lider',per:'mes',perDe:null,perAte:null,dashPer:'hoje',parcSel:null,lido:null,dirty:null};
+const S={mode:'local',canEdit:true,cfgs:{},posto:null,dias:{},fotos:{},curvas:{},rel:'lider',per:'mes',perDe:null,perAte:null,dashPer:'mes',fDe:null,fAte:null,parcSel:null,lido:null,dirty:null};
 let DB=null,USER=null,DL=null;
 const LOC={get(){try{return JSON.parse(localStorage.getItem('parc-dados')||'{}')}catch{return {}}},set(o){try{localStorage.setItem('parc-dados',JSON.stringify(o))}catch{toast('Sem espaço para guardar neste aparelho')}}};
 const Store={
@@ -466,7 +466,7 @@ async function vInicio(){ const el=$('#v-inicio');
   }
   const B={destaques:{t:'Destaques',html:'<h2>Destaques</h2><div id="destaques"></div>'},bombas:{t:'Bombas: vendas × metas',html:'<h2>Bombas: vendas × metas</h2><div id="bombas"></div>'},parcial:{t:'Parcial do dia',html:h},
     grafico:{t:'Posto: vendas × metas e projeção do mês',html:'<h2>Posto: vendas × metas e projeção do mês</h2><div id="grafPosto"></div>'},
-    lider:{t:'Por líder',html:`<h2>Por líder</h2><div class="chips" role="group" aria-label="Período">${[['hoje','Hoje'],['7','7 dias'],['mes','Este mês'],['ano','Ano']].map(([k,t])=>`<button class="chip" data-dp="${k}" aria-pressed="${S.dashPer===k}">${t}</button>`).join('')}</div><div id="dashCat"></div><div id="dashLid"></div>`},
+    lider:{t:'Por líder',html:`<h2>Por líder</h2>${chipsHtml([['hoje','Hoje'],['7','7 dias'],['mes','Este mês'],['ano','Ano'],['faixa','📅 De/até']],S.dashPer,'data-dp')}<div id="dashCat"></div><div id="dashLid"></div>`},
     rank:{t:'Melhores vendedores por produto',html:'<h2>Melhores vendedores por produto</h2><div id="rankVend"></div>'},
     colParc:{t:'Colaboradores nesta parcial',html:sel?'<h2>Colaboradores nesta parcial</h2><div id="colParc"></div>':''},
     listaMV:{t:'Colaboradores: meta × vendas',html:'<h2>Colaboradores: meta × vendas</h2><div id="listaMV"></div>'},
@@ -675,9 +675,9 @@ function painelEquipe(box,cfg){ const t=hoje(), m0=t.slice(0,8)+'01'; const ld=a
   const hd=`<thead><tr><th></th><th>Comb. hoje</th><th>Comb. mês</th><th>Saldo mês</th><th>Mix hoje</th><th>Mix mês</th><th>Saldo mês</th></tr></thead>`;
   box.innerHTML=`<div class="card" style="padding:8px 6px"><h3 style="margin:2px 6px 6px">Líderes</h3>${ids.length?`<div class="scroll"><table class="t">${hd}<tbody>${linL}</tbody></table></div><p class="small muted" style="margin:6px">${usaEquipe(cfg)?'Meta do líder = soma das metas dos colaboradores dele nos dias escalados; vendas = soma das vendas deles.':'Meta do líder = meta dos turnos que ele fechou.'} Saldo negativo = quanto falta.</p>`:'<p class="small muted">Cadastre os líderes em Ajustes.</p>'}</div>
   <div class="card" style="padding:8px 6px"><h3 style="margin:2px 6px 6px">Colaboradores</h3>${vds.length?`<div class="scroll"><table class="t">${hd}<tbody>${linC}</tbody></table></div><p class="small muted" style="margin:6px">Meta por colaborador (por dia trabalhado) em Ajustes › Colaboradores.</p>`:'<p class="small muted">Envie o relatório de vendedores do B2Click para ver as vendas por colaborador.</p>'}</div>` }
-function rankVend(box,cfg){ const per=S.rankPer||'mes', t=hoje(), de=per==='hoje'?t:per==='7'?addDias(t,-6):t.slice(0,8)+'01'; const ag=colabAgg(cfg,de,t);
+function rankVend(box,cfg){ const per=S.rankPer||'mes', t=ateDash(per), de=per==='faixa'?deDash(per):per==='hoje'?t:per==='7'?addDias(t,-6):t.slice(0,8)+'01'; const ag=colabAgg(cfg,de,t);
   const cats=[{n:'Combustíveis',f:v=>somaG(cfg,v,'comb'),un:'L'},...cfg.categorias.map(c=>({n:c.nome,f:v=>v[c.id],un:c.un})),{n:'Mix produtos',f:v=>somaG(cfg,v,'mix'),un:'R$'}];
-  const chips=`<div class="chips" role="group" aria-label="Período do ranking">${[['hoje','Hoje'],['7','7 dias'],['mes','Este mês']].map(([k,tx])=>`<button class="chip" data-rk="${k}" aria-pressed="${per===k}">${tx}</button>`).join('')}</div>`;
+  const chips=chipsHtml([['hoje','Hoje'],['7','7 dias'],['mes','Este mês'],['faixa','📅 De/até']],per,'data-rk');
   if(!Object.keys(ag).length){ box.innerHTML=chips+'<div class="card vazio">Sem relatório de vendedores nesse período.</div>'; }
   else box.innerHTML=chips+`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;margin-top:8px">${cats.map(c=>{ const top=Object.values(ag).map(a=>({n:a.nome,x:c.f(a.v)})).filter(a=>a.x>0.004).sort((a,b)=>b.x-a.x).slice(0,3);
     return `<div class="card" style="margin:0;padding:10px"><h3 style="font-size:17px;margin-bottom:6px">${esc(c.n)}</h3>${top.length?top.map((a,i)=>`<div class="row" style="gap:6px;flex-wrap:nowrap;margin-bottom:3px"><b style="font:700 17px var(--fd);color:${i?'var(--muted)':'var(--orange)'};width:22px">${i+1}º</b><span class="grow small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.n.split(' ').slice(0,2).join(' '))}</span><b class="small">${fmtUc(a.x,c.un)}</b></div>`).join(''):'<span class="small muted">sem venda</span>'}</div>` }).join('')}</div>`;
@@ -767,7 +767,7 @@ const DASH_OPC=cfg=>[{k:'comb',n:'Combustíveis',un:'L'},{k:'dura',n:'Duramais',
 function valK(cfg,v,k){ if(k==='comb'||k==='mix') return somaG(cfg,v,k); if(k==='dura'){ const dm=cfg.duramais,a=v[dm?.comum]||0,b=v[dm?.dura]||0; return a+b?b/(a+b):0 } return v[k]||0 }
 function dashCols(){ try{ const a=JSON.parse(lsGet('dashCols')||'null'); if(Array.isArray(a)&&a.length) return a }catch{} return ['comb','dura'] }
 function baixarImgTab(box,o,nome){ fontes().then(()=>mostrarImagem(box,imgTabela(o.titulo,o.sub,o.cols,o.linhas),nome,'',emailDe(cfgDe(S.posto)))) }
-function dashCat(box,cfg){ const per=S.dashPer||'hoje', t=hoje(), de=deDash(per);
+function dashCat(box,cfg){ const per=S.dashPer||'mes', t=ateDash(per), de=deDash(per);
   const ag=agregarLideres(cfg.codigo,de,t), opc=DASH_OPC(cfg), ks=dashCols(), sel=opc.filter(o=>ks.includes(o.k));
   if(!usaEquipe(cfg)){ const dH=S.dias[cfg.codigo+'_'+t], u=ultimo(dH); if(u&&u.tipo!=='fech'){ const fs=Object.values(fechPorTurno(dH)).filter(p=>p.h<=u.h).sort((a,b)=>a.h<b.h?-1:1), pv=fs[fs.length-1];
     const ini=pv?fimFech(cfg,pv.turno):0, fim=hmin(u.h), vu=calc(cfg,u.itens).v, va=pv?calc(cfg,pv.itens).v:zeros(cfg), L=u.lider||{id:'',nome:'Sem líder'}, k=L.id||'_';
@@ -1789,13 +1789,20 @@ async function iniciar(){
 }
 /* ===================== v2.15: tela larga, anotações, anexar único, bombas, destaques, ficha, líder ===================== */
 /* ---------- períodos ---------- */
-const PER2=[['hora','Agora'],['dia','Dia'],['semana','Semana'],['mes','Mês'],['ano','Ano']];
+const PER2=[['hora','Agora'],['dia','Dia'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['faixa','📅 De/até']];
+/* 2.18.0: período escolhido (De/até), o mesmo para todos os blocos; começa no mês atual */
+function faixaIni(){ const t=hoje(); if(!S.fDe) S.fDe=t.slice(0,8)+'01'; if(!S.fAte) S.fAte=t; }
+function faixaHtml(){ faixaIni(); return `<div class="faixa row" style="gap:8px;margin:6px 2px;flex-wrap:wrap"><label class="small">De <input type="date" data-fde value="${S.fDe}" style="width:auto"></label><label class="small">até <input type="date" data-fate value="${S.fAte}" style="width:auto"></label></div>` }
+document.addEventListener('change',e=>{ const i=e.target; if(!i.matches||!i.matches('[data-fde],[data-fate]')) return; const f=i.closest('.faixa');
+  const a=f.querySelector('[data-fde]').value, b=f.querySelector('[data-fate]').value; if(!a||!b) return; S.fDe=a<=b?a:b; S.fAte=a<=b?b:a;
+  const ch=f.previousElementSibling, bt=ch&&[...ch.querySelectorAll('button')].find(x=>x.getAttribute('aria-pressed')==='true'); if(bt) bt.click(); });
 function perDatas(k,t){ t=t||hoje(); const ds=(diaSemana(t)+6)%7, seg=addDias(t,-ds);
+  if(k==='faixa'){ faixaIni(); return {de:S.fDe,ate:S.fAte<t?S.fAte:t,fim:S.fAte} }
   if(k==='semana') return {de:seg,ate:t,fim:addDias(seg,6)};
   if(k==='mes') return {de:t.slice(0,8)+'01',ate:t,fim:fimMes(t)};
   if(k==='ano') return {de:t.slice(0,5)+'01-01',ate:t,fim:t.slice(0,5)+'12-31'};
   return {de:t,ate:t,fim:t} }
-const nomePer2=k=>(PER2.find(x=>x[0]===k)||['','Período'])[1];
+const nomePer2=k=>k==='faixa'?'Período escolhido':(PER2.find(x=>x[0]===k)||['','Período'])[1];
 const unDe=(cfg,key)=>key==='comb'?'L':key==='mix'?'R$':(cfg.categorias.find(c=>c.id===key)?.un==='L'?'L':'R$');
 const valDe=(cfg,v,key)=>key==='comb'||key==='mix'?somaG(cfg,v,key):(v[key]||0);
 const nomeKey=(cfg,key)=>key==='comb'?'Combustíveis':key==='mix'?'Mix de produtos':(cfg.categorias.find(c=>c.id===key)?.nome||key);
@@ -1803,12 +1810,13 @@ const nomeKey=(cfg,key)=>key==='comb'?'Combustíveis':key==='mix'?'Mix de produt
 function resumoPer(cfg,k,t){ t=t||hoje(); const P=perDatas(k,t), v=somaPeriodo(cfg.codigo,P.de,P.ate), m=zeros(cfg), ma=zeros(cfg);
   for(let d=P.de;d<=P.fim;d=addDias(d,1)){ cfgMes(cfg,d).categorias.forEach(c=>{ m[c.id]+=+c.meta||0; if(d<t) ma[c.id]+=+c.meta||0 }) }
   const dd=S.dias[cfg.codigo+'_'+t], td=dd&&totalDia(dd), agora=t<hojeReal()?1440:hmin(agoraHM());
-  cfgMes(cfg,t).categorias.forEach(c=>{ ma[c.id]+=td?td.m[c.id]:(+c.meta||0)*share(cfg.codigo,c.id,agora) });
+  if(t>=P.de&&t<=P.fim) cfgMes(cfg,t).categorias.forEach(c=>{ ma[c.id]+=td?td.m[c.id]:(+c.meta||0)*share(cfg.codigo,c.id,agora) });
   return k==='hora'?{v,m:ma,ma,de:P.de,ate:P.ate,fim:P.fim,h:td?.h||''}:{v,m,ma,de:P.de,ate:P.ate,fim:P.fim,h:td?.h||''} }
 
 /* ---------- desenhos: bomba, barras ---------- */
-function svgBomba(o){ /* o:{rot,r,m,ma,un,key} */
-  const p=o.m?o.r/o.m:0, alt=Math.max(0,Math.min(1.2,p))/1.2, cor=o.m?(p>=1?'#1C8F4A':p>=.9?'#E98300':'#C9352A'):'#13509B';
+function svgBomba(o){ /* o:{rot,r,m,ma,un,key} – 2.18.0: líquido na cor do combustível */
+  if(tipoEmb(o.rot,o.key)==='mix') return svgFrasco(o);
+  const tc=tipoComb(o.rot,o.key), p=o.m?o.r/o.m:0, alt=Math.max(0,Math.min(1.2,p))/1.2, cor=tc==='total'?EMB_COR.gcomum:(EMB_COR[tc]||EMB_COR.outro), faixas=tc==='total'?[EMB_COR.gaditivada,EMB_COR.gcomum,EMB_COR.etanol,EMB_COR.diesel]:null;
   const T0=66, TH=118, yM=T0+TH*(1-1/1.2), yR=o.m&&o.ma?T0+TH*(1-Math.min(1.2,o.ma/o.m)/1.2):null, liqH=TH*alt;
   return `<svg viewBox="0 0 150 236" class="bomba" role="img" aria-label="${esc(o.rot)}: ${esc(fmtUc(o.r,o.un))} de ${esc(fmtUc(o.m,o.un))}">
   <rect x="14" y="222" width="96" height="11" rx="3" fill="var(--muted)" opacity=".5"/>
@@ -1818,7 +1826,7 @@ function svgBomba(o){ /* o:{rot,r,m,ma,un,key} */
   <text x="62" y="50" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="19" fill="${o.m?(p>=1?'#5CF08F':p>=.9?'#FFC15E':'#FF8A80'):'#9fd0ff'}">${o.m?fmtP(p):'–'}</text>
   <rect x="32" y="${T0}" width="60" height="${TH}" rx="7" fill="var(--tank)" stroke="var(--line)" stroke-width="2"/>
   <clipPath id="cl${o.id}"><rect x="32" y="${T0}" width="60" height="${TH}" rx="7"/></clipPath>
-  <g clip-path="url(#cl${o.id})"><g class="liq"><rect x="32" y="${T0+TH-liqH}" width="60" height="${liqH}" fill="${cor}" opacity=".88"/>
+  <g clip-path="url(#cl${o.id})"><g class="liq">${faixas?faixas.map((c,i)=>`<rect x="32" y="${T0+TH-liqH+liqH*i/4}" width="60" height="${liqH/4+1}" fill="${c}"/>`).join(''):`<rect x="32" y="${T0+TH-liqH}" width="60" height="${liqH}" fill="${cor}" opacity=".9"/>`}
    ${liqH>4?`<path d="M32 ${T0+TH-liqH+3} q7.5 -5 15 0 t15 0 t15 0 t15 0 v6 h-60z" fill="#fff" opacity=".28"/>`:''}</g></g>
   <line x1="28" x2="96" y1="${yM}" y2="${yM}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 3" opacity=".7"/>
   ${yR!=null?`<path d="M96 ${yR} l8 -5 v10z" fill="var(--orange)"/><line x1="86" x2="96" y1="${yR}" y2="${yR}" stroke="var(--orange)" stroke-width="3"/>`:''}
@@ -1833,12 +1841,12 @@ function barrasV(C,un){ /* C:[{rot,v,m}] */ if(!C.length) return '<p class="smal
   const W=Math.max(320,C.length*34), H=190, B=24, mx=Math.max(1e-9,...C.map(c=>Math.max(c.v||0,c.m||0)))*1.1, bw=(W-20)/C.length;
   return `<div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${Math.min(W,640)}px;height:auto;max-height:250px" role="img">${C.map((c,i)=>{ const x=10+i*bw, h=(H-B-14)*(c.v||0)/mx, hm=c.m?(H-B-14)*c.m/mx:0;
     return `<rect x="${x+bw*.15}" y="${H-B-h}" width="${bw*.7}" height="${h}" rx="3" fill="${c.m?corP(c.v/c.m):'var(--blue)'}"><title>${esc(c.rot)}: ${esc(fmtUc(c.v,un))}${c.m?' de '+esc(fmtUc(c.m,un)):''}</title></rect>${c.m?`<line x1="${x+bw*.08}" x2="${x+bw*.92}" y1="${H-B-hm}" y2="${H-B-hm}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 2" opacity=".6"/>`:''}<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(c.rot)}</text>` }).join('')}</svg></div>` }
-function chipsHtml(ops,atual,attr){ return `<div class="chips" role="group">${ops.map(([k,t])=>`<button class="chip" ${attr}="${k}" aria-pressed="${atual===k}">${t}</button>`).join('')}</div>` }
+function chipsHtml(ops,atual,attr){ return `<div class="chips" role="group">${ops.map(([k,t])=>`<button class="chip" ${attr}="${k}" aria-pressed="${atual===k}">${t}</button>`).join('')}</div>`+(atual==='faixa'&&ops.some(o=>o[0]==='faixa')?faixaHtml():'') }
 function dlgLargo(html){ let d=$('#dlgG'); if(!d){ d=document.createElement('dialog'); d.id='dlgG'; document.body.appendChild(d) }
   d.innerHTML=`<div class="row" style="justify-content:flex-end;position:sticky;top:-18px;background:var(--card);z-index:2;margin:-6px 0 0"><button class="btn alt sm" data-fechar>Fechar ✕</button></div>`+html; d.querySelector('[data-fechar]').onclick=()=>d.close(); if(!d.open) d.showModal(); return d }
 
 /* ---------- bloco: bombas do posto (filtro dia/hora/semana/mês/ano) ---------- */
-function blocoBombas(box,cfg){ if(!box) return; const k=S.bombPer||'dia', R=resumoPer(cfg,k), cm=cfgMes(cfg,hoje());
+function blocoBombas(box,cfg){ if(!box) return; const k=S.bombPer||'mes', R=resumoPer(cfg,k), cm=cfgMes(cfg,hoje());
   const itens=[...grupo(cm,'comb').map(c=>({key:c.id,rot:c.nome})),{key:'comb',rot:'Combustíveis (total)'},{key:'mix',rot:'Mix de produtos'}];
   const html=itens.map((x,i)=>{ const un=unDe(cfg,x.key), r=valDe(cfg,R.v,x.key), m=valDe(cfg,R.m,x.key), ma=valDe(cfg,R.ma,x.key);
     return `<div class="bomba-box" data-bk="${x.key}" role="button" tabindex="0" title="Toque para ver detalhes"><div class="bomba-rot">${esc(x.rot)}</div>${svgBomba({id:'b'+i+x.key,rot:x.rot,r,m,ma:k==='hora'?null:ma,un})}<div class="small muted">meta ${fmtUc(m,un)}${m&&r<m?` · falta ${fmtUc(m-r,un)}`:m?' · bateu ✓':''}</div></div>` }).join('');
@@ -1861,7 +1869,7 @@ function horasDia(cfg,key,d){ const dd=S.dias[cfg.codigo+'_'+d], ps=parciaisOrd(
     const m=cfgMes(cfg,d).categorias.filter(c=>key==='comb'||key==='mix'?c.grupo===key:c.id===key).reduce((a,c)=>a+(+c.meta||0)*(share(cfg.codigo,c.id,fim)-share(cfg.codigo,c.id,ini)),0);
     out.push({rot:(ant?ant.h:'00:00')+'–'+p.h,v:v-va,m}); ant=p } return out }
 function metaColPer(cfg,k,de,ate){ const o=zeros(cfg); if(!k) return o; for(let d=de;d<=ate;d=addDias(d,1)){ if(!trabalha(k,d)) continue; const md=metaDiaColab(cfg,k,d); if(md) cfg.categorias.forEach(c=>o[c.id]+=md[c.id]||0) } return o }
-function detalheCatV215(cfg,key){ S.dcPer=S.dcPer||S.bombPer||'dia'; S.dcVer=S.dcVer||'tempo'; const un=unDe(cfg,key);
+function detalheCatV215(cfg,key){ S.dcPer=S.dcPer||S.bombPer||'mes'; S.dcVer=S.dcVer||'tempo'; const un=unDe(cfg,key);
   const pinta=()=>{ const k=S.dcPer, P=perDatas(k), R=resumoPer(cfg,k), r=valDe(cfg,R.v,key), m=valDe(cfg,R.m,key); let corpo='';
     if(S.dcVer==='tempo'){ if(k==='hora'||k==='dia'){ const H=horasDia(cfg,key,P.de); corpo=`<h3>Por horário (entre parciais) – ${dataBR(P.de)}</h3>${barrasV(H,un)}<p class="small muted">Cada barra = o que vendeu entre uma parcial e a seguinte; tracejado = meta daquele intervalo.</p>` }
       else if(k==='ano'){ const C=[]; for(let i=0;i<12;i++){ const m0=`${P.de.slice(0,4)}-${pad(i+1)}-01`; if(m0>P.ate) { C.push({rot:MESES_PT[i].slice(0,3),v:0,m:valDe(cfg,(()=>{const z=zeros(cfg);for(let d=m0;d<=fimMes(m0);d=addDias(d,1))cfgMes(cfg,d).categorias.forEach(c=>z[c.id]+=+c.meta||0);return z})(),key)}); continue }
@@ -1897,7 +1905,7 @@ function destaques(box,cfg){ if(!box) return; const k=S.destPer||'mes', P=perDat
   out.push(lin('Vendedor destaque',vd,x=>fmtUc(somaG(cfg,x.v,'comb'),'L')+(x.mc?' · '+fmtP(somaG(cfg,x.v,'comb')/x.mc)+' da meta':'')));
   out.push(lin('Caixa destaque',cx,x=>fmtUc(somaG(cfg,x.v,'mix'),'R$')+' em produtos'));
   out.push({t:'Cliente destaque',n:'–',x:'precisa do relatório de clientes',cli:1});
-  box.innerHTML=`${chipsHtml([['dia','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano']],k,'data-dsp')}<div class="destaques">${out.map((o,i)=>`<div class="dest ${o.ck?'':'vazio'}" ${o.ck?`data-ck="${esc(o.ck)}" role="button" tabindex="0"`:''}><span class="dest-t">${esc(o.t)}</span><span data-df="${i}">${htmlFoto(null,o.n==='–'?'?':o.n,'foto mini')}</span><b>${esc(o.n)}</b><span class="small muted">${esc(o.x)}</span></div>`).join('')}</div>`;
+  box.innerHTML=`${chipsHtml([['dia','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['faixa','📅 De/até']],k,'data-dsp')}<div class="destaques">${out.map((o,i)=>`<div class="dest ${o.ck?'':'vazio'}" ${o.ck?`data-ck="${esc(o.ck)}" role="button" tabindex="0"`:''}><span class="dest-t">${esc(o.t)}</span><span data-df="${i}">${htmlFoto(null,o.n==='–'?'?':o.n,'foto mini')}</span><b>${esc(o.n)}</b><span class="small muted">${esc(o.x)}</span></div>`).join('')}</div>`;
   $$('[data-dsp]',box).forEach(b=>b.onclick=()=>{ S.destPer=b.dataset.dsp; destaques(box,cfg) });
   $$('[data-ck]',box).forEach(b=>{ const f=()=>{ const [t,id]=b.dataset.ck.split(':'); if(t==='col') fichaPessoa(cfg,'col',id); else fichaPessoa(cfg,'lid',id) }; b.onclick=f; b.onkeydown=e=>{ if(e.key==='Enter') f() } });
   out.forEach(async(o,i)=>{ if(!o.foto&&!o.ck) return; const [t,id]=(o.ck||'').split(':'); const src=await fotoDe(cfg.codigo,t==='lid'?id:'col'+id); if(src){ const s=box.querySelector(`[data-df="${i}"]`); if(s) s.innerHTML=htmlFoto(src,o.n,'foto mini') } }) }
@@ -1931,7 +1939,8 @@ async function msgRapida(cfg,a){ const col=a.t==='col';
 function nomeDest(cfg,x){ if(DEST_N[x]) return DEST_N[x]; const [t,id]=String(x).split(':'); if(t==='lider') return 'Líder '+((cfg?.lideres||[]).find(l=>l.id===id)?.nome||id); if(t==='col') return (cfg&&colab(cfg,id)?.nome||'colaborador '+id).split(' ').slice(0,2).join(' '); return x }
 
 /* ---------- detalhe do líder (equipe, produtividade, meta, venda, projeção) ---------- */
-function deDash(per){ const t=hoje(); return per==='hoje'?t:per==='7'?addDias(t,-6):per==='ano'?t.slice(0,5)+'01-01':t.slice(0,8)+'01' }
+function ateDash(per){ const t=hoje(); if(per!=='faixa') return t; faixaIni(); return S.fAte<t?S.fAte:t }
+function deDash(per){ const t=hoje(); if(per==='faixa'){ faixaIni(); return S.fDe } return per==='hoje'?t:per==='7'?addDias(t,-6):per==='ano'?t.slice(0,5)+'01-01':t.slice(0,8)+'01' }
 function fracPer(cfg,de,ate){ const n=nDias(de,ate), agora=ate<hojeReal()?1440:hmin(agoraHM()); const sh=share(cfg.codigo,grupo(cfg,'comb')[0]?.id,agora); return Math.max(0.05,(n-1+sh)/n) }
 function infoLid(cfg,a,de,ate){ if(!a) return ''; const rc=somaG(cfg,a.v,'comb'), mc=somaG(cfg,a.m,'comb'), f=fracPer(cfg,de,ate), pj=rc/f;
   return `<div class="lid-info small"><div>Comb.: <b>${fmtUc(rc,'L')}</b> de ${fmtUc(mc,'L')}</div><div class="${rc-mc>=0?'pos':'neg'}">dif. ${rc-mc>=0?'+':'−'}${fmtUc(Math.abs(rc-mc),'L')}</div><div style="color:${mc?corP(pj/mc):'inherit'}">proj. ${fmtUc(pj,'L')}${mc?' ('+fmtP(pj/mc)+')':''}</div></div>` }
@@ -1941,7 +1950,7 @@ async function detalheLider(cfg,id){ const l=(cfg.lideres||[]).find(x=>x.id===id
     const eq=a?Object.entries(a.equipe).map(([vd,e])=>({vd,k:colab(cfg,vd),e,dias:ag[vd]?.dias||0,itens:it[vd]?.q||0})).sort((x,y)=>somaG(cfg,y.e.v,'comb')-somaG(cfg,x.e.v,'comb')):[];
     const H=horasDia(cfg,'comb',P.ate).length&&(k==='hora'||k==='dia');
     const d=dlgLargo(`<div class="ficha">${htmlFoto(src,l.nome,'foto grande')}<div><h3 style="margin:0">${esc(l.nome)}</h3><div class="small muted">Líder · equipe pela escala · ${esc(nomePer(P.de,P.ate))}</div></div></div>
-      ${chipsHtml([['dia','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano']],k,'data-lp')}
+      ${chipsHtml([['dia','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['faixa','📅 De/até']],k,'data-lp')}
       <div class="agora" style="margin-top:8px">${kpi('comb','L','Combustíveis')}${kpi('mix','R$','Mix de produtos')}</div>
       <h3>Equipe: produtividade, meta e venda</h3>${eq.length?`<div class="scroll"><table class="t small"><thead><tr><th>Colaborador</th><th>Dias</th><th>Comb.</th><th>L/dia</th><th>Mix</th><th>R$/dia</th><th>Itens</th><th>Comandas</th></tr></thead><tbody>
       ${eq.map(x=>{ const rc=somaG(cfg,x.e.v,'comb'), mc=somaG(cfg,x.e.m,'comb'), rx=somaG(cfg,x.e.v,'mix'), mx=somaG(cfg,x.e.m,'mix'); return `<tr><td><a href="javascript:void 0" data-fc="${esc(x.vd)}" class="lnk">${esc(nomeVend(cfg,x.vd,null).split(' ').slice(0,2).join(' '))}</a><span class="p muted">${esc(x.k?.funcao||'')}</span></td><td>${x.dias}</td><td>${celDM(rc,mc,'L')}</td><td>${x.dias?fmtN(rc/x.dias,0):'–'}</td><td>${celDM(rx,mx,'R$')}</td><td>${x.dias?fmtN(rx/x.dias,0):'–'}</td><td>${fmtN(x.itens,0)}</td><td class="muted">–</td></tr>` }).join('')}</tbody></table></div>
@@ -2118,26 +2127,99 @@ const corPM=(r,m)=>m>0?corP(r/m):'var(--muted)';
 const dm=d=>d.slice(8,10)+'/'+d.slice(5,7);
 
 /* ---------- frasco (lubrificante, arla, car care, filtros) ---------- */
-function svgFrasco(o){ const p=o.m?o.r/o.m:0, alt=Math.max(0,Math.min(1.2,p))/1.2, cor=o.m?(p>=1?'#1C8F4A':p>=.9?'#E98300':'#C9352A'):'#13509B';
-  const T0=78, TH=118, yM=T0+TH*(1-1/1.2), yR=o.m&&o.ma?T0+TH*(1-Math.min(1.2,o.ma/o.m)/1.2):null, liqH=TH*alt, id='f'+(o.id||Math.random().toString(36).slice(2,7));
-  const corpo='M30 70 Q30 58 42 56 L60 56 L64 44 L86 44 L90 56 L108 56 Q120 58 120 70 L120 204 Q120 214 110 214 L40 214 Q30 214 30 204 Z';
+/* ---------- embalagens ilustradas (2.18.0): cor do líquido = produto; cor do % = desempenho ---------- */
+const EMB_COR={aditivo:'#F2BE22',lubrificante:'#8B4A12',arla:'#6FC6F2',carcare:'#F08A68',pecas:'#20A99A',mix:'#F28A1E',
+  gcomum:'#D7322B',gaditivada:'#1F6FD1',etanol:'#2E9E48',diesel:'#C7950A',outro:'#13509B'};
+const normE=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function tipoComb(rot,key){ const n=normE(rot);
+  if(key==='comb'||/total|combustiveis/.test(n)) return 'total';
+  if(/aditivad|dura ?mais|podium|grid|premium|v-?power/.test(n)) return 'gaditivada';
+  if(/gasolina|gas\.? comum/.test(n)) return 'gcomum';
+  if(/etanol|alcool/.test(n)) return 'etanol';
+  if(/diesel|s ?10|s ?500/.test(n)) return 'diesel';
+  return 'outro'; }
+function tipoEmb(rot,key){ const n=normE(rot);
+  if(key==='mix'||/^mix/.test(n)) return 'mix';
+  if(/arla/.test(n)) return 'arla';
+  if(/lubrif|oleo/.test(n)) return 'lubrificante';
+  if(/aditiv/.test(n)) return 'aditivo';
+  if(/car ?care|cera|limpez|estetica/.test(n)) return 'carcare';
+  if(/peca|acessor|filtro/.test(n)) return 'pecas';
+  return 'outro'; }
+const corPct=(o,p)=>o.m?(p>=1?'#5CF08F':p>=.9?'#FFC15E':'#FF8A80'):'#9fd0ff';
+/* corpo = caminho que recebe o líquido; T0/TH = faixa do líquido; lb = caixa do %; fx/fw = largura do retângulo de líquido */
+function embSvg(o,s){ const p=o.m?o.r/o.m:0, alt=Math.max(0,Math.min(1.2,p))/1.2, id='e'+(o.id||Math.random().toString(36).slice(2,7));
+  const {T0,TH,fx,fw}=s, yM=T0+TH*(1-1/1.2), yR=o.m&&o.ma?T0+TH*(1-Math.min(1.2,o.ma/o.m)/1.2):null, liqH=TH*alt, yL=T0+TH-liqH;
+  const liq=s.faixas? s.faixas.map((c,i)=>`<rect x="${fx}" y="${yL+liqH*i/s.faixas.length}" width="${fw}" height="${liqH/s.faixas.length+1}" fill="${c}"/>`).join('')
+    : `<rect x="${fx}" y="${yL}" width="${fw}" height="${liqH+30}" fill="${s.cor}" opacity="${s.op||.92}"/>`;
+  const lb=s.lb||{x:fx+fw/2-31,y:T0+TH*.3,w:62,h:38};
   return `<svg viewBox="0 0 150 236" class="bomba" role="img" aria-label="${esc(o.rot)}: ${esc(fmtUc(o.r,o.un))} de ${esc(fmtUc(o.m,o.un))}">
-  <rect x="62" y="26" width="26" height="18" rx="3" fill="var(--blue)"/><rect x="58" y="20" width="34" height="8" rx="3" fill="var(--blue)"/>
-  <path d="M92 60 h16 a10 10 0 0 1 10 10 v20" fill="none" stroke="var(--blue)" stroke-width="7" stroke-linecap="round"/>
-  <path d="${corpo}" fill="var(--card)" stroke="var(--blue)" stroke-width="3"/>
-  <clipPath id="${id}"><path d="${corpo}"/></clipPath>
-  <g clip-path="url(#${id})"><rect x="30" y="${T0}" width="90" height="${TH}" fill="var(--tank)"/><g class="liq"><rect x="30" y="${T0+TH-liqH}" width="90" height="${liqH+20}" fill="${cor}" opacity=".88"/>
-   ${liqH>4?`<path d="M30 ${T0+TH-liqH+3} q11 -5 22 0 t22 0 t22 0 t22 0 v6 h-88z" fill="#fff" opacity=".28"/>`:''}</g></g>
-  <rect x="44" y="96" width="62" height="40" rx="6" fill="#0B1A2A" opacity=".9"/>
-  <text x="75" y="122" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="18" fill="${o.m?(p>=1?'#5CF08F':p>=.9?'#FFC15E':'#FF8A80'):'#9fd0ff'}">${o.m?fmtP(p):'–'}</text>
-  <line x1="24" x2="126" y1="${yM}" y2="${yM}" stroke="var(--ink)" stroke-width="4" stroke-dasharray="8 4" opacity=".8"/>
-  ${yR!=null?`<path d="M126 ${yR} l9 -6 v12z" fill="var(--orange)"/>`:''}
+  ${s.atras||''}
+  <path d="${s.corpo}" fill="var(--card)" stroke="${s.traco||'var(--blue)'}" stroke-width="3" stroke-linejoin="round"/>
+  <clipPath id="${id}"><path d="${s.corpo}"/></clipPath>
+  <g clip-path="url(#${id})"><rect x="0" y="0" width="150" height="236" fill="var(--tank)"/><g class="liq">${liq}
+   ${liqH>4?`<path d="M${fx} ${yL+3} q${fw/8} -5 ${fw/4} 0 t${fw/4} 0 t${fw/4} 0 t${fw/4} 0 v6 h-${fw}z" fill="#fff" opacity=".3"/>`:''}</g>${s.brilho||''}</g>
+  <path d="${s.corpo}" fill="none" stroke="${s.traco||'var(--blue)'}" stroke-width="3" stroke-linejoin="round"/>
+  ${s.frente||''}
+  <rect x="${lb.x}" y="${lb.y}" width="${lb.w}" height="${lb.h}" rx="6" fill="#0B1A2A" opacity=".9"/>
+  <text x="${lb.x+lb.w/2}" y="${lb.y+lb.h/2+6}" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="18" fill="${corPct(o,p)}">${o.m?fmtP(p):'–'}</text>
+  <line x1="${fx-6}" x2="${fx+fw+6}" y1="${yM}" y2="${yM}" stroke="var(--ink)" stroke-width="3" stroke-dasharray="8 4" opacity=".8"/>
+  ${yR!=null?`<path d="M${fx+fw+6} ${yR} l9 -6 v12z" fill="var(--orange)"/>`:''}
   <text x="75" y="232" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="13" fill="var(--ink)">${esc(fmtUc(o.r,o.un))}</text></svg>` }
+function onda(n,dx,h){ let d=''; for(let i=0;i<n;i++) d+=` q${dx} ${h/2} 0 ${h}`; return d; }
+const EMB={
+  /* frasco de aditivo: bico longo, ombro largo, laterais onduladas */
+  aditivo:o=>embSvg(o,{T0:104,TH:108,fx:28,fw:94,cor:EMB_COR.aditivo,lb:{x:44,y:134,w:62,h:38},
+    corpo:`M66 34 h18 v40 q0 8 8 12 l20 10 q10 5 10 16${onda(6,5,86/6)} q0 12 -12 12 h-70 q-12 0 -12 -12${onda(6,-5,-86/6)} q0 -11 10 -16 l20 -10 q8 -4 8 -12 z`,
+    atras:`<rect x="63" y="12" width="24" height="24" rx="4" fill="#1b2a3a"/><rect x="60" y="30" width="30" height="6" rx="2" fill="#1b2a3a"/>`,
+    brilho:`<rect x="38" y="122" width="8" height="76" rx="4" fill="#fff" opacity=".25"/>`}),
+  /* balde de 20 L com alça e bico */
+  balde:(o,cor,op)=>embSvg(o,{T0:72,TH:140,fx:24,fw:102,cor,op,lb:{x:44,y:118,w:62,h:38},
+    corpo:'M30 64 h90 q8 0 8 8 l-4 136 q0 8 -8 8 h-82 q-8 0 -8 -8 l-4 -136 q0 -8 8 -8 z',
+    atras:`<path d="M52 64 v-26 q0 -14 14 -14 h44 q14 0 14 14 v26" fill="none" stroke="#1b2a3a" stroke-width="9" stroke-linejoin="round"/>
+      <rect x="30" y="44" width="16" height="22" rx="3" fill="#1b2a3a"/><rect x="27" y="40" width="22" height="7" rx="2" fill="#1b2a3a"/>`,
+    frente:`<line x1="40" x2="38" y1="80" y2="200" stroke="var(--blue)" stroke-width="1.5" opacity=".35"/><line x1="110" x2="112" y1="80" y2="200" stroke="var(--blue)" stroke-width="1.5" opacity=".35"/>`,
+    brilho:`<rect x="34" y="80" width="7" height="118" rx="3" fill="#fff" opacity=".22"/>`}),
+  lubrificante:o=>EMB.balde(o,EMB_COR.lubrificante,.95),
+  arla:o=>EMB.balde(o,EMB_COR.arla,.7),
+  /* borrifador com gatilho (cabeça, bico, gatilho e tubinho) */
+  carcare:o=>embSvg(o,{T0:98,TH:114,fx:28,fw:94,cor:EMB_COR.carcare,lb:{x:44,y:140,w:62,h:38},
+    corpo:'M60 80 h28 v8 q0 6 8 10 q20 10 20 36 q0 12 -6 20 q8 10 8 26 v20 q0 12 -12 12 h-64 q-12 0 -12 -12 v-20 q0 -16 8 -26 q-6 -8 -6 -20 q0 -26 20 -36 q8 -4 8 -10 z',
+    atras:`<rect x="56" y="68" width="36" height="14" rx="3" fill="#1b2a3a"/>
+      <path d="M50 38 q0 -10 10 -10 h40 q10 0 14 8 l6 10 h12 q4 0 4 4 v6 q0 4 -4 4 h-14 l-6 4 h-56 q-6 0 -6 -6 z" fill="#1b2a3a"/>
+      <rect x="128" y="46" width="6" height="8" rx="1" fill="#E98300"/>`,
+    frente:`<path d="M96 62 q16 4 16 22 q0 12 -8 18 l-6 -4 q6 -5 6 -14 q0 -12 -10 -14 z" fill="#1b2a3a"/>
+      <line x1="74" x2="74" y1="84" y2="204" stroke="#fff" stroke-width="3" opacity=".55"/>`,
+    brilho:`<rect x="38" y="118" width="7" height="84" rx="3" fill="#fff" opacity=".25"/>`}),
+  /* carro no elevador */
+  pecas:o=>embSvg(o,{T0:62,TH:74,fx:10,fw:130,cor:EMB_COR.pecas,lb:{x:44,y:166,w:62,h:36},
+    corpo:'M14 128 v-20 q0 -8 8 -10 l18 -4 l18 -24 q4 -4 10 -4 h34 q6 0 10 4 l16 24 l6 2 q10 2 10 12 v20 q0 4 -4 4 h-6 a14 14 0 0 0 -28 0 h-42 a14 14 0 0 0 -28 0 h-18 q-4 0 -4 -4 z',
+    atras:`<rect x="4" y="40" width="10" height="182" rx="2" fill="#1b2a3a"/><rect x="136" y="40" width="10" height="182" rx="2" fill="#1b2a3a"/>
+      <rect x="0" y="218" width="150" height="6" rx="2" fill="var(--muted)" opacity=".6"/>
+      <path d="M14 142 h28 M108 142 h28" stroke="#1b2a3a" stroke-width="5" stroke-linecap="round"/>`,
+    frente:`<circle cx="42" cy="132" r="11" fill="#1b2a3a"/><circle cx="42" cy="132" r="4" fill="#cfd6de"/><circle cx="112" cy="132" r="11" fill="#1b2a3a"/><circle cx="112" cy="132" r="4" fill="#cfd6de"/>
+      <path d="M62 72 h22 v24 h-38 z M90 72 h12 l14 24 h-26 z" fill="#d9eef7" opacity=".8" stroke="var(--blue)" stroke-width="1.5"/>`}),
+  /* mix: carrinho de compras com as embalagens */
+  mix:o=>embSvg(o,{T0:104,TH:78,fx:12,fw:122,cor:EMB_COR.mix,lb:{x:42,y:122,w:62,h:36},
+    corpo:'M14 104 h120 l-14 72 q-1 6 -7 6 h-78 q-6 0 -7 -6 z',
+    atras:`<path d="M24 104 v-38 h8 v-10 h6 v10 h2 q8 2 8 10 v28 z" fill="${EMB_COR.aditivo}" stroke="#1b2a3a" stroke-width="2"/>
+      <path d="M50 104 v-30 q0 -5 5 -5 h22 q5 0 5 5 v30 z" fill="${EMB_COR.lubrificante}" stroke="#1b2a3a" stroke-width="2"/><path d="M57 69 v-7 q0 -5 5 -5 h8 q5 0 5 5 v7" fill="none" stroke="#1b2a3a" stroke-width="3"/>
+      <path d="M84 104 v-24 q0 -4 4 -4 h18 q4 0 4 4 v24 z" fill="${EMB_COR.arla}" stroke="#1b2a3a" stroke-width="2"/><path d="M90 76 v-5 q0 -4 4 -4 h6 q4 0 4 4 v5" fill="none" stroke="#1b2a3a" stroke-width="3"/>
+      <path d="M112 104 v-26 q0 -9 7 -12 v-6 h7 v6 q7 3 7 12 v26 z" fill="${EMB_COR.carcare}" stroke="#1b2a3a" stroke-width="2"/><path d="M116 54 h16 l4 5 h-6 v-1 h-14 z" fill="#1b2a3a"/>
+      <path d="M14 104 l-6 -24 h-8" fill="none" stroke="#1b2a3a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    frente:`<g stroke="var(--blue)" stroke-width="1.5" opacity=".35"><line x1="44" x2="46" y1="106" y2="180"/><line x1="74" x2="74" y1="106" y2="180"/><line x1="104" x2="102" y1="106" y2="180"/><line x1="17" x2="131" y1="128" y2="128"/><line x1="21" x2="127" y1="152" y2="152"/></g>
+      <path d="M34 182 l-6 18 h98" fill="none" stroke="#1b2a3a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="42" cy="210" r="8" fill="#1b2a3a"/><circle cx="42" cy="210" r="3" fill="#cfd6de"/><circle cx="112" cy="210" r="8" fill="#1b2a3a"/><circle cx="112" cy="210" r="3" fill="#cfd6de"/>`}),
+  outro:o=>embSvg(o,{T0:78,TH:118,fx:30,fw:90,cor:EMB_COR.outro,lb:{x:44,y:110,w:62,h:38},
+    corpo:'M30 70 Q30 58 42 56 L60 56 L64 44 L86 44 L90 56 L108 56 Q120 58 120 70 L120 204 Q120 214 110 214 L40 214 Q30 214 30 204 Z',
+    atras:`<rect x="62" y="26" width="26" height="18" rx="3" fill="var(--blue)"/><rect x="58" y="20" width="34" height="8" rx="3" fill="var(--blue)"/>`})
+};
+function svgFrasco(o){ return (EMB[tipoEmb(o.rot,o.key)]||EMB.outro)(o) }
 const ehComb=(cfg,key)=>key==='comb'||(cfg.categorias.find(c=>c.id===key)?.grupo==='comb');
 const desenho=(cfg,key,o)=>ehComb(cfg,key)?svgBomba(o):svgFrasco(o);
 
 /* ---------- bombas e frascos no Início ---------- */
-function blocoBombas(box,cfg){ if(!box) return; const k=S.bombPer||'dia', R=resumoPer(cfg,k), cm=cfgMes(cfg,hoje());
+function blocoBombas(box,cfg){ if(!box) return; const k=S.bombPer||'mes', R=resumoPer(cfg,k), cm=cfgMes(cfg,hoje());
   const it=(x,i)=>{ const un=unDe(cfg,x.key), r=valDe(cfg,R.v,x.key), m=valDe(cfg,R.m,x.key), ma=valDe(cfg,R.ma,x.key);
     return `<div class="bomba-box ${x.tot?'tot':''}" data-bk="${x.key}" role="button" tabindex="0" title="Toque para ver detalhes"><div class="bomba-rot">${esc(x.rot)}</div>${desenho(cfg,x.key,{id:'b'+i+x.key,rot:x.rot,r,m,ma:k==='hora'?null:ma,un})}<div class="small muted">meta ${fmtUc(m,un)}${m&&r<m?` · falta ${fmtUc(m-r,un)}`:m?' · bateu ✓':''}</div></div>` };
   const comb=[...grupo(cm,'comb').map(c=>({key:c.id,rot:c.nome})),{key:'comb',rot:'Combustíveis',tot:1}], mix=[...grupo(cm,'mix').map(c=>({key:c.id,rot:c.nome})),{key:'mix',rot:'Mix de produtos',tot:1}];
@@ -2217,18 +2299,18 @@ function destaques(box,cfg){ if(!box) return; const k=S.destPer||'mes', P=perDat
   const lin=(t,x,g,un,txt)=>x?{t,n:x.nome.split(' ').slice(0,2).join(' '),ck:'col:'+x.vd,x:fmtUc(somaG(cfg,x.v,g),un)+(txt?' '+txt:'')+((g==='comb'?x.mc:x.mm)?' · '+fmtP(somaG(cfg,x.v,g)/(g==='comb'?x.mc:x.mm))+' da meta':''),y:`meta no período ${(g==='comb'?x.mc:x.mm)?fmtUc(g==='comb'?x.mc:x.mm,un):'–'} · média ${x.dias?fmtUc(somaG(cfg,x.v,g)/x.dias,un):'–'}/dia`,z:`${x.dias} dia(s) trabalhado(s)${x.esc?' de '+x.esc+' na escala':''}`}:{t,n:'–',x:'sem dados no período'};
   out.push(lin('Trocador destaque',tr,'mix','R$')); out.push(lin('Vendedor destaque',vd,'comb','L')); out.push(lin('Caixa destaque',cx,'mix','R$','em produtos'));
   out.push({t:'Cliente destaque',n:'–',x:'precisa do relatório de clientes do B2Click',cli:1});
-  box.innerHTML=`${chipsHtml([['dia','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano']],k,'data-dsp')}<p class="small muted" style="margin:4px 2px">Período analisado: <b>${nomePer(P.de,ate)}</b> (${nd} dia${nd>1?'s':''}) · vendas do relatório de vendedores · meta pela escala</p>
+  box.innerHTML=`${chipsHtml([['dia','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['faixa','📅 De/até']],k,'data-dsp')}<p class="small muted" style="margin:4px 2px">Período analisado: <b>${nomePer(P.de,ate)}</b> (${nd} dia${nd>1?'s':''}) · vendas do relatório de vendedores · meta pela escala</p>
    <div class="destaques">${out.map((o,i)=>`<div class="dest ${o.ck?'':'vazio'}" ${o.ck?`data-ck="${esc(o.ck)}" role="button" tabindex="0"`:''}><span class="dest-t">${esc(o.t)}</span><span data-df="${i}">${htmlFoto(null,o.n==='–'?'?':o.n,'foto mini')}</span><b>${esc(o.n)}</b><span class="small"><b>${esc(o.x)}</b></span>${o.y?`<span class="small muted">${esc(o.y)}</span>`:''}${o.z?`<span class="pill" style="margin-top:3px">${esc(o.z)}</span>`:''}</div>`).join('')}</div>`;
   $$('[data-dsp]',box).forEach(b=>b.onclick=()=>{ S.destPer=b.dataset.dsp; destaques(box,cfg) });
   $$('[data-ck]',box).forEach(b=>{ const f=()=>{ const [t,id]=b.dataset.ck.split(':'); fichaPessoa(cfg,t==='lid'?'lid':'col',id) }; b.onclick=f; b.onkeydown=e=>{ if(e.key==='Enter') f() } });
   out.forEach(async(o,i)=>{ if(!o.ck) return; const [t,id]=o.ck.split(':'); const src=await fotoDe(cfg.codigo,t==='lid'?id:'col'+id); if(src){ const s=box.querySelector(`[data-df="${i}"]`); if(s) s.innerHTML=htmlFoto(src,o.n,'foto mini') } }) }
 
 /* ---------- Por líder: cards em grade, bomba e frasco, projeção com data ---------- */
-function fimDash(per){ const t=hoje(); return per==='mes'?fimMes(t):per==='ano'?t.slice(0,5)+'12-31':t }
+function fimDash(per){ const t=hoje(); if(per==='faixa'){ faixaIni(); return S.fAte } return per==='mes'?fimMes(t):per==='ano'?t.slice(0,5)+'12-31':t }
 async function dashLideres(box,cfg){ const ativos=(cfg.lideres||[]).filter(l=>l.ativo!==false);
   if(!ativos.length){ box.innerHTML=`<div class="card vazio">Cadastre os líderes e as fotos em Ajustes para ver o painel da equipe.</div>`; return }
-  const per=S.dashPer||'hoje', de=deDash(per), t=hoje(), fim=fimDash(per), ag=agregarLideres(cfg.codigo,de,t), nAte=nDias(de,t), nTot=nDias(de,fim);
-  const fr=Math.max(0.05,(nAte-1+fracHoje(cfg,'comb'))/nTot);
+  const per=S.dashPer||'mes', de=deDash(per), t=ateDash(per), fim=fimDash(per), ag=agregarLideres(cfg.codigo,de,t), nAte=nDias(de,t), nTot=nDias(de,fim);
+  const fr=Math.max(0.05,(t<hoje()?nAte:(nAte-1+fracHoje(cfg,'comb')))/nTot);
   const lista=ativos.map(l=>{ const a=ag[l.id]; const g=gr=>{ const r=a?somaG(cfg,a.v,gr):0, mAte=a?somaG(cfg,a.m,gr):0, mTot=mAte*nTot/nAte, pj=r/fr; return {r,mAte,mTot,pj} };
     const c=g('comb'), x=g('mix'); const sc=a&&(c.mAte||x.mAte)?((c.mAte?c.r/c.mAte:0)+(x.mAte?x.r/x.mAte:0))/((c.mAte?1:0)+(x.mAte?1:0)):-1; return {l,a,c,x,sc} }).sort((p,q)=>q.sc-p.sc);
   const mini=(x,key,rot,un,i)=>`<div class="lid-desenho"><div class="small"><b>${rot}</b></div>${desenho(cfg,key,{id:'ld'+key+i,rot,r:x.r,m:x.mTot,ma:x.mAte,un})}
