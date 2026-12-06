@@ -11,6 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
+<script src="login-unico.js?v=1.0.0"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -197,6 +198,7 @@ table.escala th,table.escala td{padding:3px 4px;text-align:center;font-size:12px
 <header class="top">
   <h1 id="ttl">Parciais de venda<small id="subttl">Carregando…</small></h1>
   <select id="selPosto" aria-label="Posto"></select>
+  <button id="btApps" type="button" title="Apps, trocar senha e sair" style="display:none;margin-left:6px;border:1px solid rgba(255,255,255,.5);background:transparent;color:inherit;border-radius:8px;padding:6px 10px;font-size:15px;cursor:pointer" onclick="LU.menuApps()">▦ Apps</button>
 </header>
 <main>
   <section class="v" id="v-parciais"></section>
@@ -305,7 +307,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.16.0';
+const VERSAO='2.17.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1050,17 +1052,16 @@ const meuQuem=()=>S.eu?.admin?'admin':S.eu?.usuario||('pista '+(S.eu?.posto||S.p
 const liderVe=(cfg,k)=>!souLider()||!!cfg?.liderVe?.[k];
 function naEquipe(cfg,vd){ if(!souLider()) return true; const id=S.eu.lider, k=colab(cfg,vd); if(!k) return false; if(k.lider===id||(k.lideres||[]).includes(id)) return true;
   const l=(cfg.lideres||[]).find(x=>x.id===id); return !k.lider&&!!l&&equipeDoLider(cfg,l).some(x=>String(x.cod)===String(vd)) }
-async function minhaSenha(){ const r=await dialogo(`<h3>Trocar minha senha</h3><label class="f">Nova senha (6 ou mais caracteres)<input id="mS" type="password"></label><label class="f">Repita<input id="mS2" type="password"></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>({s:$('#mS',d).value,s2:$('#mS2',d).value})}]);
-  if(!r) return; if(r.s!==r.s2) return toast('As duas senhas não são iguais'); try{ await api('minhaSenha',{nova:r.s}); SESS.senhaU=r.s; lsSet('sess',JSON.stringify(SESS)); toast('Senha trocada') }catch(e){ toast(e.msg||'Não trocou') } }
+async function minhaSenha(){ if(await LU.trocarSenha()) toast('Senha trocada') }
 function cardUsuarios(box,cfg){ if(S.mode!=='api'||!S.canEdit){ box.innerHTML=''; return } box.innerHTML='<p class="muted small">Carregando usuários…</p>';
   api('usuarios',{posto:cfg.codigo}).then(us=>{ const L=(cfg.lideres||[]).filter(l=>l.ativo!==false);
-    box.innerHTML=`${us.length?`<div class="scroll"><table class="t small"><thead><tr><th>Nome</th><th>Usuário</th><th>Papel</th><th>Líder</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td>${esc(u.nome)}${u.ativo?'':' <span class="pill bad">inativo</span>'}</td><td>${esc(u.usuario)}</td><td>${PAPEL_N[u.papel]||u.papel}</td><td>${esc(L.find(l=>l.id===u.lider)?.nome||'')}</td><td><button class="btn alt sm" data-ue="${esc(u.usuario)}">Editar</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">Nenhum usuário ainda.</p>'}
+    box.innerHTML=`${us.length?`<div class="scroll"><table class="t small"><thead><tr><th>Nome</th><th>Usuário</th><th>Código</th><th>Papel</th><th>Líder</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td>${esc(u.nome)}${u.ativo?'':' <span class="pill bad">inativo</span>'}</td><td>${esc(u.usuario)}</td><td>${esc(u.codigo||'—')}</td><td>${PAPEL_N[u.papel]||u.papel}</td><td>${esc(L.find(l=>l.id===u.lider)?.nome||'')}</td><td><button class="btn alt sm" data-ue="${esc(u.usuario)}">Editar</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">Nenhum usuário ainda.</p>'}
     <button class="btn alt sm" id="uNovo">+ usuário</button>`;
     const form=async u=>{ const r=await dialogo(`<h3>${u?'Editar':'Novo'} usuário</h3><label class="f">Nome<input id="uN" value="${esc(u?.nome||'')}"></label><label class="f">Usuário (login, sem espaço)<input id="uU" value="${esc(u?.usuario||'')}" ${u?'disabled':''} autocapitalize="off"></label>
       <label class="f">Papel<select id="uP">${Object.entries(PAPEL_N).map(([k,n])=>`<option value="${k}" ${(u?.papel||'lider')===k?'selected':''}>${n}</option>`).join('')}</select></label>
       <label class="f">Líder (para papel Líder)<select id="uL"><option value="">—</option>${L.map(l=>`<option value="${l.id}" ${u?.lider===l.id?'selected':''}>${esc(l.nome)}</option>`).join('')}</select></label>
-      <label class="f">${u?'Nova senha (em branco = mantém)':'Senha inicial (6 ou mais)'}<input id="uS" type="text" autocomplete="off"></label><label class="ck"><input type="checkbox" id="uA" ${u?.ativo===false?'':'checked'}> ativo</label>`,
-      [...(u?[{t:'Apagar',cls:'danger',v:'del'}]:[]),{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>({nome:$('#uN',d).value.trim(),usuario:$('#uU',d).value.trim(),papel:$('#uP',d).value,lider:$('#uL',d).value,senhaNova:$('#uS',d).value,ativo:$('#uA',d).checked})}]);
+      <label class="f">Código do colaborador (é o login dele em todos os apps)<input id="uC" inputmode="numeric" value="${esc(u?.codigo||'')}"></label><p class="small muted">A senha não fica mais aqui: a pessoa cria no primeiro acesso, ou o gerente define uma provisória em Ajustes › Senhas dos colaboradores.</p><label class="ck"><input type="checkbox" id="uA" ${u?.ativo===false?'':'checked'}> ativo</label>`,
+      [...(u?[{t:'Apagar',cls:'danger',v:'del'}]:[]),{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>({nome:$('#uN',d).value.trim(),usuario:$('#uU',d).value.trim(),papel:$('#uP',d).value,lider:$('#uL',d).value,codigo:$('#uC',d).value.trim(),ativo:$('#uA',d).checked})}]);
       if(!r) return; try{ if(r==='del'){ if(!(await confirmar(`Apagar o usuário ${u.usuario}?`,'Apagar'))) return; await api('usuarioDel',{posto:cfg.codigo,usuario:u.usuario}) } else await api('usuarioSave',{posto:cfg.codigo,...r,usuario:u?u.usuario:r.usuario}); toast('Salvo'); cardUsuarios(box,cfg) }catch(e){ toast(e.msg||'Não salvou') } };
     $('#uNovo',box).onclick=()=>form(null); $$('[data-ue]',box).forEach(b=>b.onclick=()=>form(us.find(x=>x.usuario===b.dataset.ue)))
   }).catch(e=>{ box.innerHTML=`<p class="small muted">${esc(e.msg||'Não consegui ler os usuários.')}</p>` }) }
@@ -1583,12 +1584,13 @@ function relPosto(de,ate){ const ref=cfgDe(Object.keys(S.cfgs)[0]), cols=colsCat
 /* ---------- ajustes ---------- */
 let ED=null; /* cópia em edição */
 async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.mode==='api'&&S.posto&&S.posto!=='REDE'&&!S.estSetorOk?.[S.posto]) await garantirEstSetor(S.posto);
-  if(S.mode==='api'&&S.eu&&!S.eu.admin&&S.eu.papel!=='gerente'){ el.innerHTML=`<div class="card"><h3>Minha conta</h3><p>${esc(S.eu.nome||meuQuem())} · ${PAPEL_N[S.eu.papel]||''}</p><div class="row">${S.eu.usuario?'<button class="btn alt sm" onclick="minhaSenha()">Trocar minha senha</button>':''}<button class="btn alt sm" onclick="sair()">Sair deste aparelho</button></div></div><p class="small muted">Bipe e notificação de mensagens: aba Mensagens. Versão ${VERSAO}.</p>`; return }
+  if(S.mode==='api'&&S.eu&&!S.eu.admin&&S.eu.papel!=='gerente'){ el.innerHTML=`<div class="card"><h3>Minha conta</h3><p>${esc(S.eu.nome||meuQuem())} · ${PAPEL_N[S.eu.papel]||''}</p><p class="small muted">Código ${esc(S.eu.codigo||'')} · o mesmo login vale no Comanda, Troca de Óleo e Encerrante.</p><div class="row"><button class="btn alt sm" onclick="minhaSenha()">Trocar minha senha/PIN</button><button class="btn alt sm" onclick="LU.menuApps()">▦ Outros apps</button><button class="btn alt sm" onclick="sair()">Sair</button></div></div><p class="small muted">Bipe e notificação de mensagens: aba Mensagens. Versão ${VERSAO}.</p>`; return }
   const cods=Object.keys(S.cfgs); const alvo=S.posto&&S.posto!=='REDE'?S.posto:cods[0];
   if(!ED||ED.codigo!==alvo) ED=alvo?JSON.parse(JSON.stringify(S.cfgs[alvo])):null;
   if(ED){ if(ED.emailPista==null) ED.emailPista=emailDe(ED); if(!ED.obrigacoes) ED.obrigacoes=JSON.parse(JSON.stringify(OBRIG_PADRAO)); }
   let h=`<h2>Ajustes</h2>`;
-  h+=`<div class="card small muted">${S.mode==='local'?'<b>Modo de teste:</b> os dados ficam só neste aparelho.':S.mode==='api'?(SESS.senha?'Administrador.':'Posto '+esc(SESS.authPosto)+'.')+' Os dados ficam no servidor (planilha “Parciais de Venda – Controle”).':'Os dados ficam no banco do app, para toda a equipe.'} ${ro?'Você pode ver, mas só o responsável muda os ajustes.':''} Versão ${VERSAO}.${S.mode==='api'?' <button class="btn alt sm" onclick="sair()">Sair deste aparelho</button>'+(SESS.senha?' <button class="btn alt sm" onclick="contaAdmin()">Senha e e-mail do administrador</button>':'')+(SESS.usuario?' <button class="btn alt sm" onclick="minhaSenha()">Trocar minha senha</button>':''):''}</div>`;
+  h+=`<div class="card small muted">${S.mode==='local'?'<b>Modo de teste:</b> os dados ficam só neste aparelho.':S.mode==='api'?(S.eu?.admin?'Administrador.':esc(S.eu?.nome||'')+' (código '+esc(S.eu?.codigo||'')+').')+' Os dados ficam no servidor (planilha “Parciais de Venda – Controle”).':'Os dados ficam no banco do app, para toda a equipe.'} ${ro?'Você pode ver, mas só o responsável muda os ajustes.':''} Versão ${VERSAO}.${S.mode==='api'?' <button class="btn alt sm" onclick="sair()">Sair</button> <button class="btn alt sm" onclick="minhaSenha()">Trocar minha senha</button> <button class="btn alt sm" onclick="LU.menuApps()">▦ Outros apps</button>':''}</div>`;
+  if(S.mode==='api'&&S.canEdit&&ED) h+=`<div class="card" id="cardSenhas"><h3>Senhas dos colaboradores (login único)</h3><p class="small muted">O login de todos os apps é o código do colaborador. Frentista, caixa e trocador usam PIN de 4 números; líder e gerente, senha de 6 ou mais.</p><div id="senhasBox"><button class="btn alt sm" onclick="cardSenhas()">Ver quem já tem senha</button></div></div>`;
   if(!ED){ h+=`<div class="card"><h3>Cadastrar o primeiro posto</h3>${ro?'<p>Peça ao responsável para cadastrar.</p>':`<div class="grid2"><label class="f">Código B2Click<input id="nCod" inputmode="numeric" value="16"></label><label class="f">Nome<input id="nNome" value="ESCADA BR"></label></div><button class="btn" id="btCriar">Cadastrar com metas do modelo</button>`}</div>`; el.innerHTML=h;
     if($('#btCriar')) $('#btCriar').onclick=async()=>{const c=cfgPadrao($('#nCod').value.trim(),$('#nNome').value.trim());if(!c.codigo)return toast('Informe o código');await Store.salvarCfg(c);S.cfgs[c.codigo]=c;S.posto=c.codigo;lsSet('posto',c.codigo);ED=null;preencherPostos();vAjustes()}; return }
   const dis=ro?'disabled':''; const conh=setoresConhecidos(ED), prods=produtosConhecidos(ED);
@@ -1764,37 +1766,25 @@ function usarServidor(){ Object.assign(Store,{
   dias:(postos,de,ate)=>api('dias',{postos,de,ate}), salvarParcial:(posto,data,p,nomes,setores)=>api('parcialSave',{posto,data,p,nomes,setores}),
   apagarParcial:(posto,data,key)=>api('parcialDel',{posto,data,key}), marcas:(p,d)=>api('marcas',{posto:p,data:d}), marcar:(p,d,k,v)=>api('marcar',{posto:p,data:d,k,v}),
   vends:(postos,de,ate)=>api('vends',{postos,de,ate}), salvarVend:(posto,data,p,nomes)=>api('vendSave',{posto,data,p,nomes}) }) }
-async function telaLogin(msg){ $('.tabs').style.display='none'; $('#selPosto').style.display='none'; $('#subttl').textContent='Entrar';
-  $$('section.v').forEach(s=>s.classList.remove('on')); const el=$('#v-inicio'); el.classList.add('on'); el.innerHTML='<p class="muted">Carregando…</p>';
-  let ps=[],primeiro=false; try{ SESS=null; [ps,primeiro]=await Promise.all([api('postos'),api('primeiroAcesso')]) }catch{ el.innerHTML='<div class="aviso bad">Sem conexão com o servidor. Confira a internet e recarregue.</div>'; return }
-  el.innerHTML=`<div class="card" style="max-width:420px;margin:24px auto"><h3>Entrar</h3>${msg?`<div class="aviso bad">${esc(msg)}</div>`:''}
-  <label class="f">Usuário<input id="lgU" autocapitalize="off" autocomplete="username"></label><label class="f">Senha<input id="lgUS" type="password" autocomplete="current-password"></label><button class="btn orange" id="lgUOk" style="width:100%">Entrar</button>
-  <div class="small muted" style="margin:16px 0 4px">Ou entre com o PIN do posto (pista):</div>
-  ${ps.length?`<label class="f">Posto<select id="lgP">${ps.map(p=>`<option value="${esc(p.codigo)}">${esc(p.codigo+' - '+p.nome)}</option>`).join('')}</select></label><label class="f">PIN do posto<input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password"></label><button class="btn" id="lgOk" style="width:100%">Entrar com o PIN</button>`:'<p class="small muted">Nenhum posto com PIN ainda. O administrador entra abaixo, cadastra o posto e cria o PIN.</p>'}
-  <details style="margin-top:16px" ${ps.length?'':'open'}><summary class="small">Sou administrador</summary><label class="f" style="margin-top:8px">${primeiro?'Crie a senha do administrador (6 ou mais caracteres)':'Senha do administrador'}<input id="lgS" type="password" autocomplete="current-password"></label><button class="btn" id="lgAdm" style="width:100%">Entrar como administrador</button></details>${primeiro?'':'<div class="row" style="justify-content:center;margin-top:14px"><button class="btn alt sm" id="lgEsq">Esqueci a senha do administrador</button><button class="btn alt sm" id="lgPinEsq">Esqueci o PIN do posto</button><button class="btn alt sm" id="lgUEsq">Esqueci minha senha</button></div>'}</div>`;
-  const ir=async(s,lembrar)=>{ SESS=s; try{ await api('login'); if(lembrar) lsSet('sess',JSON.stringify(s)); else { try{sessionStorage.setItem('parc-sess',JSON.stringify(s))}catch{} } $('.tabs').style.display=''; iniciar() }catch(e){ SESS=null; telaLogin(e.msg||'Não foi possível entrar.') } };
-  const ok=$('#lgOk'); if(ok){ ok.onclick=()=>ir({authPosto:$('#lgP').value,pin:$('#lgPin').value},true); $('#lgPin').onkeydown=e=>{if(e.key==='Enter')ok.click()} }
-  $('#lgAdm').onclick=()=>ir({senha:$('#lgS').value},false);
-  $('#lgUOk').onclick=()=>ir({usuario:$('#lgU').value.trim().toLowerCase(),senhaU:$('#lgUS').value},true); $('#lgUS').onkeydown=e=>{if(e.key==='Enter')$('#lgUOk').click()};
-  if($('#lgUEsq')) $('#lgUEsq').onclick=()=>dialogo('<h3>Esqueci minha senha</h3><p class="small">Peça ao gerente: ele define uma senha nova em Ajustes › Usuários e senhas.</p>',[{t:'Entendi',v:1}]);
-  if($('#lgPinEsq')) $('#lgPinEsq').onclick=()=>dialogo('<h3>Esqueci o PIN</h3><p class="small">O PIN do posto é trocado pelo administrador em Ajustes › Dados do posto. Peça a ele um PIN novo.</p>',[{t:'Entendi',v:1}]);
-  const es=$('#lgEsq'); if(es) es.onclick=async()=>{ es.disabled=true; try{ const para=await api('esqueciSenha');
-    const r=await dialogo(`<h3>Redefinir a senha</h3><p class="small">Enviamos um código de 6 números para ${esc(para)}. Ele vale por 30 minutos.</p><label class="f">Código<input id="rC" inputmode="numeric" maxlength="6"></label><label class="f">Nova senha (6 ou mais caracteres)<input id="rS" type="password"></label><label class="f">Repita a nova senha<input id="rS2" type="password"></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Redefinir',ler:d=>({c:$('#rC',d).value,s:$('#rS',d).value,s2:$('#rS2',d).value})}]);
-    if(r){ if(r.s!==r.s2) toast('As duas senhas não são iguais. Peça outro código.'); else { await api('redefinirSenha',{codigo:r.c,nova:r.s}); toast('Senha redefinida. Entre com a nova senha.') } } }catch(e){ toast(e.msg||'Não foi possível. Confira a internet.') } es.disabled=false }; $('#lgS').onkeydown=e=>{if(e.key==='Enter')$('#lgAdm').click()} }
-async function contaAdmin(){ let em=''; try{ em=await api('adminEmail') }catch{}
-  const r=await dialogo(`<h3>Administrador</h3><label class="f">E-mail que recebe o código de redefinição<input id="aE" type="email" value="${esc(em)}"></label><label class="f">Nova senha (em branco = mantém)<input id="aS" type="password"></label><label class="f">Repita a nova senha<input id="aS2" type="password"></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>({e:$('#aE',d).value.trim(),s:$('#aS',d).value,s2:$('#aS2',d).value})}]);
-  if(!r) return; try{ if(r.e&&r.e!==em) await api('adminEmail',{email:r.e}); if(r.s){ if(r.s!==r.s2) return toast('As duas senhas não são iguais'); await api('trocarSenha',{nova:r.s}); SESS.senha=r.s; try{sessionStorage.setItem('parc-sess',JSON.stringify(SESS))}catch{} } toast('Salvo') }catch(e){ toast(e.msg||'Não salvou') } }
-function sair(){ try{ localStorage.removeItem('parc-sess'); sessionStorage.removeItem('parc-sess') }catch{} location.hash=''; location.reload() }
+async function telaLogin(msg){ $('.tabs').style.display='none'; $('#selPosto').style.display='none'; $('#btApps').style.display='none'; $('#subttl').textContent='Entrar';
+  $$('section.v').forEach(x=>x.classList.remove('on')); const el=$('#v-inicio'); el.classList.add('on'); el.innerHTML='<p class="muted" style="text-align:center;margin-top:40px">Entre com o seu código de colaborador.</p>';
+  const ses=msg?await LU.expirou(msg):await LU.entrar(); SESS={tok:ses.tok}; $('.tabs').style.display=''; iniciar() }
+async function cardSenhas(){ const box=$('#senhasBox'); if(!box) return; box.innerHTML='<p class="small muted">Carregando…</p>';
+  try{ const j=await LU.chamar('luSituacao',{tok:SESS.tok,posto:S.posto}); const l=j.lista||[];
+    box.innerHTML=`<p class="small">${l.filter(x=>x.temSenha).length} de ${l.length} já têm senha.</p><div class="scroll"><table class="t small"><thead><tr><th>Código</th><th>Nome</th><th>Tipo</th><th>Situação</th><th></th></tr></thead><tbody>${l.map(x=>`<tr><td>${esc(x.codigo)}</td><td>${esc(x.nome)}</td><td>${x.tipo==='pin'?'PIN 4 núm.':'Senha 6+'}</td><td>${x.bloqueado?'<span class="pill bad">bloqueado</span>':x.provisoria?'provisória':x.temSenha?'<span class="pill ok">tem</span>':'<span class="pill">falta 1º acesso</span>'}</td><td><button class="btn alt sm" data-sd="${esc(x.codigo)}">Definir provisória</button></td></tr>`).join('')}</tbody></table></div>`;
+    $$('[data-sd]',box).forEach(bt=>bt.onclick=async()=>{ const x=l.find(y=>y.codigo===bt.dataset.sd); const r=await dialogo(`<h3>${x.tipo==='pin'?'PIN':'Senha'} provisório de ${esc(x.nome)}</h3><p class="small">Ele vai trocar no próximo acesso. Entregue só para a própria pessoa.</p><label class="f">${x.tipo==='pin'?'PIN (4 números)':'Senha (6 ou mais)'}<input id="sdN" type="text" ${x.tipo==='pin'?'inputmode="numeric" maxlength="4"':''}></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>$('#sdN',d).value}]);
+      if(r==null) return; try{ const k=await LU.chamar('luDefinir',{tok:SESS.tok,codigo:x.codigo,nova:r}); toast(k.msg||'Salvo'); cardSenhas() }catch(e){ toast(e.message) } }) }catch(e){ box.innerHTML=`<p class="small muted">${esc(e.message)}</p>` } }
+function sair(){ location.hash=''; LU.sair() }
 async function iniciar(){
   try{ if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js' }catch{}
-  if(window.API_URL){ usarServidor(); if(!SESS){ try{ SESS=JSON.parse(lsGet('sess')||sessionStorage.getItem('parc-sess')||'null') }catch{} } if(!SESS) return telaLogin(); }
+  if(window.API_URL){ usarServidor(); LU.config({app:'parciais',nome:'Parciais de Venda',servidor:window.API_URL,aoMudar:x=>{ if(!x||!SESS||x.tok!==SESS.tok) location.reload() }}); try{ localStorage.removeItem('parc-sess'); sessionStorage.removeItem('parc-sess') }catch{} const ses=LU.sessao(); if(!ses) return telaLogin(); SESS={tok:ses.tok}; }
   else if(window.claude&&typeof claude.use==='function'){
     try{ DB=await claude.use('db') }catch{} try{ USER=await claude.use('user') }catch{} try{ DL=await claude.use('downloads') }catch{} }
   if(window.API_URL){ S.mode='api'; S.eu=await api('login').catch(()=>new Promise(r=>setTimeout(r,2500)).then(()=>api('login'))).catch(e=>({erro:e}));
-    if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth'){ try{localStorage.removeItem('parc-sess');sessionStorage.removeItem('parc-sess')}catch{} return telaLogin(e.msg) } $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
-    S.canEdit=!!SESS.senha||S.eu?.papel==='gerente'; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
-  try{ S.cfgs=await comTempo(Store.cfgs(),20000) }catch(e){ if(e.code==='auth'){ try{localStorage.removeItem('parc-sess');sessionStorage.removeItem('parc-sess')}catch{} return telaLogin(e.msg) } $('#subttl').textContent='Sem conexão com os dados'; }
-  S.posto=SESS&&SESS.authPosto?String(SESS.authPosto):S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
+    if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
+    S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
+  try{ S.cfgs=await comTempo(Store.cfgs(),20000) }catch(e){ if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
+  S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
 /* ===================== v2.15: tela larga, anotações, anexar único, bombas, destaques, ficha, líder ===================== */
