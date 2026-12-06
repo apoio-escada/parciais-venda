@@ -1,4 +1,4 @@
-/* Login único 1.0.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA)
+/* Login único 1.0.1 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA)
  * Uso: <script src="https://apoio-escada.github.io/parciais-venda/login-unico.js"></script>
  *   LU.config({ app:'comanda', nome:'Comanda', servidor:URL_DO_SERVIDOR_DO_APP });
  *   const s = LU.sessao() || await LU.entrar();   // s = { tok, pessoa }
@@ -151,7 +151,15 @@
   function aviso(html) { return new Promise(r => { const w = janela(`<p style="font-size:15px">${html}</p><button class="lu-btn" id="luOk">Entendi</button>`); w.q('#luOk').onclick = () => { w.fechar(); r(); }; }); }
 
   function menuApps() {
-    const s = ler(); if (!s) return;
+    const s = ler();
+    if (!s) {   // 1.0.1: sem login também abre (antes não fazia nada)
+      const w = janela(`<h2>Apps</h2><p class="lu-sub">Você ainda não entrou. Entre com o seu código para usar todos os apps sem novo login.</p><div class="lu-apps">
+        ${APPS.map(a => `<a href="${a.url}" class="${a.id === CFG.app ? 'lu-atual' : ''}"><span class="lu-ic">${a.ic}</span><span>${esc(a.nome)}${a.id === CFG.app ? ' <small>(aberto)</small>' : ''}</span></a>`).join('')}</div>
+        <button class="lu-btn" id="luEntrar">Entrar com meu código</button><button class="lu-btn lu-alt" id="luX">Fechar</button>`, true);
+      w.q('#luX').onclick = w.fechar;
+      w.q('#luEntrar').onclick = async () => { w.fechar(); await LU.entrar(); location.reload(); };
+      return;
+    }
     const l = APPS.filter(a => a.pode(s.pessoa));
     const w = janela(`<h2>Apps</h2><p class="lu-sub">${esc(s.pessoa.nome)} · código ${esc(s.pessoa.codigo)}</p><div class="lu-apps">
       ${l.map(a => `<a href="${a.url}" class="${a.id === CFG.app ? 'lu-atual' : ''}"><span class="lu-ic">${a.ic}</span><span>${esc(a.nome)}${a.id === CFG.app ? ' <small>(aberto)</small>' : ''}</span></a>`).join('')}</div>
@@ -163,7 +171,7 @@
   }
 
   window.LU = {
-    versao: '1.0.0',
+    versao: '1.0.1',
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
