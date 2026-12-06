@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.6.0';
+const VERSAO='1.7.0';
 const ABAS={Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -58,6 +58,7 @@ function acao_(b){ const A=b.action;
     if(String(b.nova||'').length<6) throw erro_('A senha precisa ter 6 caracteres ou mais.'); PR().setProperty('ADMIN_HASH',hash_(b.nova)); c.remove('COD_ADMIN'); log_('senha_redefinida','',''); return true; }
   const a=auth_(b);
   if(String(A).indexOf('compras')===0) return compras_(A,b,a);
+  if(String(A).indexOf('reg')===0) return reg_(A,b,a);
   if(String(A).indexOf('estoque')===0) return estoque_(A,b,a);
   if(A==='adminEmail'){ admin_(a); if(b.email) PR().setProperty('ADMIN_EMAIL',String(b.email).trim()); return PR().getProperty('ADMIN_EMAIL')||'apoio.escada@pichilau.com.br'; }
   if(A==='trocarSenha'){ admin_(a); if(String(b.nova||'').length<6) throw erro_('A senha precisa ter 6 caracteres ou mais.'); PR().setProperty('ADMIN_HASH',hash_(b.nova)); log_('senha_trocada','',''); return true; }
@@ -132,3 +133,41 @@ function planilhaBaixar_(u){ if(!/^https:\/\//i.test(u)) throw erro_('Link invá
   const tent=g?['https://docs.google.com/spreadsheets/d/'+g[1]+'/export?format=xlsx']:[u+(u.indexOf('?')>=0?'&':'?')+'download=1',u];
   for(let i=0;i<tent.length;i++){ try{ const r=UrlFetchApp.fetch(tent[i],{muteHttpExceptions:true,followRedirects:true,headers:g?{Authorization:'Bearer '+ScriptApp.getOAuthToken()}:{}}); const by=ok(r); if(by) return {base64:Utilities.base64Encode(by),tam:by.length}; }catch(e){} }
   throw erro_('Não consegui baixar a planilha pelo link. No OneDrive/SharePoint, compartilhe como "Qualquer pessoa com o link" (só leitura) ou baixe uma cópia e anexe aqui.'); }
+
+/* ===== Registros (1.7.0): contatos, anotações compartilhadas, encerrantes, recebimentos, contagens, "como você faz", tanques ===== */
+ABAS.Registros=['Id','Posto','Tipo','Data','Em','Por','Usuario','JSON','Arquivos'];
+const REG_TIPOS=['contato','nota','encerrante','recComb','recProd','contagem','comoFaz','tanques'];
+function regPub_(r){ let d={}, f=[]; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} try{ f=JSON.parse(r[8]||'[]'); }catch(e){}
+  return Object.assign(d,{id:String(r[0]),tipo:String(r[2]),data:String(r[3]),em:String(r[4]),por:String(r[5]),usuario:String(r[6]),arquivos:f}); }
+function regEdita_(a,r){ return a.admin||a.papel==='gerente'||String(r[6])===quem_(a); }
+function pastaReg_(posto,tipo){ const pr=PR(); let raiz=null; const id=pr.getProperty('REG_PASTA_ID');
+  if(id){ try{ raiz=DriveApp.getFolderById(id); }catch(e){} }
+  if(!raiz){ const it=DriveApp.getFoldersByName('Parciais de Venda - Registros'); raiz=it.hasNext()?it.next():DriveApp.createFolder('Parciais de Venda - Registros'); pr.setProperty('REG_PASTA_ID',raiz.getId()); }
+  const sp=raiz.getFoldersByName(String(posto)), p=sp.hasNext()?sp.next():raiz.createFolder(String(posto));
+  const st=p.getFoldersByName(tipo); return st.hasNext()?st.next():p.createFolder(tipo); }
+function reg_(A,b,a){ const posto=String(b.posto||a.posto||''); pode_(a,posto);
+  if(A==='regLer'){ const tipo=String(b.tipo||''), de=String(b.de||''), ate=String(b.ate||'9999-99-99');
+    const L=linhas_('Registros').filter(function(r){ return String(r[1])===posto&&(!tipo||String(r[2])===tipo)&&String(r[3])>=de&&String(r[3])<=ate; });
+    return L.slice(-(Number(b.max)||800)).map(regPub_); }
+  if(A==='regSalvar'){ const tipo=String(b.tipo||''); if(REG_TIPOS.indexOf(tipo)<0) throw erro_('Tipo de registro inválido.');
+    if(tipo==='tanques') gerente_(a,posto);
+    const r=b.reg||{}; let id=String(r.id||''), antes=null;
+    if(id){ const row=achar_('Registros',id); if(row){ antes=aba_('Registros').getRange(row,1,1,9).getValues()[0].map(cel_); if(String(antes[1])!==posto) throw erro_('Sem acesso.','perm'); if(!regEdita_(a,antes)) throw erro_('Só quem registrou ou o gerente pode alterar.','perm'); } }
+    if(!id) id=tipo.slice(0,3)+'-'+Utilities.getUuid().slice(0,8);
+    let arqs=[]; if(antes){ try{ arqs=JSON.parse(antes[8]||'[]'); }catch(e){} }
+    (b.arquivos||[]).slice(0,10).forEach(function(f){ if(!f||!f.base64) return; const bytes=Utilities.base64Decode(f.base64); if(bytes.length>25*1024*1024) throw erro_('Arquivo maior que 25 MB.');
+      const nome=String(f.nome||'arquivo').replace(/[\\\/:*?"<>|]/g,'_').slice(0,120); const fi=pastaReg_(posto,tipo).createFile(Utilities.newBlob(bytes,String(f.mime||'application/octet-stream'),nome));
+      arqs.push({id:fi.getId(),nome:nome,mime:String(f.mime||''),tam:bytes.length}); });
+    const d={}; Object.keys(r).forEach(function(k){ if(['id','tipo','data','em','por','usuario','arquivos'].indexOf(k)<0) d[k]=r[k]; });
+    if(antes){ d.altEm=agora_(); d.altPor=a.nome||quem_(a); }
+    const js=JSON.stringify(d); if(js.length>45000) throw erro_('Registro grande demais (reduza o texto ou a lista).');
+    const vals=[id,posto,tipo,String(r.data||agora_().slice(0,10)),antes?String(antes[4]):agora_(),antes?String(antes[5]):(a.nome||quem_(a)),antes?String(antes[6]):quem_(a),js,JSON.stringify(arqs)];
+    upsert_('Registros',id,vals); log_('reg_'+tipo,posto,id); return regPub_(vals); }
+  if(A==='regApagar'){ const row=achar_('Registros',String(b.id||'')); if(!row) return true; const r=aba_('Registros').getRange(row,1,1,9).getValues()[0].map(cel_);
+    if(String(r[1])!==posto) throw erro_('Sem acesso.','perm'); if(!regEdita_(a,r)) throw erro_('Só quem registrou ou o gerente pode apagar.','perm');
+    try{ JSON.parse(r[8]||'[]').forEach(function(f){ try{ DriveApp.getFileById(f.id).setTrashed(true); }catch(e){} }); }catch(e){}
+    aba_('Registros').deleteRow(row); log_('reg_apagar',posto,String(r[0])); return true; }
+  if(A==='regArquivo'){ const row=achar_('Registros',String(b.id||'')); if(!row) throw erro_('Registro não encontrado.'); const r=aba_('Registros').getRange(row,1,1,9).getValues()[0].map(cel_);
+    if(String(r[1])!==posto) throw erro_('Sem acesso.','perm'); const f=JSON.parse(r[8]||'[]').filter(function(x){ return x.id===String(b.arq); })[0]; if(!f) throw erro_('Arquivo não encontrado.');
+    const blob=DriveApp.getFileById(f.id).getBlob(); return {nome:f.nome,mime:f.mime||blob.getContentType(),base64:Utilities.base64Encode(blob.getBytes())}; }
+  throw erro_('Ação desconhecida: '+A); }
