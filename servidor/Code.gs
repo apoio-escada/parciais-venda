@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.12.0';
+const VERSAO='1.13.0';
 const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -85,6 +85,17 @@ function chatEnviar_(a,b){ const posto=String(a.admin?(b.posto||''):a.posto); po
   aba_('Chat').appendRow([id,posto,conv,String(a.codigo||'admin').toLowerCase(),String(a.nome||quem_(a)),t,img,em]);
   CacheService.getScriptCache().put('chat_'+posto,em,21600);
   return {id:id,em:em}; }
+/* ===== 1.13.0: tarefas/lembretes do gerente e apps visíveis por perfil ===== */
+function perfilDe_(a){ if(a.admin||a.papel==='gerente') return ''; if(a.papel==='lider') return 'lider'; if(a.papel==='triagem') return 'triagem'; const f=semAc_(a.funcao); return f?'f:'+f:'pista'; }
+function tarefaStatus_(a,b){ const posto=String(b.posto||a.posto||''); pode_(a,posto); const row=achar_('Registros',String(b.id||'')); if(!row) throw erro_('Tarefa não encontrada.');
+  const sh=aba_('Registros'), r=sh.getRange(row,1,1,9).getValues()[0].map(cel_); if(String(r[1])!==posto||String(r[2])!=='tarefa') throw erro_('Sem acesso.','perm');
+  let d={}; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} const para=d.para||{}, eu=String(a.codigo||'').toLowerCase(), pf=perfilDe_(a);
+  const ok=!pf||(para.cods||[]).map(function(x){return String(x).toLowerCase();}).indexOf(eu)>=0||(para.perfis||[]).indexOf(pf)>=0||(para.perfis||[]).indexOf('todos')>=0;
+  if(!ok) throw erro_('Esta tarefa não é sua.','perm');
+  if(b.status!=null) d.status=String(b.status).slice(0,40);
+  d.hist=(d.hist||[]).concat([{em:agora_(),por:String(a.nome||quem_(a)),status:d.status||'',obs:String(b.obs||'').slice(0,500)}]).slice(-60);
+  r[7]=JSON.stringify(d); sh.getRange(row,8).setValue(r[7]); return regPub_(r); }
+function appsVis_(a){ const pf=perfilDe_(a); if(!pf) return []; const O=cfgPosto_(a.posto).appsOcultos||{}; return (O[pf]||O.pista||[]).map(String); }
 function out_(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function acao_(b){ const A=b.action;
   const a=auth_(b); b.__a=a;
@@ -95,6 +106,8 @@ function acao_(b){ const A=b.action;
   if(A==='trocarSenha'){ admin_(a); if(String(b.nova||'').length<6) throw erro_('A senha precisa ter 6 caracteres ou mais.'); PR().setProperty('ADMIN_HASH',hash_(b.nova)); log_('senha_trocada','',''); return true; }
   if(A==='login') return a;
   if(A==='chatLer') return chatLer_(a,b);
+  if(A==='tarefaStatus') return tarefaStatus_(a,b);
+  if(A==='appsVis') return appsVis_(a);
   if(A==='chatEnviar') return chatEnviar_(a,b);
   if(A==='anexos'){ pode_(a,b.posto); const L=linhas_('Anexos').filter(function(r){ return String(r[1])===String(b.posto); }).slice(-(Math.min(Number(b.max)||20,100))).reverse();
     return L.map(function(r){ return {em:String(r[0]),quem:String(r[2]),papel:String(r[3]),tipo:String(r[4]),arquivo:String(r[5]),resumo:String(r[6])}; }); }
@@ -193,7 +206,7 @@ function planilhaBaixar_(u){ if(!/^https:\/\//i.test(u)) throw erro_('Link invá
 
 /* ===== Registros (1.7.0): contatos, anotações compartilhadas, encerrantes, recebimentos, contagens, "como você faz", tanques ===== */
 ABAS.Registros=['Id','Posto','Tipo','Data','Em','Por','Usuario','JSON','Arquivos'];
-const REG_TIPOS=['contato','nota','encerrante','recComb','recProd','contagem','comoFaz','tanques','feed','pedidoApp'];
+const REG_TIPOS=['contato','nota','encerrante','recComb','recProd','contagem','comoFaz','tanques','feed','pedidoApp','tarefa'];
 function regPub_(r){ let d={}, f=[]; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} try{ f=JSON.parse(r[8]||'[]'); }catch(e){}
   return Object.assign(d,{id:String(r[0]),tipo:String(r[2]),data:String(r[3]),em:String(r[4]),por:String(r[5]),usuario:String(r[6]),arquivos:f}); }
 function regEdita_(a,r){ return a.admin||a.papel==='gerente'||String(r[6])===quem_(a); }
@@ -203,12 +216,12 @@ function pastaReg_(posto,tipo){ const pr=PR(); let raiz=null; const id=pr.getPro
   const sp=raiz.getFoldersByName(String(posto)), p=sp.hasNext()?sp.next():raiz.createFolder(String(posto));
   const st=p.getFoldersByName(tipo); return st.hasNext()?st.next():p.createFolder(tipo); }
 function reg_(A,b,a){ const posto=String(b.posto||a.posto||''); pode_(a,posto);
-  if(a.papel==='lider'&&A==='regSalvar'&&['nota','comoFaz'].indexOf(String(b.tipo||''))<0) throw erro_('Líder só anexa e faz anotações. Para corrigir um dado, escreva em Anotações para o gerente.','perm');
+  if(a.papel==='lider'&&A==='regSalvar'&&['nota','comoFaz','pedidoApp'].indexOf(String(b.tipo||''))<0) throw erro_('Líder só anexa e faz anotações. Para corrigir um dado, escreva em Anotações para o gerente.','perm');
   if(A==='regLer'){ const tipo=String(b.tipo||''), de=String(b.de||''), ate=String(b.ate||'9999-99-99');
     const L=linhas_('Registros').filter(function(r){ return String(r[1])===posto&&(!tipo||String(r[2])===tipo)&&String(r[3])>=de&&String(r[3])<=ate; });
     return L.slice(-(Number(b.max)||800)).map(regPub_); }
   if(A==='regSalvar'){ const tipo=String(b.tipo||''); if(REG_TIPOS.indexOf(tipo)<0) throw erro_('Tipo de registro inválido.');
-    if(tipo==='tanques') gerente_(a,posto);
+    if(tipo==='tanques'||tipo==='tarefa') gerente_(a,posto);
     if(tipo==='feed'&&!podeFeed_(a,posto)) throw erro_('Só gerente, promotor, RH ou administrador publicam no mural.','perm');
     const r=b.reg||{}; let id=String(r.id||''), antes=null;
     if(id){ const row=achar_('Registros',id); if(row){ antes=aba_('Registros').getRange(row,1,1,9).getValues()[0].map(cel_); if(String(antes[1])!==posto) throw erro_('Sem acesso.','perm'); if(!regEdita_(a,antes)) throw erro_('Só quem registrou ou o gerente pode alterar.','perm'); } }
