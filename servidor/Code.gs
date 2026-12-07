@@ -2,8 +2,8 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.11.0';
-const ABAS={Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
+const VERSAO='1.12.0';
+const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista'];
 const PR=()=>PropertiesService.getScriptProperties();
 function ss_(){ const id=PR().getProperty('PLANILHA_ID'); if(id) return SpreadsheetApp.openById(id);
@@ -29,8 +29,8 @@ function auth_(b){
   const p=luSessao_(b.tok); if(!p) throw erro_(b.tok?'Sua sessão terminou. Entre de novo.':'Faça o login.','auth');
   if(p.admin) return {admin:true,codigo:'admin',nome:'Administrador'};
   const u=usuarios_().filter(x=>x.ativo&&x.codigo&&x.codigo.toLowerCase()===String(p.codigo).toLowerCase())[0];
-  if(u) return {posto:u.posto,usuario:u.usuario,nome:u.nome,lider:u.lider,papel:u.papel,codigo:p.codigo};
-  return {posto:String(p.posto),papel:'pista',nome:p.nome,codigo:p.codigo,colLider:p.lider||''}; }
+  if(u) return {posto:u.posto,usuario:u.usuario,nome:u.nome,lider:u.lider,papel:u.papel,codigo:p.codigo,funcao:p.funcao||''};
+  return {posto:String(p.posto),papel:'pista',nome:p.nome,codigo:p.codigo,colLider:p.lider||'',funcao:p.funcao||''}; }
 function pode_(a,posto){ if(!a.admin&&a.posto!==String(posto)) throw erro_('Sem acesso a este posto.','perm'); }
 function admin_(a){ if(!a.admin) throw erro_('Só o administrador pode fazer isso.','perm'); }
 function gerente_(a,posto){ if(a.admin) return; if(a.papel==='gerente'&&a.posto===String(posto)) return; throw erro_('Só o gerente ou o administrador pode fazer isso.','perm'); }
@@ -54,6 +54,37 @@ function anexoReg_(b){ const A=b.action, a=b.__a; if(!a||!ANX_NOMES_[A]) return;
   else if(A==='estoqueImportar'){ res=String(b.origem||b.fonte||''); }
   const posto=String(b.posto||a.posto||'');
   aba_('Anexos').appendRow([agora_(),posto,String(a.nome||quem_(a)),String(a.admin?'admin':a.papel||''),tipo,String(b.arquivo||'').slice(0,120),res.slice(0,200)]); }
+/* ===== 1.12.0: mural (feed) e chat único de todos os apps ===== */
+function semAc_(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim(); }
+function cfgPosto_(posto){ const c=cfgs_()[String(posto)]; return c?c.cfg:{}; }
+/** Mural: admin, gerente, funções Promotor e RH, ou códigos que o gerente marcar (cfg.feedQuem). */
+function podeFeed_(a,posto){ if(a.admin||a.papel==='gerente') return true; const f=semAc_(a.funcao); if(/PROMOTOR|^RH|RECURSOS HUMANOS/.test(f)) return true;
+  return (cfgPosto_(posto).feedQuem||[]).map(String).indexOf(String(a.codigo||''))>=0; }
+/** Conversas: g:geral, g:comanda, g:troca, g:frentistas (todos do posto) · g:lideres (gerente, líderes, triagem) · g:rh (gerente, RH e quem o gerente marcar) · d:<cod1>|<cod2> (conversa entre duas pessoas). */
+function chatPode_(a,cfg,conv){ if(a.admin) return true; const eu=String(a.codigo||'').toLowerCase(), f=semAc_(a.funcao);
+  if(conv.indexOf('d:')===0) return conv.slice(2).split('|').indexOf(eu)>=0;
+  if(conv==='g:lideres') return a.papel==='gerente'||a.papel==='lider'||a.papel==='triagem'||/LIDER|GERENTE/.test(f);
+  if(conv==='g:rh') return a.papel==='gerente'||/^RH|RECURSOS HUMANOS/.test(f)||(cfg.chatRH||[]).map(function(x){return String(x).toLowerCase();}).indexOf(eu)>=0;
+  return ['g:geral','g:comanda','g:troca','g:frentistas'].indexOf(conv)>=0; }
+function chatLer_(a,b){ const posto=String(a.admin?(b.posto||''):a.posto); pode_(a,posto);
+  const desde=String(b.desde||''), ck='chat_'+posto, ult=CacheService.getScriptCache().get(ck);
+  if(desde&&ult&&ult<=desde) return {msgs:[],ult:ult};
+  const sh=aba_('Chat'), n=sh.getLastRow(); if(n<2) return {msgs:[],ult:desde};
+  const ini=Math.max(2,n-2999), cfg=cfgPosto_(posto), lim=desde||Utilities.formatDate(new Date(Date.now()-15*864e5),'America/Recife',"yyyy-MM-dd'T'HH:mm:ss.SSS");
+  const v=sh.getRange(ini,1,n-ini+1,8).getValues(), ok={}, msgs=[]; let maior=desde;
+  v.forEach(function(r){ const em=String(r[7]); if(String(r[1])!==posto||em<=lim) return; if(em>maior) maior=em; const c=String(r[2]); if(!(c in ok)) ok[c]=chatPode_(a,cfg,c); if(!ok[c]) return;
+    msgs.push({id:String(r[0]),c:c,de:String(r[3]),nome:String(r[4]),t:String(r[5]),img:String(r[6]||''),em:em}); });
+  if(maior) CacheService.getScriptCache().put(ck,ult&&ult>maior?ult:maior,21600);
+  return {msgs:msgs.slice(-1500),ult:maior,podeRH:chatPode_(a,cfg,'g:rh'),podeLid:chatPode_(a,cfg,'g:lideres')}; }
+function chatEnviar_(a,b){ const posto=String(a.admin?(b.posto||''):a.posto); pode_(a,posto); const conv=String(b.c||''), cfg=cfgPosto_(posto);
+  if(!/^(g:[a-z]+|d:[a-z0-9-]+\|[a-z0-9-]+)$/.test(conv)) throw erro_('Conversa inválida.');
+  if(!chatPode_(a,cfg,conv)) throw erro_(conv==='g:rh'?'No grupo RH só falam o gerente, o RH e quem o gerente liberar.':'Sem acesso a esta conversa.','perm');
+  const t=String(b.t||'').slice(0,2000), img=String(b.img||''); if(!t&&!img) throw erro_('Mensagem vazia.');
+  if(img&&(img.length>48000||img.indexOf('data:image/')!==0)) throw erro_('Foto grande demais.');
+  const em=Utilities.formatDate(new Date(),'America/Recife',"yyyy-MM-dd'T'HH:mm:ss.SSS"), id=Utilities.getUuid().slice(0,12);
+  aba_('Chat').appendRow([id,posto,conv,String(a.codigo||'admin').toLowerCase(),String(a.nome||quem_(a)),t,img,em]);
+  CacheService.getScriptCache().put('chat_'+posto,em,21600);
+  return {id:id,em:em}; }
 function out_(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function acao_(b){ const A=b.action;
   const a=auth_(b); b.__a=a;
@@ -63,6 +94,8 @@ function acao_(b){ const A=b.action;
   if(A==='adminEmail'){ admin_(a); if(b.email) PR().setProperty('ADMIN_EMAIL',String(b.email).trim()); return PR().getProperty('ADMIN_EMAIL')||'apoio.escada@pichilau.com.br'; }
   if(A==='trocarSenha'){ admin_(a); if(String(b.nova||'').length<6) throw erro_('A senha precisa ter 6 caracteres ou mais.'); PR().setProperty('ADMIN_HASH',hash_(b.nova)); log_('senha_trocada','',''); return true; }
   if(A==='login') return a;
+  if(A==='chatLer') return chatLer_(a,b);
+  if(A==='chatEnviar') return chatEnviar_(a,b);
   if(A==='anexos'){ pode_(a,b.posto); const L=linhas_('Anexos').filter(function(r){ return String(r[1])===String(b.posto); }).slice(-(Math.min(Number(b.max)||20,100))).reverse();
     return L.map(function(r){ return {em:String(r[0]),quem:String(r[2]),papel:String(r[3]),tipo:String(r[4]),arquivo:String(r[5]),resumo:String(r[6])}; }); }
   if(A==='cfgs'){ const all=cfgs_(), o={}; Object.keys(all).forEach(k=>{ if(a.admin||k===a.posto){ const c=all[k].cfg; c.temPin=!!all[k].pin; c.temTeams=!!PR().getProperty('TEAMS_'+k); o[k]=c; } }); return o; }
@@ -160,7 +193,7 @@ function planilhaBaixar_(u){ if(!/^https:\/\//i.test(u)) throw erro_('Link invá
 
 /* ===== Registros (1.7.0): contatos, anotações compartilhadas, encerrantes, recebimentos, contagens, "como você faz", tanques ===== */
 ABAS.Registros=['Id','Posto','Tipo','Data','Em','Por','Usuario','JSON','Arquivos'];
-const REG_TIPOS=['contato','nota','encerrante','recComb','recProd','contagem','comoFaz','tanques'];
+const REG_TIPOS=['contato','nota','encerrante','recComb','recProd','contagem','comoFaz','tanques','feed','pedidoApp'];
 function regPub_(r){ let d={}, f=[]; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} try{ f=JSON.parse(r[8]||'[]'); }catch(e){}
   return Object.assign(d,{id:String(r[0]),tipo:String(r[2]),data:String(r[3]),em:String(r[4]),por:String(r[5]),usuario:String(r[6]),arquivos:f}); }
 function regEdita_(a,r){ return a.admin||a.papel==='gerente'||String(r[6])===quem_(a); }
@@ -176,6 +209,7 @@ function reg_(A,b,a){ const posto=String(b.posto||a.posto||''); pode_(a,posto);
     return L.slice(-(Number(b.max)||800)).map(regPub_); }
   if(A==='regSalvar'){ const tipo=String(b.tipo||''); if(REG_TIPOS.indexOf(tipo)<0) throw erro_('Tipo de registro inválido.');
     if(tipo==='tanques') gerente_(a,posto);
+    if(tipo==='feed'&&!podeFeed_(a,posto)) throw erro_('Só gerente, promotor, RH ou administrador publicam no mural.','perm');
     const r=b.reg||{}; let id=String(r.id||''), antes=null;
     if(id){ const row=achar_('Registros',id); if(row){ antes=aba_('Registros').getRange(row,1,1,9).getValues()[0].map(cel_); if(String(antes[1])!==posto) throw erro_('Sem acesso.','perm'); if(!regEdita_(a,antes)) throw erro_('Só quem registrou ou o gerente pode alterar.','perm'); } }
     if(!id) id=tipo.slice(0,3)+'-'+Utilities.getUuid().slice(0,8);
