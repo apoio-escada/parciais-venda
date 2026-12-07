@@ -1,4 +1,4 @@
-/* Login único 1.0.2 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA)
+/* Login único 1.0.3 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA)
  * Uso: <script src="https://apoio-escada.github.io/parciais-venda/login-unico.js"></script>
  *   LU.config({ app:'comanda', nome:'Comanda', servidor:URL_DO_SERVIDOR_DO_APP });
  *   const s = LU.sessao() || await LU.entrar();   // s = { tok, pessoa }
@@ -151,6 +151,12 @@
   }
   function aviso(html) { return new Promise(r => { const w = janela(`<p style="font-size:15px">${html}</p><button class="lu-btn" id="luOk">Entendi</button>`); w.q('#luOk').onclick = () => { w.fechar(); r(); }; }); }
 
+  function appsOcultos(s) { try { const c = JSON.parse(sessionStorage.getItem('lu_appsOc') || 'null'); if (c && c.tok === s.tok) return c.l || []; } catch (e) {} return []; }
+  async function carregarAppsOcultos() { const s = ler(); if (!s) return; try { if (appsOcultos(s).length || sessionStorage.getItem('lu_appsOcT') === s.tok) return;
+      const t = await (await fetch(BASE + 'parciais-venda/config.js', { cache: 'no-store' })).text(); const u = (t.match(/https:\/\/script\.google\.com\/macros\/s\/[^'"\s]+/) || [])[0]; if (!u) return;
+      const j = await (await fetch(u, { method: 'POST', body: JSON.stringify({ action: 'appsVis', tok: s.tok }) })).json();
+      if (j.ok) { sessionStorage.setItem('lu_appsOc', JSON.stringify({ tok: s.tok, l: j.r || [] })); sessionStorage.setItem('lu_appsOcT', s.tok); } } catch (e) {} }
+  setTimeout(carregarAppsOcultos, 1500);
   function menuApps() {
     const s = ler();
     if (!s) {   // 1.0.1: sem login também abre (antes não fazia nada)
@@ -161,7 +167,8 @@
       w.q('#luEntrar').onclick = async () => { w.fechar(); await LU.entrar(); location.reload(); };
       return;
     }
-    const l = APPS.filter(a => a.pode(s.pessoa));
+    const oc = appsOcultos(s);   // 1.0.3: o gerente escolhe os apps de cada perfil (Parciais › Ajustes)
+    const l = APPS.filter(a => a.pode(s.pessoa) && (a.id === CFG.app || oc.indexOf(a.id) < 0));
     const w = janela(`<h2>Apps</h2><p class="lu-sub">${esc(s.pessoa.nome)} · código ${esc(s.pessoa.codigo)}</p><div class="lu-apps">
       ${l.map(a => `<a href="${a.url}" class="${a.id === CFG.app ? 'lu-atual' : ''}"><span class="lu-ic">${a.ic}</span><span>${esc(a.nome)}${a.id === CFG.app ? ' <small>(aberto)</small>' : ''}</span></a>`).join('')}</div>
       <button class="lu-btn lu-alt" id="luSenha">${s.pessoa.tipo === 'pin' ? 'Trocar meu PIN' : 'Trocar minha senha'}</button>
@@ -172,7 +179,7 @@
   }
 
   window.LU = {
-    versao: '1.0.2',
+    versao: '1.0.3',
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },

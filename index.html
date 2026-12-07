@@ -193,6 +193,32 @@ table.escala th,table.escala td{padding:3px 4px;text-align:center;font-size:12px
 .comofaz{border:2px solid var(--orange)}table.turnos td{min-width:96px}
 .tabs{grid-template-columns:repeat(7,1fr)!important;right:0!important}.tabs a{font-size:11px;min-width:0}
 /*totem*/
+
+table.t.mini{font-size:13px}table.t.mini td,table.t.mini th{padding:4px 5px;text-align:right;white-space:nowrap}table.t.mini td:first-child{text-align:left}
+@media (min-width:1100px){.veqgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
+.tabs a.dragalvo{background:#FFF2D8;outline:2px dashed var(--orange)}
+/* 2.24.0: celular sem nada cortado (cada bloco rola dentro dele), topo compacto, telefone vermelho */
+.tel{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:2.5px solid #E02424;background:#fff;color:#E02424;cursor:pointer;padding:0;flex:0 0 36px}
+.tel svg{width:19px;height:19px}
+main .card{overflow-x:auto}
+img,svg,canvas{max-width:100%}
+dialog{max-width:min(96vw,1100px)}
+.chips{flex-wrap:wrap}
+@media (max-width:760px){
+ body{overflow-x:hidden}
+ .top{flex-wrap:wrap;padding:6px 10px 8px;gap:6px}
+ .top h1{font-size:17px;flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+ .top h1 small{display:inline;font-size:12px;margin:0 0 0 6px}
+ .top select{max-width:46vw;padding:4px 6px;font-size:13px}
+ .top .btn,#btApps,#btChat{padding:5px 8px!important;font-size:14px!important;margin-left:0!important}
+ .topbts{display:flex;gap:5px;align-items:center}
+ main{padding:10px 8px 0}
+ main .card{padding:10px 8px}
+ table.t{font-size:13px} table.t th,table.t td{padding:5px 4px}
+ h2{font-size:20px}
+ .tabs{display:flex!important;overflow-x:auto;scrollbar-width:none} .tabs a{flex:0 0 auto;min-width:66px!important;padding:8px 6px 9px}
+}
+@media (min-width:761px){ .tabs{display:flex!important} .tabs a{flex:1 1 0} }
 </style>
 </head>
 <body>
@@ -203,6 +229,9 @@ table.escala th,table.escala td{padding:3px 4px;text-align:center;font-size:12px
   <a id="btChat" href="chat.html" title="Chat de todos os apps" style="margin-left:6px;border:1px solid rgba(255,255,255,.5);color:inherit;border-radius:8px;padding:6px 10px;font-size:15px;text-decoration:none">💬</a>
 </header>
 <main>
+  <section class="v" id="v-mural"></section>
+  <section class="v" id="v-tarefas"></section>
+  <section class="v" id="v-menu"></section>
   <section class="v" id="v-parciais"></section>
   <section class="v" id="v-inicio"></section>
   <section class="v" id="v-estoque"></section>
@@ -213,11 +242,13 @@ table.escala th,table.escala td{padding:3px 4px;text-align:center;font-size:12px
   <section class="v" id="v-mensagens"></section>
 </main>
 <nav class="tabs" aria-label="Menu">
+  <a href="#mural" data-v="mural"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>Mural</a>
   <a href="#parciais" data-v="parciais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Parciais</a>
   <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Início</a>
   <a href="#estoque" data-v="estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Estoque</a>
   <a href="#relatorios" data-v="relatorios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>Relatórios</a>
   <a href="#metas" data-v="metas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Metas</a>
+  <a href="#tarefas" data-v="tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tarefas</a>
   <a href="#mensagens" data-v="mensagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mensagens</a>
   <a href="#ajustes" data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a>
 </nav>
@@ -309,7 +340,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.23.0';
+const VERSAO='2.24.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -429,7 +460,7 @@ async function fotoDe(p,id){ const k=p+'-'+id; if(!(k in S.fotos)){ S.fotos[k]=n
 function htmlFoto(src,nome,cls='foto'){return src?`<img class="${cls}" src="${src}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc(iniciais(nome))}</div>`}
 function corP(p){return p>=1?'var(--ok)':p>=.9?'var(--orange)':'var(--bad)'}
 /* ---------- v2.14: ordem dos blocos do Início (por aparelho e login) e gráfico do posto ---------- */
-const ORDEM_PADRAO=['mural','destaques','parcial','bombas','lider','grafico','rank','colParc','listaMV','posto','equipe'];
+const ORDEM_PADRAO=['precos','destaques','parcial','bombas','lider','vendasEquipe','grafico','rank','colParc','listaMV','posto','equipe'];
 function ordemInicio(ids){ let o=[]; try{ o=JSON.parse(lsGet('ordemIni_'+meuQuem())||'[]') }catch{} o=o.filter(x=>ids.includes(x)); const vazio=!o.length; ORDEM_PADRAO.concat(ids).forEach(x=>{ if(ids.includes(x)&&!o.includes(x)){ const i=ORDEM_PADRAO.indexOf(x); if(vazio||i<0) o.push(x); else o.splice(Math.min(o.length,i),0,x) } }); return o }
 function largCheia(){ try{ const a=JSON.parse(lsGet('iniLarg_'+meuQuem())||'null'); if(Array.isArray(a)) return a }catch{} return ['destaques','bombas'] }
 function salvarOrdem(o){ lsSet('ordemIni_'+meuQuem(),JSON.stringify(o)) }
@@ -448,7 +479,7 @@ function grafPosto(box,cfg){ if(!box||!cfg) return; const t=hoje(), m0=t.slice(0
       ${ti>=0?`<polyline points="${pl(real)}" fill="none" stroke="var(--pri,#1e5aa8)" stroke-width="3"/><line x1="${x(ti)}" y1="${y(ar)}" x2="${x(n-1)}" y2="${y(pm)}" stroke="var(--orange)" stroke-width="2" stroke-dasharray="2 3"/><circle cx="${x(n-1)}" cy="${y(pm)}" r="4" fill="var(--orange)"/>`:''}</svg>
       <div class="row small" style="gap:14px"><span><b style="color:var(--pri,#1e5aa8)">━</b> Realizado ${fmtUc(ar,un)}</span><span><b style="color:var(--muted)">┅</b> Meta do mês ${fmtUc(am,un)}</span><span><b style="color:var(--orange)">┄</b> Projeção ${fmtUc(pm,un)} (${fmtP(am?pm/am:0)})</span></div></div>` };
   box.innerHTML=svg('comb','L','Combustíveis (litros), acumulado do mês')+svg('mix','R$','Mix de produtos (R$), acumulado do mês') }
-async function vInicio(){ const el=$('#v-inicio');
+async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v-inicio'); if(alvoEl&&alvoEl.id!=='v-inicio') $('#v-inicio').innerHTML='';
   if(!Object.keys(S.cfgs).length){ el.innerHTML=`<div class="card vazio"><h3>Nenhum posto cadastrado</h3><p>Cadastre o posto, as metas e os líderes para começar.</p><a class="btn" href="#ajustes">Abrir ajustes</a></div>`; return }
   el.innerHTML='<p class="muted">Carregando…</p>';
   try{ await garantirRecentes() }catch(e){ el.innerHTML=`<div class="aviso bad">Não consegui ler os dados agora. Confira a internet e abra de novo.</div>`; return }
@@ -466,7 +497,7 @@ async function vInicio(){ const el=$('#v-inicio');
     h+=`<div class="card" style="padding:6px 6px 2px"><div class="scroll">${tabelaParcial(cfg,v,fim,sel.h)}</div></div>`;
     h+=`<div class="row" style="margin-bottom:6px"><button class="btn alt sm" id="btImgHoje">Imagem para o WhatsApp</button></div><div id="imgHoje"></div>`;
   }
-  const B={mural:{t:'📣 Mural do posto',html:'<h2>📣 Mural do posto</h2><div id="mural"></div>'},destaques:{t:'Destaques',html:'<h2>Destaques</h2><div id="destaques"></div>'},bombas:{t:'Bombas: vendas × metas',html:'<h2>Bombas: vendas × metas</h2><div id="bombas"></div>'},parcial:{t:'Parcial do dia',html:h},
+  const B={mural:{t:'📣 Mural do posto',html:'<h2>📣 Mural do posto</h2><div id="mural"></div>'},precos:{t:'⛽ Preços',html:'<h2>⛽ Preços de combustível e Arla</h2><div id="precosIni"></div>'},vendasEquipe:{t:'Vendas da equipe (formato parcial)',html:'<h2>Vendas da equipe</h2><div id="vendasEquipe"></div>'},destaques:{t:'Destaques',html:'<h2>Destaques</h2><div id="destaques"></div>'},bombas:{t:'Bombas: vendas × metas',html:'<h2>Bombas: vendas × metas</h2><div id="bombas"></div>'},parcial:{t:'Parcial do dia',html:h},
     grafico:{t:'Posto: vendas × metas e projeção do mês',html:'<h2>Posto: vendas × metas e projeção do mês</h2><div id="grafPosto"></div>'},
     lider:{t:'Por líder',html:`<h2>Por líder</h2>${chipsHtml([['hoje','Hoje'],['7','7 dias'],['mes','Este mês'],['ano','Ano'],['faixa','📅 De/até']],S.dashPer,'data-dp')}<div id="dashCat"></div><div id="dashLid"></div><div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn alt sm" id="btMetasEq">🖨 Metas do dia da equipe (A4)</button></div>`},
     rank:{t:'Melhores vendedores por produto',html:'<h2>Melhores vendedores por produto</h2><div id="rankVend"></div>'},
@@ -474,23 +505,24 @@ async function vInicio(){ const el=$('#v-inicio');
     listaMV:{t:'Colaboradores: meta × vendas',html:'<h2>Colaboradores: meta × vendas</h2><div id="listaMV"></div>'},
     posto:{t:'Posto: realizado × meta',html:'<h2>Posto: realizado × meta</h2><div id="painelPosto"></div>'},
     equipe:{t:'Dia e mês da equipe',html:'<h2>Dia e mês da equipe</h2><div id="painelEquipe"></div>'},escala:{t:'Escala do mês',html:'<h2>Escala do mês</h2><div id="blocoEscala"></div>'}};
-  let ordem=ordemInicio(Object.keys(B)).filter(id=>podeVer(cfg,id));
+  let ordem=ordemLayout(cfg,Object.keys(B)).filter(id=>podeVer(cfg,id)&&menuDoBloco(cfg,id)===alvo);
   const LG=largCheia(), OC=ocultos();
-  h=topo+'<div class="blkgrid">'+ordem.filter(id=>B[id].html).map((id,i,a)=>`<section class="blk ${LG.includes(id)?'full':''} ${OC.includes(id)?(S.organizar?'oculto':'escondido'):''}" data-blk="${id}" ${S.organizar?'draggable="true"':''}>${S.organizar?`<div class="blkbar"><span>☰ ${esc(B[id].t)}</span><span><button class="btn alt sm" data-oc="${id}">${OC.includes(id)?'👁 mostrar':'🙈 ocultar'}</button><button class="btn alt sm lgbt" data-lg="${id}" title="Largura no computador">${LG.includes(id)?'⇤⇥ inteira':'½ metade'}</button><button class="btn alt sm" data-up="${id}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn alt sm" data-dn="${id}" ${i<a.length-1?'':'disabled'} aria-label="Descer">↓</button></span></div>`:''}${B[id].html}</section>`).join('')+'</div>'+`<p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
+  h=(alvo==='inicio'?'<div id="lembIni"></div>'+topo:alvo==='mural'?'':'<h2 style="margin-top:14px">'+esc((menusTodos(cfg).find(m=>m[0]===alvo)||[,''])[1])+'</h2>'+(S.canEdit&&alvo.startsWith('m-')?'<button class="btn alt sm" id="iniOrg">⚙ Organizar</button>':''))+'<div class="blkgrid">'+ordem.filter(id=>B[id].html).map((id,i,a)=>`<section class="blk ${LG.includes(id)?'full':''} ${OC.includes(id)?(S.organizar?'oculto':'escondido'):''}" data-blk="${id}" ${S.organizar?'draggable="true"':''}>${S.organizar?`<div class="blkbar"><span>☰ ${esc(B[id].t)}</span><span>${S.canEdit?`<select data-mvm="${id}" title="Mudar de menu" style="max-width:130px">${menusTodos(cfg).map(([v,n])=>`<option value="${v}" ${v===alvo?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}<button class="btn alt sm" data-oc="${id}">${OC.includes(id)?'👁 mostrar':'🙈 ocultar'}</button><button class="btn alt sm lgbt" data-lg="${id}" title="Largura no computador">${LG.includes(id)?'⇤⇥ inteira':'½ metade'}</button><button class="btn alt sm" data-up="${id}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn alt sm" data-dn="${id}" ${i<a.length-1?'':'disabled'} aria-label="Descer">↓</button></span></div>`:''}${B[id].html}</section>`).join('')+'</div>'+`<p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
   el.innerHTML=h;
   const mudaData=v=>{ S.dataRef=(!v||v>=hojeReal())?null:v; DATA_REF=S.dataRef; S.parcSel=null; carregadoRecente={}; vInicio() };
   if($('#iniData')) $('#iniData').onchange=e=>mudaData(e.target.value); if($('#iniHoje')) $('#iniHoje').onclick=()=>mudaData(null); if($('#iniUlt')) $('#iniUlt').onclick=e=>mudaData(e.currentTarget.dataset.d); if($('#iniPrint')) $('#iniPrint').onclick=()=>window.print(); $$('[data-atid]',el).forEach(x=>x.addEventListener('click',()=>{ const a=atalhosDe(cfg).find(y=>(y.id||y.nome)===x.dataset.atid); if(a) clicarAtalho(cfg,a); setTimeout(()=>marcarAtalhos(el,cfg),400) })); marcarAtalhos(el,cfg);
   $$('.lt',el).forEach(b=>b.onclick=()=>{S.parcSel=b.dataset.k;vInicio()});
-  $('#iniOrg').onclick=()=>{ S.organizar=!S.organizar; vInicio() }; if(S.organizar){ $$('[data-oc]',el).forEach(b=>b.onclick=()=>{ const O=ocultos(), id=b.dataset.oc; lsSet('iniOcultos_'+meuQuem(),JSON.stringify(O.includes(id)?O.filter(x=>x!==id):[...O,id])); vInicio() }); ligarOrganizar(el); $$('[data-lg]',el).forEach(b=>b.onclick=()=>{ const L=largCheia(), id=b.dataset.lg; lsSet('iniLarg_'+meuQuem(),JSON.stringify(L.includes(id)?L.filter(x=>x!==id):[...L,id])); vInicio() }) }
-  try{ blocoEscala($('#blocoEscala'),cfgDe(S.posto)) }catch(e){ console.error(e) }
-  try{ destaques($('#destaques'),cfgDe(S.posto)) }catch(e){ console.error(e); $('#destaques').innerHTML='' } try{ blocoBombas($('#bombas'),cfgDe(S.posto)) }catch(e){ console.error(e); $('#bombas').innerHTML='' }
-  try{ grafPosto($('#grafPosto'),cfgDe(S.posto)) }catch(e){ $('#grafPosto').innerHTML='' }
-  if($('#mural')) mural($('#mural'),cfgDe(S.posto)).catch(()=>{});
-  $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio()}); if($('#btMetasEq')) $('#btMetasEq').onclick=()=>pedirMetasEquipe(cfgDe(S.posto));
-  if(sel) $('#btImgHoje').onclick=async()=>{await fontes();mostrarImagem($('#imgHoje'),imgParcial(cfg,S.posto,d.data,sel),`parcial_${S.posto}_${d.data}_${sel.h.replace(':','')}.png`,textoParcial(cfg,d.data,sel),emailDe(cfg))};
-  if(liderVe(cfg,'posto')){ painelPosto($('#painelPosto'),cfg); painelEquipe($('#painelEquipe'),cfg) } else { $('#painelPosto').innerHTML=$('#painelEquipe').innerHTML='<p class="small muted">O gerente liberou só os seus turnos e a sua equipe.</p>' }
-  if(liderVe(cfg,'comparativo')) rankVend($('#rankVend'),cfg); else $('#rankVend').innerHTML='<p class="small muted">Ranking do posto: liberado pelo gerente.</p>';
-  if(liderVe(cfg,'comparativo')) dashLideres($('#dashLid'),cfg); dashCat($('#dashCat'),cfg); listaMV($('#listaMV'),cfg); if(sel&&$('#colParc')) colabParcial($('#colParc'),cfg,d.data,sel.h);
+  if($('#iniOrg',el)) $('#iniOrg',el).onclick=()=>{ S.organizar=!S.organizar; vInicio(alvoEl,alvo) }; if(S.organizar){ $$('[data-oc]',el).forEach(b=>b.onclick=()=>{ const O=ocultos(), id=b.dataset.oc; lsSet('iniOcultos_'+meuQuem(),JSON.stringify(O.includes(id)?O.filter(x=>x!==id):[...O,id])); vInicio() }); ligarOrganizar(el); $$('[data-lg]',el).forEach(b=>b.onclick=()=>{ const L=largCheia(), id=b.dataset.lg; lsSet('iniLarg_'+meuQuem(),JSON.stringify(L.includes(id)?L.filter(x=>x!==id):[...L,id])); vInicio() }) }
+  const cfgP=cfgDe(S.posto), F=(id,fn)=>{ const b=$('#'+id,el)||$('#'+id); if(!b) return; try{ const r=fn(b); if(r&&r.catch) r.catch(e=>console.error(e)) }catch(e){ console.error(e); b.innerHTML='' } };
+  if(S.organizar&&S.canEdit){ $$('[data-mvm]',el).forEach(x=>x.onchange=()=>moverBlocoMenu(x.dataset.mvm,x.value)); $$('[data-blk]',el).forEach(x=>x.addEventListener('dragstart',()=>{ S.dragBlk=x.dataset.blk })); montarNav() }
+  F('lembIni',b=>lembretesInicio(b,cfgP)); F('precosIni',b=>{ b.innerHTML=totemHtml(cfgP,cfgP.precos||PRECO_PADRAO)+(S.canEdit?'<p class="small"><a href="#estoque" onclick="S.estAba=\'precos\'">Mudar preços</a></p>':'') });
+  F('blocoEscala',b=>blocoEscala(b,cfgP)); F('destaques',b=>destaques(b,cfgP)); F('bombas',b=>blocoBombas(b,cfgP)); F('grafPosto',b=>grafPosto(b,cfgP)); F('mural',b=>mural(b,cfgP)); F('vendasEquipe',b=>blocoVendasEquipe(b,cfgP));
+  $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio(alvoEl,alvo)}); if($('#btMetasEq')) $('#btMetasEq').onclick=()=>pedirMetasEquipe(cfgP);
+  if(sel&&$('#btImgHoje')) $('#btImgHoje').onclick=async()=>{await fontes();mostrarImagem($('#imgHoje'),imgParcial(cfg,S.posto,d.data,sel),`parcial_${S.posto}_${d.data}_${sel.h.replace(':','')}.png`,textoParcial(cfg,d.data,sel),emailDe(cfg))};
+  const msgLib='<p class="small muted">O gerente liberou só os seus turnos e a sua equipe.</p>';
+  F('painelPosto',b=>liderVe(cfg,'posto')?painelPosto(b,cfg):b.innerHTML=msgLib); F('painelEquipe',b=>liderVe(cfg,'posto')?painelEquipe(b,cfg):b.innerHTML=msgLib);
+  F('rankVend',b=>liderVe(cfg,'comparativo')?rankVend(b,cfg):b.innerHTML='<p class="small muted">Ranking do posto: liberado pelo gerente.</p>');
+  F('dashLid',b=>liderVe(cfg,'comparativo')?dashLideres(b,cfg):null); F('dashCat',b=>dashCat(b,cfg)); F('listaMV',b=>listaMV(b,cfg)); if(sel) F('colParc',b=>colabParcial(b,cfg,d.data,sel.h));
 }
 function tabelaParcial(cfg,v,fim,h){ const linha=(c)=>{const r=v[c.id]||0, ma=c.meta*share(cfg.codigo,c.id,fim), p=ma?r/ma:0; return `<tr><td>${esc(c.nome)}</td><td>${fmtU(r,c.un)}</td><td>${fmtU(c.meta,c.un)}</td><td class="${r-c.meta>=0?'pos':'neg'}">${sinal(r-c.meta,c.un)}</td><td style="color:${corP(p)};font-weight:700">${fmtP(p)}</td></tr>`};
   const sub=(g,nome,cls)=>{const r=somaG(cfg,v,g), m=metaG(cfg,g), ma=metaG(cfg,g,c=>share(cfg.codigo,c.id,fim)), p=ma?r/ma:0; const un=g==='comb'?'L':'R$'; return `<tr class="${cls}"><td>${nome}</td><td>${fmtU(r,un)}</td><td>${fmtU(m,un)}</td><td class="${r-m>=0?'pos':'neg'}">${sinal(r-m,un)}</td><td style="color:${corP(p)}">${fmtP(p)}</td></tr>`};
@@ -586,7 +618,11 @@ function agregarLideresHorario(posto,de,ate,cfg){ const o={}, nomeL=id=>(cfg.lid
 /** Líder a quem o colaborador responde no dia, no modo por horário: quem está de serviço 1 h depois do início do plantão dele. */
 function liderDoColabHorario(cfg,k,d){ if(!k.ini) return liderDoColab(cfg,k,d,null); let m=hmin(k.ini)+60, dd=d; if(m>=1440){ m-=1440; dd=addDias(d,1) }
   const L=lideresNoHorario(cfg,dd,m); return L.length?L[0].id:liderDoColab(cfg,k,d,null) }
-function agregarLideres(posto,de,ate){ const cfg=cfgDe(posto); if(!cfg) return {}; if(porHorario(cfg)) return agregarLideresHorario(posto,de,ate,cfg); if(!usaEquipe(cfg)) return agregarLideresTurno(posto,de,ate);
+function agregarLideres(posto,de,ate){ const cfg=cfgDe(posto); if(!cfg) return {}; if(porHorario(cfg)){ const A=agregarLideresHorario(posto,de,ate,cfg);
+    /* 2.24.0: "hoje" mostra também o plantão da noite que começou ontem e terminou hoje de manhã */
+    if(de===ate&&de===hojeReal()){ const B=agregarLideresHorario(posto,addDias(de,-1),addDias(de,-1),cfg);
+      for(const l of (cfg.lideres||[])){ if(!l.ini||!l.fim||hmin(l.ini)<=hmin(l.fim)||!B[l.id]) continue; const a=A[l.id]; if(a&&somaG(cfg,a.v,'comb')+somaG(cfg,a.v,'mix')>0.5) continue; A[l.id]={...B[l.id],nome:B[l.id].nome+' (noite de ontem)',noiteOntem:true} } }
+    return A } if(!usaEquipe(cfg)) return agregarLideresTurno(posto,de,ate);
   const o={}, nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||'Sem líder';
   const A=id=>o[id||'_']=o[id||'_']||{nome:nomeL(id),v:zeros(cfg),m:zeros(cfg),n:0,dias:{},equipe:{},modelo:'equipe'};
   const E=(a,vd)=>a.equipe[vd]=a.equipe[vd]||{v:zeros(cfg),m:zeros(cfg)};
@@ -809,7 +845,7 @@ async function vMetas(){ const el=$('#v-metas');
     ${blocoPlanilha(cfg,mes,m)}<button class="btn alt sm" id="mDistrib" style="margin-top:6px">Distribuir meta do posto pelos dias de cada um</button>
     <button class="btn orange" id="mSalvar" style="width:100%;margin-top:8px">Salvar metas de ${mes.slice(5)}/${mes.slice(0,4)}</button></div>`; }
   if(!S.canEdit) h+=cardCorrMeta(cfg);
-  el.innerHTML=h;
+  h='<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn alt sm" id="mTiras">🖨 Imprimir metas da equipe (tiras para recortar)</button></div>'+h; el.innerHTML=h; if($('#mTiras',el)) $('#mTiras',el).onclick=()=>pedirMetasEquipe(cfg);
   $$('[data-mm]',el).forEach(b=>b.onclick=()=>{S.metaMed=b.dataset.mm;vMetas()});
   if(!S.canEdit){ ligarCorrMeta(el,cfg); return }
   $('#mMes').onchange=()=>{S.metaMesEd=$('#mMes').value;S.metaPre=null;S.metaColab=null;S.metaTot=null;vMetas()}; ligarPlanilha(el,cfg);
@@ -1134,9 +1170,9 @@ function htmlAtalhos(cfg){ const L=atalhosDe(cfg).filter(a=>a.url&&urlOk(a.url)&
 const PAPEL_N={lider:'Líder',gerente:'Gerente',triagem:'Triagem',pista:'Pista'};
 const souLider=()=>S.eu?.papel==='lider';
 /* 2.22.0: o gerente escolhe os blocos que cada login vê (Ajustes › O que cada login vê) */
-const BLOCOS_VIS=[['mural','📣 Mural do posto (campanhas, avisos, rankings)'],['parcial','Parcial do dia'],['destaques','Destaques'],['bombas','Bombas: vendas × metas'],['grafico','Posto: vendas × metas e projeção (dia, mês, ano)'],['posto','Posto: realizado × meta'],['lider','Por líder (comparativo entre líderes)'],['rank','Melhores vendedores por produto (ranking)'],['colParc','Colaboradores nesta parcial'],['listaMV','Colaboradores: meta × vendas'],['mvEquipes','Meta × vendas por líder, plantão/equipe, ilha e função'],['mvComparar','Comparar frentistas do mesmo horário entre equipes/plantões'],['equipe','Dia e mês da equipe'],['escala','Escala do mês']];
+const BLOCOS_VIS=[['mural','📣 Mural do posto (campanhas, avisos, rankings)'],['parcial','Parcial do dia'],['destaques','Destaques'],['bombas','Bombas: vendas × metas'],['grafico','Posto: vendas × metas e projeção (dia, mês, ano)'],['posto','Posto: realizado × meta'],['lider','Por líder (comparativo entre líderes)'],['rank','Melhores vendedores por produto (ranking)'],['colParc','Colaboradores nesta parcial'],['listaMV','Colaboradores: meta × vendas'],['mvEquipes','Meta × vendas por líder, plantão/equipe, ilha e função'],['mvComparar','Comparar frentistas do mesmo horário entre equipes/plantões'],['equipe','Dia e mês da equipe'],['escala','Escala do mês'],['precos','⛽ Preços de combustível e Arla'],['vendasEquipe','Vendas da equipe (formato parcial)']];
 /* 2.23.0: cada perfil (líder, triagem e cada função cadastrada: frentista, caixa, promotor, RH…) tem a sua lista */
-const perfisVis=cfg=>[['lider','⭐ Líder'],['triagem','📦 Triagem'],...funcoesCfg(cfg).filter(f=>!/^(LIDER|TRIAGEM|GERENTE)$/.test(semAc(f.nome))).map(f=>['f:'+semAc(f.nome),f.nome])];
+const perfisVis=cfg=>[['lider','⭐ Líder'],['triagem','📦 Triagem'],...funcoesCfg(cfg).filter(f=>!f.oculta&&!/^(LIDER|TRIAGEM|GERENTE)$/.test(semAc(f.nome))).map(f=>['f:'+semAc(f.nome),f.nome])];
 const perfilVis=cfg=>{ if(S.eu?.admin||S.eu?.papel==='gerente'||S.mode!=='api') return ''; if(S.eu?.papel==='lider') return 'lider'; if(S.eu?.papel==='triagem') return 'triagem'; const fn=S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||''; return fn?'f:'+semAc(fn):'pista' };
 const podeVer=(cfg,id)=>{ const p=perfilVis(cfg); if(!p) return true; const O=cfg?.blocosOcultos||{}; return !((O[p]??O.pista)||[]).includes(id) };
 const meuQuem=()=>S.eu?.admin?'admin':S.eu?.usuario||('pista '+(S.eu?.posto||S.posto));
@@ -1696,6 +1732,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
    ${(()=>{ const P=S.bvP&&perfisVis(ED).some(([p])=>p===S.bvP)?S.bvP:'lider', O=ED.blocosOcultos||{}, oc=(O[P]??O.pista)||[]; return `<div data-bvlist="${esc(P)}">${BLOCOS_VIS.map(([id,n])=>`<label class="ck" style="display:block;padding:3px 0"><input type="checkbox" data-bv="${esc(P)}|${id}" ${oc.includes(id)?'':'checked'} ${dis}> ${esc(n)}</label>`).join('')}</div>` })()}
    <div class="row" style="margin-top:6px"><button class="btn alt sm" id="bvTudo" ${dis}>Marcar tudo</button></div>
    <h4 style="margin:10px 0 4px">Dados do líder</h4><label class="ck"><input type="checkbox" data-lv="posto" ${ED.liderVe?.posto?'checked':''}> o líder vê o geral do posto (realizado × meta, equipe do dia)</label> <label class="ck"><input type="checkbox" data-lv="comparativo" ${ED.liderVe?.comparativo?'checked':''}> o líder vê os outros líderes e o ranking do posto</label><p class="small muted">Desmarcado: o líder vê só os turnos dele e a equipe dele.</p></div>`;
+  h+=cardLayout(dis)+cardAppsPerfil(dis)+cardTabela(dis);
   h+=`<div class="card" id="cardMuChat"><h3>Mural e chat</h3><p class="small muted">Gerente e administrador sempre podem. Funções <b>Promotor</b> e <b>RH</b> publicam no mural sozinhas. Marque aqui outras pessoas.</p>
    <details><summary><b>Quem mais publica no mural</b> (${(ED.feedQuem||[]).length})</summary><div style="max-height:220px;overflow:auto">${(ED.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>`<label class="ck" style="display:block"><input type="checkbox" data-fq="${esc(k.cod)}" ${(ED.feedQuem||[]).map(String).includes(String(k.cod))?'checked':''} ${dis}> ${esc(k.nome.split(' ').slice(0,3).join(' '))} <span class="small muted">${esc(k.funcao||'')}</span></label>`).join('')}</div></details>
    <details><summary><b>Quem fala no grupo RH do chat</b> (${(ED.chatRH||[]).length})</summary><p class="small muted">No grupo RH só falam o gerente, quem tem a função RH e quem você marcar.</p><div style="max-height:220px;overflow:auto">${(ED.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>`<label class="ck" style="display:block"><input type="checkbox" data-crh="${esc(k.cod)}" ${(ED.chatRH||[]).map(String).includes(String(k.cod))?'checked':''} ${dis}> ${esc(k.nome.split(' ').slice(0,3).join(' '))} <span class="small muted">${esc(k.funcao||'')}</span></label>`).join('')}</div></details>
@@ -1724,7 +1761,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
    <div class="grid2" style="margin-top:12px"><label class="f">Mix Duramais: gasolina comum<select id="dmC" ${dis}>${grupo(ED,'comb').map(c=>`<option value="${c.id}" ${ED.duramais?.comum===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label><label class="f">Gasolina Duramais<select id="dmD" ${dis}>${grupo(ED,'comb').map(c=>`<option value="${c.id}" ${ED.duramais?.dura===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label></div></div>`;
   const lidOpt=(sel)=>`<option value="">Pelo horário</option>${ED.lideres.map(l=>`<option value="${l.id}" ${sel===l.id?'selected':''}>${esc(l.nome)}</option>`).join('')}`;
   h+=`<div class="card"><h3 style="margin:0 0 4px">Funções</h3><p class="small muted">Vendedor entra em metas, ranking e meta × vendas. Sem venda (administrativo/apoio) só aparece na escala do mês e na escala impressa. Crie outras funções se precisar.</p>
-   ${funcoesCfg(ED).map((f,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span><b>${esc(f.nome)}</b> <span class="small muted">${(ED.colaboradores||[]).filter(k=>k.ativo!==false&&semAc(k.funcao||'')===semAc(f.nome)).length} ativo(s)</span></span><span class="row"><select data-fv="${i}" data-fn="${esc(f.nome)}" ${dis}><option value="1" ${f.vende!==false?'selected':''}>Vendedor</option><option value="0" ${f.vende===false?'selected':''}>Sem venda (administrativo/apoio)</option></select>${ro||f.padrao?'':`<button class="btn danger sm" data-fr="${esc(f.nome)}">Remover</button>`}</span></div>`).join('')}
+   ${funcoesCfg(ED).map((f,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span><b>${esc(f.nome)}</b> <span class="small muted">${(ED.colaboradores||[]).filter(k=>k.ativo!==false&&semAc(k.funcao||'')===semAc(f.nome)).length} ativo(s)</span></span><span class="row"><select data-fv="${i}" data-fn="${esc(f.nome)}" ${dis}><option value="1" ${f.vende!==false?'selected':''}>Vendedor</option><option value="0" ${f.vende===false?'selected':''}>Sem venda (administrativo/apoio)</option></select>${ro?'':f.padrao?(f.oculta?`<button class="btn alt sm" data-fm="${esc(f.nome)}">Mostrar</button>`:`<button class="btn danger sm" data-fo="${esc(f.nome)}">Remover</button>`):`<button class="btn danger sm" data-fr="${esc(f.nome)}">Remover</button>`}</span></div>`).join('')}
    ${ro?'':'<button class="btn alt sm" id="fMais" style="margin-top:8px">+ função</button>'}</div>`;
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Colaboradores e escala</h3>${ro?'':'<div class="row"><button class="btn sm orange" id="kPlan">📄 Subir planilha do gerente (escala, líder, função)</button><button class="btn alt sm" id="kBaixar">⬇ Baixar planilha do gerente</button><button class="btn alt sm" id="kPuxar">Puxar do relatório de vendedores</button><button class="btn alt sm" id="kNovo">+ colaborador (ex.: vigilante, ASG)</button><input type="file" id="kPlanArq" accept=".xlsx,.xls" hidden></div>'}</div>
   ${(()=>{ if(ro) return ''; const Sg=sugerirEscalas(ED); return Sg.length?`<div class="aviso" style="margin:8px 0"><b>Sugestão de escala</b> (pelos últimos 6 plantões no relatório de vendedores):<br>${Sg.map((x,i)=>`<div class="row" style="justify-content:space-between;margin-top:4px"><span>${esc(x.k.nome)}: ${esc(nomeEscala(escalaDe(x.k,hojeReal())))} → <b>${esc(nomeEscala(x.sug,hojeReal().slice(0,7)))}</b> desde ${esc(dataBR(x.sug.desde))}${x.fora?` <span class="small muted">(${x.fora} plantão(ões) fora da escala atual)</span>`:''}</span><button class="btn sm" data-sugesc="${i}">Aplicar</button></div>`).join('')}<p class="small muted" style="margin:6px 0 0">Aplicar e depois tocar em Salvar alterações.</p></div>`:'' })()}
@@ -1757,7 +1794,7 @@ function produtosConhecidos(cfg){ const o={...(cfg.produtosComb||{})}; const com
 function lerCampos(el){ if(!ED) return; const v=s=>el.querySelector(s);
   if(v('#eNome')) ED.nome=v('#eNome').value.trim();
   $$('[data-fe]',el).forEach(i=>ED.fechamentos[+i.dataset.fe]=i.value);
-  $$('[data-ln]',el).forEach(i=>ED.lideres[+i.dataset.ln].nome=i.value.trim()); if($$('[data-fv]',el).length) ED.funcoes=$$('[data-fv]',el).map(x=>({nome:x.dataset.fn,vende:x.value==='1'}));
+  $$('[data-ln]',el).forEach(i=>ED.lideres[+i.dataset.ln].nome=i.value.trim()); if($$('[data-fv]',el).length) ED.funcoes=$$('[data-fv]',el).map(x=>({nome:x.dataset.fn,vende:x.value==='1',oculta:!!funcoesCfg(ED).find(f=>f.nome===x.dataset.fn)?.oculta}));
   $$('[data-lt]',el).forEach(i=>ED.lideres[+i.dataset.lt].turno=i.value===''?null:+i.value); $$('[data-lhi]',el).forEach(i=>ED.lideres[+i.dataset.lhi].ini=i.value); $$('[data-lhf]',el).forEach(i=>ED.lideres[+i.dataset.lhf].fim=i.value); if($('#lPorH',el)) ED.vendaPorHorario=$('#lPorH',el).checked;
   $$('[data-la]',el).forEach(i=>ED.lideres[+i.dataset.la].ativo=i.checked);
   $$('[data-cn]',el).forEach(i=>ED.categorias[+i.dataset.cn].nome=i.value.trim());
@@ -1774,6 +1811,7 @@ function lerCampos(el){ if(!ED) return; const v=s=>el.querySelector(s);
   $$('[data-on]',el).forEach(i=>ED.obrigacoes[+i.dataset.on].nome=i.value.trim());
   if(el.querySelector('[data-an]')){ const A0=ED.atalhos||ATALHOS_PADRAO; ED.atalhos=$$('[data-an]',el).map(i=>{ const n=i.dataset.an, q=$$(`[data-aq="${n}"]`,el).filter(x=>x.checked).map(x=>x.value); return {id:A0[+n]?.id||uid(),nome:i.value.trim(),url:el.querySelector(`[data-au="${n}"]`).value.trim(),quem:q.length?q:['todos'],tipo:el.querySelector(`[data-at="${n}"]`)?.value||'opc'} }) }
   if(el.querySelector('[data-de]')){ ED.destinos={}; $$('[data-de]',el).forEach(i=>ED.destinos[i.dataset.de]={email:i.value.trim()}) }
+  lerLayout(el); lerTabela(el); lerApps(el);
   if(el.querySelector('[data-fq]')) ED.feedQuem=$$('[data-fq]',el).filter(i=>i.checked).map(i=>i.dataset.fq);
   if(el.querySelector('[data-crh]')) ED.chatRH=$$('[data-crh]',el).filter(i=>i.checked).map(i=>i.dataset.crh);
   if(el.querySelector('[data-bv]')){ const O={...(ED.blocosOcultos||{})}, P=el.querySelector('[data-bvlist]').dataset.bvlist; O[P]=[]; $$('[data-bv]',el).forEach(i=>{ const id=i.dataset.bv.split('|')[1]; if(!i.checked) O[P].push(id) }); ED.blocosOcultos=O }
@@ -1789,6 +1827,7 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
   $$('[data-lr]',el).forEach(b=>b.onclick=async()=>{lerCampos(el);const l=ED.lideres[+b.dataset.lr]; if(await confirmar(`Remover ${l.nome}? O histórico dele continua nos relatórios.`,'Remover')){ED.lideres.splice(+b.dataset.lr,1);vAjustes()}});
   $$('[data-foto]',el).forEach(inp=>inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; lerCampos(el); const l=ED.lideres[+inp.dataset.foto];
     try{ const img=await reduzirFoto(f); await Store.salvarFoto(ED.codigo,l.id,img); S.fotos[ED.codigo+'-'+l.id]=img; toast('Foto salva'); vAjustes() }catch{ toast('Não consegui salvar a foto') } });
+  $$('[data-fo],[data-fm]',el).forEach(x=>x.onclick=()=>{ lerCampos(el); const n=x.dataset.fo||x.dataset.fm, ocul=!!x.dataset.fo; if(ocul&&(ED.colaboradores||[]).some(k=>k.ativo!==false&&semAc(k.funcao||'')===semAc(n))) return toast('Tem colaborador ativo com essa função: troque a função dele antes.'); const L=(ED.funcoes||[]).filter(f=>semAc(f.nome)!==semAc(n)), f0=funcoesCfg(ED).find(f=>semAc(f.nome)===semAc(n)); L.push({nome:n,vende:f0?.vende!==false,oculta:ocul}); ED.funcoes=L; vAjustes() });
   $$('[data-fr]',el).forEach(x=>x.onclick=()=>{ lerCampos(el); const n=x.dataset.fr; if((ED.colaboradores||[]).some(k=>k.ativo!==false&&semAc(k.funcao||'')===semAc(n))) return toast('Tem colaborador ativo com essa função: troque a função dele antes.'); ED.funcoes=(ED.funcoes||[]).filter(f=>semAc(f.nome)!==semAc(n)); vAjustes() });
   on('#fMais',async()=>{ lerCampos(el); const r=await dialogo(`<h3>Nova função</h3><label class="f">Nome<input id="fnN" maxlength="40" placeholder="Ex.: Auxiliar administrativo"></label><label class="f">Tipo<select id="fnV"><option value="0">Sem venda (administrativo/apoio)</option><option value="1">Vendedor</option></select></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Criar',ler:d=>({nome:$('#fnN',d).value.trim(),vende:$('#fnV',d).value==='1'})}]);
     if(!r||!r.nome) return; if(funcoesCfg(ED).some(f=>semAc(f.nome)===semAc(r.nome))) return toast('Essa função já existe'); ED.funcoes=(ED.funcoes||[]).concat([{nome:r.nome,vende:r.vende}]); vAjustes(); toast('Função criada. Toque em Salvar alterações.') });
@@ -1796,6 +1835,10 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
     [{t:'Cancelar',cls:'alt',v:null},{t:'Incluir',ler:d=>({cod:$('#ncC',d).value.trim(),nome:$('#ncN',d).value.trim().toUpperCase(),funcao:$('#ncF',d).value,ini:$('#ncI',d).value,fim:$('#ncO',d).value})}]);
     if(!r) return; if(!/^[A-Za-z0-9-]+$/.test(r.cod)||!r.nome) return toast('Informe o código (letras/números) e o nome'); ED.colaboradores=ED.colaboradores||[]; if(ED.colaboradores.some(k=>String(k.cod)===r.cod)) return toast('Este código já está cadastrado');
     ED.colaboradores.push({cod:r.cod,nome:r.nome,funcao:r.funcao,ini:r.ini,fim:r.fim,ativo:true,lider:'',lideres:[],escalas:[{desde:hojeReal().slice(0,8)+'01',tipo:'diario',base:''}]}); S.ajAberto=ED.colaboradores.length-1; vAjustes(); toast('Incluído. Defina a escala e toque em Salvar alterações.') });
+  if($('#apP',el)) $('#apP',el).onchange=e=>{ lerCampos(el); S.apP=e.target.value; vAjustes() };
+  on('#lyNovo',async()=>{ lerCampos(el); const r=await dialogo('<h3>Novo menu</h3><div class="grid2"><label class="f">Ícone<input id="lyI" value="📈" maxlength="4"></label><label class="f">Nome<input id="lyN" maxlength="16" placeholder="Gráficos"></label></div>',[{t:'Cancelar',cls:'alt',v:null},{t:'Criar',ler:d=>({ic:$('#lyI',d).value.trim()||'📁',nome:$('#lyN',d).value.trim()})}]); if(!r||!r.nome) return; ED.layout=ED.layout||{}; ED.layout.menus=(ED.layout.menus||[]).concat([{id:Math.random().toString(36).slice(2,7),...r}]); vAjustes(); toast('Menu criado. Escolha os blocos dele e toque em Salvar alterações.') });
+  on('#lyPadrao',()=>{ lerCampos(el); ED.layout={menus:ED.layout?.menus||[]}; vAjustes(); toast('Ordem e menus dos blocos voltaram ao padrão. Toque em Salvar alterações.') });
+  $$('[data-lmx]',el).forEach(b=>b.onclick=()=>{ lerCampos(el); const m=ED.layout.menus[+b.dataset.lmx]; ED.layout.menus.splice(+b.dataset.lmx,1); for(const k in ED.layout.bloco||{}) if(ED.layout.bloco[k]==='m-'+m.id) delete ED.layout.bloco[k]; vAjustes() });
   on('#bvTudo',()=>{ $$('[data-bv]',el).forEach(i=>i.checked=true) }); if($('#bvP',el)) $('#bvP',el).onchange=e=>{ lerCampos(el); S.bvP=e.target.value; vAjustes() };
   on('#kPuxar',async()=>{ lerCampos(el); try{ await carregarDias([ED.codigo],addDias(hoje(),-31),hoje()) }catch{} ED.colaboradores=ED.colaboradores||[]; let n=0;
     for(const dv of Object.values(S.vend)) if(dv.posto===ED.codigo) for(const [vd,nm] of Object.entries(dv.nomes||{})) if(!ED.colaboradores.some(k=>String(k.cod)===vd)){ ED.colaboradores.push({cod:vd,nome:nm,funcao:'',ini:'',fim:'',lider:'',ativo:true}); n++ }
@@ -1864,10 +1907,14 @@ function preencherPostos(){ const s=$('#selPosto'); const cods=Object.keys(S.cfg
   s.innerHTML=cods.map(c=>`<option value="${esc(c)}">${esc(c+' - '+S.cfgs[c].nome)}</option>`).join('')+(cods.length>1?'<option value="REDE">Toda a rede</option>':'');
   s.value=S.posto||''; s.style.display=cods.length?'':'none';
   $('#subttl').textContent=(S.posto==='REDE'?'Toda a rede Pichilau':S.posto?`${S.posto} - ${S.cfgs[S.posto].nome}`:'Postos Pichilau')+(S.eu?.nome?' · '+S.eu.nome:'') }
-const VIEWS={parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
-function rota(){ let v=(location.hash||'#inicio').slice(1); if(!VIEWS[v]) v='inicio';
-  $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); $$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)); $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page')});
-  window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null; VIEWS[v]() }
+const VIEWS={mural:()=>vInicio($('#v-mural'),'mural'),tarefas:vTarefas,parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
+function rota(){ let v=(location.hash||'#inicio').slice(1); const cust=v.startsWith('m-')&&(cfgDe(S.posto)?.layout?.menus||[]).some(m=>'m-'+m.id===v); if(!VIEWS[v]&&!cust) v='inicio';
+  montarNav(); $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+(cust?'menu':v))); $$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)); $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page')});
+  window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null;
+  if(cust) return vInicio($('#v-menu'),v);
+  /* 2.24.0: blocos que o gerente pôs neste menu aparecem embaixo da tela dele */
+  Promise.resolve(VIEWS[v]()).then(()=>{ const cfg=cfgDe(S.posto); if(!cfg||v==='inicio'||v==='mural'||S.posto==='REDE') return; const ids=Object.entries(cfg.layout?.bloco||{}).filter(([,m])=>m===v).map(([id])=>id); if(!ids.length) return;
+    const sec=$('#v-'+v); if(!sec||sec.querySelector('#blkExtra')) return; const d=document.createElement('div'); d.id='blkExtra'; sec.appendChild(d); vInicio(d,v) }).catch(e=>console.error(e)) }
 $('#selPosto').onchange=e=>{S.posto=e.target.value;lsSet('posto',S.posto);S.parcSel=null;ED=null;preencherPostos();rota();if($('#notas'))notasRender()};
 addEventListener('hashchange',rota);
 /* ---------- servidor (GitHub Pages + Apps Script) ---------- */
@@ -1946,7 +1993,7 @@ async function iniciar(){
 }
 /* ===================== v2.15: tela larga, anotações, anexar único, bombas, destaques, ficha, líder ===================== */
 /* ---------- períodos ---------- */
-const PER2=[['hora','Agora'],['dia','Dia'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['faixa','📅 De/até']];
+const PER2=[['dia','Dia'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['faixa','📅 De/até']];
 /* 2.18.0: período escolhido (De/até), o mesmo para todos os blocos; começa no mês atual */
 function faixaIni(){ const t=hoje(); if(!S.fDe) S.fDe=t.slice(0,8)+'01'; if(!S.fAte) S.fAte=t; }
 function faixaHtml(){ faixaIni(); return `<div class="faixa row" style="gap:8px;margin:6px 2px;flex-wrap:wrap"><label class="small">De <input type="date" data-fde value="${S.fDe}" style="width:auto"></label><label class="small">até <input type="date" data-fate value="${S.fAte}" style="width:auto"></label></div>` }
@@ -2003,7 +2050,7 @@ function dlgLargo(html){ let d=$('#dlgG'); if(!d){ d=document.createElement('dia
   d.innerHTML=`<div class="row" style="justify-content:flex-end;position:sticky;top:-18px;background:var(--card);z-index:2;margin:-6px 0 0"><button class="btn alt sm" data-fechar>Fechar ✕</button></div>`+html; d.querySelector('[data-fechar]').onclick=()=>d.close(); if(!d.open) d.showModal(); return d }
 
 /* ---------- bloco: bombas do posto (filtro dia/hora/semana/mês/ano) ---------- */
-function blocoBombas(box,cfg){ if(!box) return; const k=S.bombPer||'mes', R=resumoPer(cfg,k), cm=cfgMes(cfg,hoje());
+function blocoBombas(box,cfg){ if(!box) return; if(S.bombPer==='hora') S.bombPer='dia'; const k=S.bombPer||'dia', R=resumoPer(cfg,k), cm=cfgMes(cfg,hoje());
   const itens=[...grupo(cm,'comb').map(c=>({key:c.id,rot:c.nome})),{key:'comb',rot:'Combustíveis (total)'},{key:'mix',rot:'Mix de produtos'}];
   const html=itens.map((x,i)=>{ const un=unDe(cfg,x.key), r=valDe(cfg,R.v,x.key), m=valDe(cfg,R.m,x.key), ma=valDe(cfg,R.ma,x.key);
     return `<div class="bomba-box" data-bk="${x.key}" role="button" tabindex="0" title="Toque para ver detalhes"><div class="bomba-rot">${esc(x.rot)}</div>${svgBomba({id:'b'+i+x.key,rot:x.rot,r,m,ma:k==='hora'?null:ma,un})}<div class="small muted">meta ${fmtUc(m,un)}${m&&r<m?` · falta ${fmtUc(m-r,un)}`:m?' · bateu ✓':''}</div></div>` }).join('');
@@ -2021,10 +2068,15 @@ function vendasItensPer(cfg,de,ate){ const o={}; for(let d=de;d<=ate;d=addDias(d
 function prodPer(cfg,key,de,ate){ const P={}; for(let d=de;d<=ate;d=addDias(d,1)){ const dd=S.dias[cfg.codigo+'_'+d], u=ultimo(dd); if(!u) continue;
   for(const it of u.itens||[]){ const c=catDoItem(cfg,it); if(!c) continue; if(key==='comb'||key==='mix'){ if(c.grupo!==key) continue } else if(c.id!==key) continue;
     const x=P[it.c]=P[it.c]||{n:dd.nomes?.[it.c]||it.n||it.c,q:0,v:0,un:c.un}; x.q+=+it.q||0; x.v+=+it.v||0 } } return Object.values(P) }
-function horasDia(cfg,key,d){ const dd=S.dias[cfg.codigo+'_'+d], ps=parciaisOrd(dd); const out=[]; let ant=null;
-  for(const p of ps){ const v=valDe(cfg,calc(cfgMes(cfg,d),p.itens).v,key), va=ant?valDe(cfg,calc(cfgMes(cfg,d),ant.itens).v,key):0; const ini=ant?hmin(ant.h):0, fim=hmin(p.h);
-    const m=cfgMes(cfg,d).categorias.filter(c=>key==='comb'||key==='mix'?c.grupo===key:c.id===key).reduce((a,c)=>a+(+c.meta||0)*(share(cfg.codigo,c.id,fim)-share(cfg.codigo,c.id,ini)),0);
-    out.push({rot:(ant?ant.h:'00:00')+'–'+p.h,v:v-va,m}); ant=p } return out }
+function horasDia(cfg,key,d){ const dd=S.dias[cfg.codigo+'_'+d], ps=parciaisOrd(dd), cm=cfgMes(cfg,d), cats=cm.categorias.filter(c=>key==='comb'||key==='mix'?c.grupo===key:c.id===key);
+  /* 2.24.0: uma barra por hora. Entre duas parciais a venda é repartida pelas horas no ritmo normal do posto (curva). */
+  const H=[...Array(24)].map((_,i)=>({rot:pad(i)+'h',v:0,m:cats.reduce((a,c)=>a+(+c.meta||0)*(share(cfg.codigo,c.id,(i+1)*60)-share(cfg.codigo,c.id,i*60)),0)}));
+  let ant=null, ultimo=0;
+  for(const p of ps){ const fim=p.tipo==='fech'&&p.turno===cm.fechamentos.length-1?1440:hmin(p.h), ini=ant?ant.fim:0; if(fim<=ini) continue; const vAt=calc(cm,p.itens).v, vAn=ant?ant.v:zeros(cfg);
+    for(const c of cats){ const dv=(vAt[c.id]||0)-(vAn[c.id]||0), tot=share(cfg.codigo,c.id,fim)-share(cfg.codigo,c.id,ini);
+      for(let h=Math.floor(ini/60);h<Math.ceil(fim/60)&&h<24;h++){ const a=Math.max(ini,h*60), b=Math.min(fim,h*60+60); if(b<=a) continue; const w=tot>1e-9?(share(cfg.codigo,c.id,b)-share(cfg.codigo,c.id,a))/tot:(b-a)/(fim-ini); H[h].v+=dv*w } }
+    ant={fim,v:vAt}; ultimo=fim }
+  const ateH=d<hojeReal()?24:Math.max(1,Math.ceil(ultimo/60)); return H.slice(0,ateH) }
 function metaColPer(cfg,k,de,ate){ const o=zeros(cfg); if(!k) return o; for(let d=de;d<=ate;d=addDias(d,1)){ if(!trabalha(k,d)) continue; const md=metaDiaColab(cfg,k,d); if(md) cfg.categorias.forEach(c=>o[c.id]+=md[c.id]||0) } return o }
 function detalheCatV215(cfg,key){ S.dcPer=S.dcPer||S.bombPer||'mes'; S.dcVer=S.dcVer||'tempo'; const un=unDe(cfg,key);
   const pinta=()=>{ const k=S.dcPer, P=perDatas(k), R=resumoPer(cfg,k), r=valDe(cfg,R.v,key), m=valDe(cfg,R.m,key); let corpo='';
@@ -2049,7 +2101,7 @@ function detalheCatV215(cfg,key){ S.dcPer=S.dcPer||S.bombPer||'mes'; S.dcVer=S.d
   pinta() }
 
 /* ---------- barra de destaques ---------- */
-function destaques(box,cfg){ if(!box) return; const k=S.destPer||'mes', P=perDatas(k==='hora'?'dia':k), ag=colabAgg(cfg,P.de,P.ate), out=[];
+function destaques(box,cfg){ if(!box) return; if(S.destPer==='hora') S.destPer='dia'; const k=S.destPer||'mes', P=perDatas(k==='hora'?'dia':k), ag=colabAgg(cfg,P.de,P.ate), out=[];
   const L=agregarLideres(cfg.codigo,P.de,P.ate); let bl=null; for(const id in L){ if(id==='_') continue; const a=L[id], mc=somaG(cfg,a.m,'comb'), mm=somaG(cfg,a.m,'mix'); if(!mc&&!mm) continue; const sc=((mc?somaG(cfg,a.v,'comb')/mc:0)+(mm?somaG(cfg,a.v,'mix')/mm:0))/((mc?1:0)+(mm?1:0)); if(!bl||sc>bl.sc) bl={id,a,sc} }
   out.push(bl?{t:'Líder destaque',n:bl.a.nome,ck:'lid:'+bl.id,x:fmtP(bl.sc)+' da meta (média comb. e mix)',foto:bl.id}:{t:'Líder destaque',n:'–',x:'sem dados no período'});
   const cols=Object.entries(ag).map(([vd,a])=>{ const kk=colab(cfg,vd), mt=metaColPer(cfg,kk,P.de,P.ate); return {vd,k:kk,nome:kk?.nome||a.nome,fn:kk?.funcao||'',v:a.v,mc:somaG(cfg,mt,'comb'),mm:somaG(cfg,mt,'mix')} }).filter(x=>naEquipe(cfg,x.vd));
@@ -2376,7 +2428,7 @@ const ehComb=(cfg,key)=>key==='comb'||(cfg.categorias.find(c=>c.id===key)?.grupo
 const desenho=(cfg,key,o)=>ehComb(cfg,key)?svgBomba(o):svgFrasco(o);
 
 /* ---------- bombas e frascos no Início ---------- */
-function blocoBombas(box,cfg){ if(!box) return; const k=S.bombPer||'mes', R=resumoPer(cfg,k), cm=cfgMes(cfg,hoje());
+function blocoBombas(box,cfg){ if(!box) return; if(S.bombPer==='hora') S.bombPer='dia'; const k=S.bombPer||'dia', R=resumoPer(cfg,k), cm=cfgMes(cfg,hoje());
   const it=(x,i)=>{ const un=unDe(cfg,x.key), r=valDe(cfg,R.v,x.key), m=valDe(cfg,R.m,x.key), ma=valDe(cfg,R.ma,x.key);
     return `<div class="bomba-box ${x.tot?'tot':''}" data-bk="${x.key}" role="button" tabindex="0" title="Toque para ver detalhes"><div class="bomba-rot">${esc(x.rot)}</div>${desenho(cfg,x.key,{id:'b'+i+x.key,rot:x.rot,r,m,ma:k==='hora'?null:ma,un})}<div class="small muted">meta ${fmtUc(m,un)}${m&&r<m?` · falta ${fmtUc(m-r,un)}`:m?' · bateu ✓':''}</div></div>` };
   const comb=[...grupo(cm,'comb').map(c=>({key:c.id,rot:c.nome})),{key:'comb',rot:'Combustíveis',tot:1}], mix=[...grupo(cm,'mix').map(c=>({key:c.id,rot:c.nome})),{key:'mix',rot:'Mix de produtos',tot:1}];
@@ -2429,7 +2481,7 @@ function detalheCat(cfg,key){ S.dcVer=S.dcVer||'tempo'; if(S.dcVer!=='tempo') re
     const d=dlgLargo(`<h3 style="margin-top:0">${esc(nomeKey(cfg,key))} – ${esc(cfg.nome)}</h3>
       ${chipsHtml([['tempo','⏱ Tempo'],['colab','👤 Colaborador'],['caixa','💰 Caixa'],['produto','📦 Produto'],['lider','⭐ Líder'],['cliente','🚚 Clientes']],'tempo','data-dv')}
       <div style="margin-top:8px">${chipsHtml(MODOS_T,modo,'data-dm')}</div>
-      <div class="card" style="margin-top:8px"><div class="row" style="justify-content:space-between"><b>Total: ${fmtUc(tot,un)}${totM?' de '+fmtUc(totM,un)+` <span style="color:${corP(tot/totM)}">(${fmtP(tot/totM)})</span>`:''}</b><span class="small muted">barra = vendido · tracejado grosso = meta${modo==='horas'?' · cada barra = entre uma parcial e a seguinte':''}</span></div>${barrasV(C,un)}
+      <div class="card" style="margin-top:8px"><div class="row" style="justify-content:space-between"><b>Total: ${fmtUc(tot,un)}${totM?' de '+fmtUc(totM,un)+` <span style="color:${corP(tot/totM)}">(${fmtP(tot/totM)})</span>`:''}</b><span class="small muted">barra = vendido · tracejado grosso = meta${modo==='horas'?' · uma barra por hora (entre duas parciais, repartido pelo ritmo normal do posto)':''}</span></div>${barrasV(C,un)}
       <div class="scroll"><table class="t small"><thead><tr><th></th>${C.map(c=>`<th>${esc(c.rot)}</th>`).join('')}</tr></thead><tbody><tr><td>Vendido</td>${C.map(c=>`<td>${fmtN(c.v,0)}</td>`).join('')}</tr><tr><td>Meta</td>${C.map(c=>`<td>${c.m?fmtN(c.m,0):'–'}</td>`).join('')}</tr><tr><td>%</td>${C.map(c=>`<td style="color:${corPM(c.v,c.m)}">${c.m?fmtP(c.v/c.m):'–'}</td>`).join('')}</tr></tbody></table></div></div>`);
     $$('[data-dm]',d).forEach(b=>b.onclick=()=>{S.dcModo=b.dataset.dm;pinta()}); $$('[data-dv]',d).forEach(b=>b.onclick=()=>{ S.dcVer=b.dataset.dv; if(S.dcVer==='tempo') pinta(); else detalheCatV215(cfg,key) }) };
   pinta() }
@@ -2442,7 +2494,7 @@ function liderPrincipal(cfg,k,data){ data=data||hoje(); const ids=lideresNaData(
   return best?[best.l.nome]:[] }
 
 /* ---------- destaques com período e dias trabalhados ---------- */
-function destaques(box,cfg){ if(!box) return; const k=S.destPer||'mes', P=perDatas(k), ate=P.ate, ag=colabAgg(cfg,P.de,ate), out=[], nd=nDias(P.de,ate);
+function destaques(box,cfg){ if(!box) return; if(S.destPer==='hora') S.destPer='dia'; const k=S.destPer||'mes', P=perDatas(k), ate=P.ate, ag=colabAgg(cfg,P.de,ate), out=[], nd=nDias(P.de,ate);
   const L=agregarLideres(cfg.codigo,P.de,ate); let bl=null;
   for(const id in L){ if(id==='_') continue; const a=L[id], mc=somaG(cfg,a.m,'comb'), mm=somaG(cfg,a.m,'mix'), rc=somaG(cfg,a.v,'comb'), rm=somaG(cfg,a.v,'mix'); if((!mc&&!mm)||(rc<=0&&rm<=0)) continue;
     const sc=((mc?rc/mc:0)+(mm?rm/mm:0))/((mc?1:0)+(mm?1:0)); if(!bl||sc>bl.sc) bl={id,a,sc,rc,rm,mc,mm} }
@@ -2593,13 +2645,130 @@ async function pedidoApp(cfg){ const r=await dialogo(`<h3>💡 Pedir algo no app
 async function verPedidos(cfg){ const L=(await regLer('pedidoApp',{de:addDias(hojeReal(),-365),forcar:true})).reverse();
   await dialogo(`<h3>Pedidos para o app</h3><div style="max-height:60vh;overflow:auto">${L.length?L.map(p=>`<div class="cat"><b>${esc(p.por)}</b> <span class="small muted">${esc(p.funcao||'')} · ${esc(dataBR(String(p.em).slice(0,10)))}</span><p style="white-space:pre-wrap;margin:4px 0">${esc(p.texto)}</p>${arqsHtml(p)}</div>`).join(''):'<p class="muted">Nenhum pedido ainda.</p>'}</div>`,[{t:'Fechar',v:null}],d=>ligarArqs(d)) }
 
+/* ---------- 2.24.0: tabela no formato da parcial (linhas e colunas que o gerente escolhe) ---------- */
+const COLS_TAB=[['v','Venda'],['m','Meta'],['f','Falta'],['p','Projeção'],['pct','%']];
+function linhasPadrao(cfg){ const acha=rx=>cfg.categorias.find(c=>rx.test(semAc(c.nome)))?.id; return ['comb',acha(/DURA/),acha(/CAR ?CARE/),acha(/ADITIV/),acha(/LUBRIF/),acha(/ARLA/)].filter(Boolean) }
+function linhasTabela(cfg){ const L=cfg.tabLinhas; return L&&L.length?L.filter(k=>k==='comb'||k==='mix'||cfg.categorias.some(c=>c.id===k)):linhasPadrao(cfg) }
+function colunasTabela(cfg){ const C=cfg.tabColunas; return C&&C.length?C.filter(k=>COLS_TAB.some(x=>x[0]===k)):COLS_TAB.map(x=>x[0]) }
+const rotLinha=(cfg,k)=>k==='comb'?'Combustível':k==='mix'?'Mix (total)':cfg.categorias.find(c=>c.id===k)?.nome||k;
+/** Números de uma linha: venda, meta do período, falta, projeção (pelo ritmo até agora) e % (venda ÷ meta até agora). */
+function numLinha(cfg,o,k){ const v=valDe(cfg,o.v,k), m=valDe(cfg,o.m,k), ma=valDe(cfg,o.ma||o.m,k), p=ma>0.001?v/ma*m:v; return {v,m,f:Math.max(0,m-v),p,pct:ma>0.001?v/ma:null,un:unDe(cfg,k)} }
+function miniTabela(cfg,o){ const L=linhasTabela(cfg), C=colunasTabela(cfg), nome=Object.fromEntries(COLS_TAB);
+  const cel=(x,c)=>c==='pct'?`<td style="color:${x.pct==null?'var(--muted)':corP(x.pct)};font-weight:700">${x.pct==null?'–':fmtP(x.pct)}</td>`:c==='f'?`<td class="${x.f>0?'neg':'pos'}">${x.f>0?fmtUc(x.f,x.un):'✓'}</td>`:c==='p'?`<td style="color:${x.m?corP(x.p/x.m):'inherit'}">${fmtUc(x.p,x.un)}</td>`:`<td>${fmtUc(x[c],x.un)}</td>`;
+  return `<table class="t mini"><thead><tr><th></th>${C.map(c=>`<th>${nome[c]}</th>`).join('')}</tr></thead><tbody>${L.map(k=>{ const x=numLinha(cfg,o,k); return `<tr class="${k==='comb'||k==='mix'?'sub':''}"><td>${esc(rotLinha(cfg,k))}</td>${C.map(c=>cel(x,c)).join('')}</tr>` }).join('')}</tbody></table>` }
+/** Imagem (PNG) da mini tabela, para mandar no WhatsApp. */
+function imgMini(cfg,titulo,sub,o){ const L=linhasTabela(cfg), C=colunasTabela(cfg), nome=Object.fromEntries(COLS_TAB), W=720, lh=44, H=120+lh*(L.length+1)+30, cv=document.createElement('canvas'); cv.width=W*2; cv.height=H*2;
+  const g=cv.getContext('2d'); g.scale(2,2); g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.fillStyle='#13509B'; g.fillRect(0,0,W,76); g.fillStyle='#fff'; g.font='bold 24px Arial'; g.fillText(titulo,18,34); g.font='15px Arial'; g.fillText(sub,18,60);
+  const x0=230, cw=(W-x0-14)/C.length; let y=108; g.font='bold 15px Arial'; g.fillStyle='#13509B'; C.forEach((c,i)=>{ g.textAlign='right'; g.fillText(nome[c],x0+cw*(i+1)-8,y) }); g.textAlign='left';
+  L.forEach((k,j)=>{ const x=numLinha(cfg,o,k); y=108+lh*(j+1); if(j%2===0){ g.fillStyle='#F2F5F9'; g.fillRect(8,y-28,W-16,lh) } g.fillStyle='#16202C'; g.font=(k==='comb'||k==='mix'?'bold ':'')+'17px Arial'; g.fillText(rotLinha(cfg,k),18,y);
+    C.forEach((c,i)=>{ const t=c==='pct'?(x.pct==null?'–':fmtP(x.pct)):c==='f'?(x.f>0?fmtUc(x.f,x.un):'✓'):fmtUc(x[c],x.un); g.fillStyle=c==='pct'&&x.pct!=null?corP(x.pct):c==='f'&&x.f>0?'#C62828':'#16202C'; g.textAlign='right'; g.fillText(t,x0+cw*(i+1)-8,y); g.textAlign='left' }) });
+  g.fillStyle='#8A94A3'; g.font='12px Arial'; g.fillText('Parciais de Venda · '+(cfgDe(S.posto)?.nome||''),18,H-12); return cv }
+/** Venda e metas de um colaborador no período (o:{v,m,ma}). */
+function numColab(cfg,k,P,ca){ const vd=String(k.cod), t=hojeReal(), v=(ca[vd]?.v)||zeros(cfg), m=metaColPer(cfg,k,P.de,P.fim), ma=zeros(cfg);
+  if(P.ate<t) Object.assign(ma,metaColPer(cfg,k,P.de,P.ate)); else { const a=metaColPer(cfg,k,P.de,addDias(t,-1)); cfg.categorias.forEach(c=>ma[c.id]=a[c.id]||0);
+    if(trabalha(k,t)){ const md=metaDiaColab(cfg,k,t), agora=hmin(agoraHM()); if(md) cfg.categorias.forEach(c=>ma[c.id]+=(md[c.id]||0)*Math.max(.05,share(cfg.codigo,c.id,agora))) } }
+  return {v,m,ma} }
+const somaO=(cfg,L)=>{ const o={v:zeros(cfg),m:zeros(cfg),ma:zeros(cfg)}; L.forEach(x=>['v','m','ma'].forEach(f=>cfg.categorias.forEach(c=>o[f][c.id]+=x[f][c.id]||0))); return o };
+/** Confere o relatório de vendedores com a parcial da mesma hora (comb. em L e mix em R$). */
+function conferenciaVend(cfg,d){ const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv); if(!u) return null; const cm=cfgMes(cfg,d), pv=porVend(cm,u.itens), tv=zeros(cfg); Object.values(pv).forEach(x=>cfg.categorias.forEach(c=>tv[c.id]+=x[c.id]||0));
+  const ps=parciaisOrd(S.dias[cfg.codigo+'_'+d]); let p=null; for(const x of ps){ if(Math.abs(hmin(x.h)-hmin(u.h))<=20) p=x } if(!p) return {h:u.h,sem:true};
+  const vp=calc(cm,p.itens).v, dc=somaG(cfg,tv,'comb')-somaG(cfg,vp,'comb'), dx=somaG(cfg,tv,'mix')-somaG(cfg,vp,'mix'); return {h:u.h,hp:p.h,dc,dx,ok:Math.abs(dc)<1&&Math.abs(dx)<1} }
+function htmlConferencia(cfg,d){ const c=conferenciaVend(cfg,d); if(!c) return ''; if(c.sem) return `<p class="small muted">Relatório de vendedores das ${esc(c.h)}: não há parcial do B2Click no mesmo horário para conferir.</p>`;
+  return c.ok?`<p class="small" style="color:var(--ok,#1C7A33)">✓ Vendedores das ${esc(c.h)} batem com a parcial das ${esc(c.hp)}.</p>`:`<p class="small" style="color:#C62828">⚠ Vendedores das ${esc(c.h)} não batem com a parcial das ${esc(c.hp)}: diferença ${sinal(c.dc,'L')} em combustível e ${sinal(c.dx,'R$')} no mix.</p>` }
+/** Bloco: vendas da equipe (ou de todos) no formato da parcial, filtro dia/mês/ano, imagem por colaborador ou total. */
+async function blocoVendasEquipe(box,cfg){ if(!box) return; const k=S.veqPer||'dia', P=perDatas(k), ls=(cfg.lideres||[]).filter(l=>l.ativo!==false);
+  let lid=souLider()?S.eu.lider:(S.veqLid??'*'); if(k!=='dia'){ try{ await carregarDias([cfg.codigo],P.de,P.ate) }catch{} }
+  const ca=colabAgg(cfg,P.de,P.ate); let K=(cfg.colaboradores||[]).filter(x=>x.ativo!==false&&vendeK(cfg,x)&&!ehLiderK(cfg,x));
+  if(lid&&lid!=='*'){ const ag=agregarLideres(cfg.codigo,P.de,P.ate), dono={}; for(const id in ag){ for(const vd in ag[id].equipe||{}){ const e=ag[id].equipe[vd], w=somaG(cfg,e.v,'comb')+somaG(cfg,e.m,'comb')+somaG(cfg,e.v,'mix')/10; if(!dono[vd]||w>dono[vd].w) dono[vd]={id,w} } }
+    K=K.filter(x=>dono[String(x.cod)]?.id===lid||(!dono[String(x.cod)]&&(x.lider===lid||(x.lideres||[]).includes(lid)))) }
+  const L=K.map(x=>({k:x,o:numColab(cfg,x,P,ca)})).filter(x=>somaG(cfg,x.o.v,'comb')+somaG(cfg,x.o.v,'mix')+somaG(cfg,x.o.m,'comb')>0).sort((a,b)=>somaG(cfg,b.o.v,'comb')-somaG(cfg,a.o.v,'comb'));
+  const tot=somaO(cfg,L.map(x=>x.o)), nomeL=lid==='*'?'Todos os colaboradores':(ls.find(l=>l.id===lid)?.nome||''), per=k==='dia'?dataBR(P.de):nomePer(P.de,P.fim);
+  box.innerHTML=`${chipsHtml([['dia','Dia'],['mes','Mês'],['ano','Ano'],['faixa','📅 De/até']],k,'data-veq')}${souLider()?'':`<label class="f" style="max-width:280px;margin:6px 0">Equipe<select id="veqL"><option value="*">Todos os colaboradores</option>${ls.map(l=>`<option value="${l.id}" ${l.id===lid?'selected':''}>${esc(l.nome)}</option>`).join('')}</select></label>`}
+   ${htmlConferencia(cfg,P.ate)}
+   <div class="card" style="padding:8px;margin:6px 0"><div class="row" style="justify-content:space-between"><b>${esc(nomeL)} · ${esc(per)}</b><button class="btn alt sm" data-veqimg="*">🖼 Imagem do total</button></div>${miniTabela(cfg,tot)}</div>
+   <div class="veqgrid">${L.map((x,i)=>`<div class="card" style="padding:8px;margin:6px 0"><div class="row" style="justify-content:space-between"><span><b>${esc(x.k.nome.split(' ').slice(0,3).join(' '))}</b> <span class="small muted">${esc(x.k.funcao||'')} ${esc(x.k.ini?x.k.ini+'–'+x.k.fim:'')}</span></span><button class="btn alt sm" data-veqimg="${i}">🖼 Imagem</button></div>${miniTabela(cfg,x.o)}</div>`).join('')||'<p class="small muted">Sem vendas nem metas no período.</p>'}</div>
+   <div id="veqOut"></div><p class="small muted">Projeção = ritmo até agora levado até o fim do período. % = venda ÷ meta até agora. Linhas e colunas: Ajustes › Tabela da parcial e tiras.</p>`;
+  $$('[data-veq]',box).forEach(b=>b.onclick=()=>{ S.veqPer=b.dataset.veq; blocoVendasEquipe(box,cfg) }); if($('#veqL',box)) $('#veqL',box).onchange=e=>{ S.veqLid=e.target.value; blocoVendasEquipe(box,cfg) };
+  $$('[data-veqimg]',box).forEach(b=>b.onclick=async()=>{ await fontes(); const i=b.dataset.veqimg, x=i==='*'?{k:{nome:nomeL},o:tot}:L[+i]; const t=x.k.nome.split(' ').slice(0,3).join(' ');
+    mostrarImagem($('#veqOut',box),imgMini(cfg,t,per+(i==='*'?'':' · '+(x.k.funcao||'')),x.o),'vendas_'+semAc(t).replace(/\W+/g,'_')+'.png','',emailDe(cfg)); $('#veqOut',box).scrollIntoView({behavior:'smooth'}) }) }
+
+/* ---------- 2.24.0: tarefas e lembretes do gerente ---------- */
+const STATUS_PAD=['A fazer','Fazendo','Feito'];
+const statusTarefa=cfg=>(cfg.tarefaStatus&&cfg.tarefaStatus.length?cfg.tarefaStatus:STATUS_PAD);
+function tarefaMinha(cfg,t){ const p=t.para||{}, eu=String(S.eu?.codigo||'').toLowerCase(), pf=perfilVis(cfg); return !pf||(p.perfis||[]).includes('todos')||(p.perfis||[]).includes(pf)||(p.cods||[]).map(x=>String(x).toLowerCase()).includes(eu) }
+const paraTxt=(cfg,t)=>{ const p=t.para||{}, P=Object.fromEntries([['todos','Todos'],...perfisVis(cfg)]); return [...(p.perfis||[]).map(x=>P[x]||x),...(p.cods||[]).map(c=>(colab(cfg,c)?.nome||c).split(' ').slice(0,2).join(' '))].join(', ')||'—' };
+async function vTarefas(){ const el=$('#v-tarefas'), cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE'){ el.innerHTML='<div class="card vazio">Escolha um posto.</div>'; return }
+  el.innerHTML='<h2>✅ Tarefas e lembretes</h2><p class="muted">Carregando…</p>'; let L=[]; try{ L=await regLer('tarefa',{de:addDias(hojeReal(),-120),forcar:true}) }catch{}
+  const ger=S.canEdit, ST=statusTarefa(cfg), F=S.tfFil||'abertas', vis=L.filter(t=>ger||tarefaMinha(cfg,t)).filter(t=>F==='todas'||(F==='abertas'?t.status!==ST[ST.length-1]:t.status===ST[ST.length-1])).sort((a,b)=>String(a.prazo||'9').localeCompare(String(b.prazo||'9')));
+  el.innerHTML=`<h2>✅ Tarefas e lembretes</h2><div class="row" style="gap:6px;flex-wrap:wrap">${ger?'<button class="btn sm" id="tfNova">+ Nova tarefa ou lembrete</button><button class="btn alt sm" id="tfSt">Nomes das situações</button>':''}${chipsHtml([['abertas','Em aberto'],['feitas','Concluídas'],['todas','Todas']],F,'data-tff')}</div>
+   ${vis.map(t=>`<div class="card" style="padding:10px;margin:8px 0;border-left:5px solid ${t.tipo==='lembrete'?'#C8561B':'#13509B'}"><div class="row" style="justify-content:space-between"><b>${t.tipo==='lembrete'?'🔔 ':'☑ '}${esc(t.titulo||'')}</b><span class="pill ${t.status===ST[ST.length-1]?'ok':''}">${esc(t.status||ST[0])}</span></div>
+     ${t.texto?`<p style="white-space:pre-wrap;margin:6px 0">${esc(t.texto)}</p>`:''}<p class="small muted" style="margin:2px 0">Para: ${esc(paraTxt(cfg,t))}${t.prazo?' · prazo '+esc(dataBR(t.prazo)):''}${t.hora?' às '+esc(t.hora):''} · por ${esc(t.por||'')}</p>
+     ${(t.hist||[]).length?`<details><summary class="small">Histórico (${t.hist.length})</summary>${t.hist.slice().reverse().map(h=>`<div class="small">${esc(String(h.em).slice(8,10)+'/'+String(h.em).slice(5,7)+' '+String(h.em).slice(11,16))} · ${esc(h.por)} · <b>${esc(h.status)}</b>${h.obs?' — '+esc(h.obs):''}</div>`).join('')}</details>`:''}
+     <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${ST.map(x=>`<button class="btn ${x===t.status?'':'alt'} sm" data-tfs="${esc(t.id)}|${esc(x)}">${esc(x)}</button>`).join('')}${ger?`<button class="btn alt sm" data-tfe="${esc(t.id)}">Editar</button><button class="btn danger sm" data-tfd="${esc(t.id)}">Apagar</button>`:''}</div></div>`).join('')||'<p class="muted">Nada por aqui.</p>'}`;
+  $$('[data-tff]',el).forEach(b=>b.onclick=()=>{ S.tfFil=b.dataset.tff; vTarefas() });
+  if($('#tfNova',el)) $('#tfNova',el).onclick=()=>formTarefa(cfg,null);
+  if($('#tfSt',el)) $('#tfSt',el).onclick=async()=>{ const r=await dialogo(`<h3>Nomes das situações</h3><p class="small muted">Uma por linha, na ordem. A última é "concluída".</p><textarea id="tsT" rows="5">${esc(ST.join('\n'))}</textarea>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>$('#tsT',d).value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8)}]);
+    if(!r||r.length<2) return; try{ await salvarCfgParte(c=>c.tarefaStatus=r); toast('Salvo'); vTarefas() }catch(e){ toast(e.msg||e.message) } };
+  $$('[data-tfs]',el).forEach(b=>b.onclick=async()=>{ const [id,st]=b.dataset.tfs.split('|'); const obs=st===ST[ST.length-1]||st!==ST[0]?await dialogo(`<h3>${esc(st)}</h3><label class="f">Observação (opcional)<input id="tfO" maxlength="300"></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Confirmar',ler:d=>$('#tfO',d).value.trim()}]):'';
+    if(obs===null) return; try{ await api('tarefaStatus',{posto:S.posto,id,status:st,obs}); toast('Atualizado'); vTarefas() }catch(e){ toast(e.msg||e.message) } });
+  $$('[data-tfe]',el).forEach(b=>b.onclick=()=>formTarefa(cfg,L.find(t=>t.id===b.dataset.tfe)));
+  $$('[data-tfd]',el).forEach(b=>b.onclick=async()=>{ if(!await confirmar('Apagar esta tarefa?','Apagar')) return; try{ await regApagar('tarefa',b.dataset.tfd); vTarefas() }catch(e){ toast(e.msg||e.message) } }) }
+async function formTarefa(cfg,t){ t=t||{}; const p=t.para||{}, PF=[['todos','Todos'],...perfisVis(cfg)], K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const r=await dialogo(`<h3>${t.id?'Editar':'Nova'} tarefa ou lembrete</h3><label class="f">Tipo<select id="tfT"><option value="tarefa">Tarefa (tem situação)</option><option value="lembrete" ${t.tipo==='lembrete'?'selected':''}>Lembrete (aparece no Início)</option></select></label>
+    <label class="f">Título<input id="tfTi" maxlength="100" value="${esc(t.titulo||'')}"></label><label class="f">Detalhes<textarea id="tfX" rows="3">${esc(t.texto||'')}</textarea></label>
+    <div class="grid2"><label class="f">Prazo / dia<input type="date" id="tfP" value="${esc(t.prazo||'')}"></label><label class="f">Hora<input type="time" id="tfH" value="${esc(t.hora||'')}"></label></div>
+    <b>Para quais perfis</b><div>${PF.map(([v,n])=>`<label class="ck" style="display:inline-block;margin-right:10px"><input type="checkbox" data-tfp="${esc(v)}" ${(p.perfis||[]).includes(v)?'checked':''}> ${esc(n)}</label>`).join('')}</div>
+    <details ${(p.cods||[]).length?'open':''}><summary><b>Ou para pessoas</b> (${(p.cods||[]).length})</summary><div style="max-height:200px;overflow:auto">${K.map(k=>`<label class="ck" style="display:block"><input type="checkbox" data-tfc="${esc(k.cod)}" ${(p.cods||[]).map(String).includes(String(k.cod))?'checked':''}> ${esc(k.nome.split(' ').slice(0,3).join(' '))} <span class="small muted">${esc(k.funcao||'')}</span></label>`).join('')}</div></details>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>({tipo:$('#tfT',d).value,titulo:$('#tfTi',d).value.trim(),texto:$('#tfX',d).value.trim(),prazo:$('#tfP',d).value,hora:$('#tfH',d).value,perfis:$$('[data-tfp]',d).filter(i=>i.checked).map(i=>i.dataset.tfp),cods:$$('[data-tfc]',d).filter(i=>i.checked).map(i=>i.dataset.tfc)})}]);
+  if(!r) return; if(!r.titulo) return toast('Escreva o título.'); if(!r.perfis.length&&!r.cods.length) return toast('Escolha para quem é.');
+  try{ await regSalvar('tarefa',{id:t.id||'',data:r.prazo||hojeReal(),tipo:r.tipo,titulo:r.titulo,texto:r.texto,prazo:r.prazo,hora:r.hora,para:{perfis:r.perfis,cods:r.cods},status:t.status||statusTarefa(cfg)[0],hist:t.hist||[]},[]); toast('Salvo'); vTarefas() }catch(e){ toast(e.msg||e.message) } }
+/** Lembretes do dia no topo do Início. */
+async function lembretesInicio(box,cfg){ if(!box||S.mode!=='api') return; try{ const ST=statusTarefa(cfg), h=hojeReal(), L=(await regLer('tarefa',{de:addDias(h,-60)})).filter(t=>tarefaMinha(cfg,t)&&t.status!==ST[ST.length-1]&&(t.tipo==='lembrete'?(!t.prazo||t.prazo<=h):(t.prazo&&t.prazo<=h)));
+  box.innerHTML=L.length?`<div class="aviso" style="margin:0 0 10px">${L.slice(0,5).map(t=>`<div>${t.tipo==='lembrete'?'🔔':'☑'} <b>${esc(t.titulo)}</b>${t.hora?' · '+esc(t.hora):''}${t.prazo&&t.prazo<h?' <span style="color:#C62828">(atrasada)</span>':''}</div>`).join('')}<a class="small" href="#tarefas">Ver tarefas</a></div>`:'' }catch{ box.innerHTML='' } }
+
+/* ---------- 2.24.0: layout do gerente (blocos por menu, ordem, menus novos) ---------- */
+const MENUS_FIXOS=[['mural','📣 Mural'],['inicio','📊 Início'],['parciais','🕒 Parciais'],['estoque','📦 Estoque'],['relatorios','📋 Relatórios'],['metas','🎯 Metas'],['tarefas','✅ Tarefas'],['mensagens','✉️ Mensagens']];
+const menusTodos=cfg=>[...MENUS_FIXOS,...((cfg?.layout?.menus)||[]).map(m=>['m-'+m.id,(m.ic||'📁')+' '+m.nome])];
+function menuDoBloco(cfg,id){ const m=cfg?.layout?.bloco?.[id]; return m||(id==='mural'?'mural':'inicio') }
+function ordemLayout(cfg,ids){ const L=cfg?.layout?.ordem; if(!L||!L.length) return ordemInicio(ids); const o=L.filter(x=>ids.includes(x)); ORDEM_PADRAO.concat(ids).forEach(x=>{ if(ids.includes(x)&&!o.includes(x)) o.push(x) }); return o }
+async function salvarCfgParte(fn){ const c=JSON.parse(JSON.stringify(S.cfgs[S.posto])); fn(c); await Store.salvarCfg(c); S.cfgs[S.posto]=c; _cm.clear(); ED=null }
+async function moverBlocoMenu(id,menu){ if(!S.canEdit) return; try{ await salvarCfgParte(c=>{ c.layout=c.layout||{}; c.layout.bloco={...(c.layout.bloco||{}),[id]:menu} }); toast('Bloco movido para '+(menusTodos(cfgDe(S.posto)).find(m=>m[0]===menu)?.[1]||menu)); montarNav(); rota() }catch(e){ toast(e.msg||e.message||'Não salvou') } }
+/** Menu de baixo: Mural primeiro, Tarefas, menus criados pelo gerente; esconde o que o perfil não vê. */
+function montarNav(){ const cfg=cfgDe(S.posto), nav=$('.tabs'); if(!nav) return; $$('.tabs a.cust').forEach(a=>a.remove());
+  for(const m of (cfg?.layout?.menus||[])){ const a=document.createElement('a'); a.className='cust'; a.href='#m-'+m.id; a.dataset.v='m-'+m.id; a.innerHTML=`<span style="font-size:22px;line-height:24px">${esc(m.ic||'📁')}</span>${esc(m.nome)}`; nav.insertBefore(a,nav.querySelector('[data-v="mensagens"]')) }
+  const mu=nav.querySelector('[data-v="mural"]'); if(mu) mu.style.display=cfg&&!podeVer(cfg,'mural')?'none':'';
+  if(S.organizar&&S.canEdit) $$('.tabs a',nav).forEach(a=>{ a.ondragover=e=>{ e.preventDefault(); a.classList.add('dragalvo') }; a.ondragleave=()=>a.classList.remove('dragalvo'); a.ondrop=e=>{ e.preventDefault(); a.classList.remove('dragalvo'); if(S.dragBlk&&a.dataset.v&&a.dataset.v!=='ajustes') moverBlocoMenu(S.dragBlk,a.dataset.v) } }) }
+function cardLayout(dis){ const cfg=ED, ids=BLOCOS_VIS.map(b=>b[0]).concat(['precos','vendasEquipe']).filter((x,i,a)=>a.indexOf(x)===i), nomes=Object.fromEntries([...BLOCOS_VIS,['precos','⛽ Preços de combustível e Arla'],['vendasEquipe','Vendas da equipe (formato parcial)']]), ord=ordemLayout(cfg,ids), M=menusTodos(cfg);
+  return `<div class="card" id="cardLayout"><h3>🧩 Layout dos menus</h3><p class="small muted">Escolha em que menu cada bloco aparece e a posição (1 = primeiro). Crie menus novos (ex.: "Gráficos"). Vale para todos os logins; o que cada perfil vê continua em "O que cada login vê". Também dá para arrastar: Início › ⚙ Organizar tela › arraste o bloco até o menu de baixo.</p>
+   <div class="scroll"><table class="t small"><thead><tr><th>Bloco</th><th>Menu</th><th>Posição</th></tr></thead><tbody>${ord.map((id,i)=>`<tr><td>${esc(nomes[id]||id)}</td><td><select data-lym="${id}" ${dis}>${M.map(([v,n])=>`<option value="${v}" ${menuDoBloco(cfg,id)===v?'selected':''}>${esc(n)}</option>`).join('')}</select></td><td><input type="number" min="1" max="99" style="width:64px" data-lyo="${id}" value="${i+1}" ${dis}></td></tr>`).join('')}</tbody></table></div>
+   <h4 style="margin:10px 0 4px">Menus criados</h4>${(cfg.layout?.menus||[]).map((m,i)=>`<div class="row" style="gap:6px;margin:3px 0"><input data-lmi="${i}" value="${esc(m.ic||'📁')}" style="width:52px" ${dis}><input data-lmn="${i}" value="${esc(m.nome)}" ${dis}>${dis?'':`<button class="btn danger sm" data-lmx="${i}">Remover</button>`}</div>`).join('')||'<p class="small muted">Nenhum.</p>'}
+   ${dis?'':'<button class="btn alt sm" id="lyNovo">+ Novo menu</button> <button class="btn alt sm" id="lyPadrao">Voltar ao padrão</button>'}</div>` }
+function lerLayout(el){ if(!el.querySelector('[data-lym]')) return; const L=ED.layout=ED.layout||{}; L.bloco={}; $$('[data-lym]',el).forEach(s=>{ if(s.value!==(s.dataset.lym==='mural'?'mural':'inicio')) L.bloco[s.dataset.lym]=s.value });
+  L.ordem=$$('[data-lyo]',el).map((i,j)=>({id:i.dataset.lyo,o:+i.value||99,j})).sort((a,b)=>a.o-b.o||a.j-b.j).map(x=>x.id);
+  $$('[data-lmn]',el).forEach(i=>{ const m=(L.menus||[])[+i.dataset.lmn]; if(m){ m.nome=i.value.trim()||m.nome; m.ic=$(`[data-lmi="${i.dataset.lmn}"]`,el)?.value.trim()||'📁' } }) }
+/* tabela da parcial e tiras: linhas e colunas */
+function cardTabela(dis){ const cfg=ED, todas=['comb',...grupo(cfg,'comb').map(c=>c.id),'mix',...grupo(cfg,'mix').map(c=>c.id)], L=linhasTabela(cfg), C=colunasTabela(cfg), nome=Object.fromEntries(COLS_TAB);
+  const ordL=[...L,...todas.filter(x=>!L.includes(x))], ordC=[...C,...COLS_TAB.map(x=>x[0]).filter(x=>!C.includes(x))];
+  return `<div class="card" id="cardTab"><h3>🧾 Tabela da parcial e tiras</h3><p class="small muted">Linhas e colunas das tabelas "Vendas da equipe", das imagens por colaborador e das tiras de metas. Marque e numere a posição.</p>
+   <div class="grid2"><div><b>Linhas</b>${ordL.map((k,i)=>`<div class="row" style="gap:6px;margin:2px 0"><input type="checkbox" data-tbl="${k}" ${L.includes(k)?'checked':''} ${dis}><input type="number" min="1" style="width:56px" data-tblo="${k}" value="${i+1}" ${dis}> ${esc(rotLinha(cfg,k))}</div>`).join('')}</div>
+   <div><b>Colunas</b>${ordC.map((k,i)=>`<div class="row" style="gap:6px;margin:2px 0"><input type="checkbox" data-tbc="${k}" ${C.includes(k)?'checked':''} ${dis}><input type="number" min="1" style="width:56px" data-tbco="${k}" value="${i+1}" ${dis}> ${esc(nome[k])}</div>`).join('')}</div></div></div>` }
+function lerTabela(el){ if(!el.querySelector('[data-tbl]')) return; const ord=(a,b)=>$$(a,el).map((x,j)=>({k:x.dataset[b],o:+$(`[data-${b}o="${x.dataset[b]}"]`,el)?.value||99,j,on:x.checked})).filter(x=>x.on).sort((p,q)=>p.o-q.o||p.j-q.j).map(x=>x.k);
+  ED.tabLinhas=ord('[data-tbl]','tbl'); ED.tabColunas=ord('[data-tbc]','tbc') }
+/* apps de cada perfil (menu ▦ Apps de todos os apps) */
+const APPS_LU=[['comanda','🧾 Comanda'],['troca','🛢️ Troca de Óleo'],['encerrante','💧 Encerrante ARLA'],['chat','💬 Chat'],['parciais','📊 Parciais']];
+function cardAppsPerfil(dis){ const P=S.apP&&perfisVis(ED).some(([p])=>p===S.apP)?S.apP:'lider', O=ED.appsOcultos||{}, oc=(O[P]??O.pista)||[];
+  return `<div class="card" id="cardApps"><h3>▦ Outros apps de cada perfil</h3><p class="small muted">Marcado = aparece no menu ▦ Apps daquele perfil (em todos os apps). O acesso de cada pessoa a cada app continua no login dela.</p>
+   <label class="f" style="max-width:340px">Perfil<select id="apP">${perfisVis(ED).map(([p,n])=>`<option value="${esc(p)}" ${p===P?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+   <div data-aplist="${esc(P)}">${APPS_LU.map(([id,n])=>`<label class="ck" style="display:block;padding:3px 0"><input type="checkbox" data-ap="${id}" ${oc.includes(id)?'':'checked'} ${dis}> ${esc(n)}</label>`).join('')}</div></div>` }
+function lerApps(el){ const b=el.querySelector('[data-aplist]'); if(!b) return; const O={...(ED.appsOcultos||{})}; O[b.dataset.aplist]=$$('[data-ap]',el).filter(i=>!i.checked).map(i=>i.dataset.ap); ED.appsOcultos=O }
+
 /* ---------- anotações: botão (gaveta), minhas e compartilhadas por tela/bloco ---------- */
 function notasIniciar(){ if($('#notas')) return;
   const a=document.createElement('aside'); a.id='notas'; a.setAttribute('aria-label','Anotações'); document.body.appendChild(a);
   const bg=document.createElement('div'); bg.id='notasBg'; bg.onclick=()=>notasAbrir(false); document.body.appendChild(bg);
   const ab=document.createElement('button'); ab.id='notasAba'; ab.textContent='📝 Anotações'; ab.onclick=()=>notasAbrir(true); document.body.appendChild(ab);
   const bar=document.createElement('div'); bar.className='topbts';
-  bar.innerHTML=`<a class="btn sm tb" href="#enviar" title="Anexar arquivo" aria-label="Anexar arquivo">📎</a><button class="btn sm tb" id="btNotas" title="Anotações" aria-label="Anotações">📝</button><button class="btn sm tb" id="btCont" title="Contatos" aria-label="Contatos e e-mails">📇</button>`;
+  bar.innerHTML=`<a class="btn sm tb" href="#enviar" title="Anexar arquivo" aria-label="Anexar arquivo">📎</a><button class="btn sm tb" id="btNotas" title="Anotações" aria-label="Anotações">📝</button><button class="tel" id="btCont" title="Telefones e contatos" aria-label="Telefones e contatos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></button>`;
   $('.top').appendChild(bar); $('#btNotas').onclick=()=>notasAbrir(!$('#notas').classList.contains('on')); $('#btCont').onclick=()=>contatos();
   document.body.classList.remove('notas-fixo'); lsSet('notasFixo','0');
   new MutationObserver(()=>marcarBlocos()).observe($('main'),{childList:true,subtree:true}); marcarBlocos() }
@@ -2677,7 +2846,7 @@ function blocoEscala(box,cfg){ if(!box) return; const mes=S.escMes||hoje().slice
   const dias=[...Array(n)].map((_,i)=>addDias(m0,i));
   box.innerHTML=`<div class="row" style="justify-content:space-between"><label class="f" style="max-width:180px;margin:0">Mês<input type="month" id="escM" value="${mes}"></label><button class="btn alt sm" id="escImp">🖨 Imprimir escala (A4)</button></div>
   <div class="scroll" style="margin-top:6px"><table class="t escala"><thead><tr><th>Colaborador</th>${dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join('')}<th>Dias</th></tr></thead><tbody>
-  ${Object.entries(grupos).map(([g,ks])=>`<tr class="sub"><td colspan="${n+2}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; return `<tr><td>${esc(k.nome.split(' ').slice(0,2).join(' '))}<span class="p muted">${esc(k.funcao||'')} ${esc(k.ini?k.ini+'–'+k.fim:'')}</span></td>${dias.map(d=>{ const tr=trabalha(k,d); if(tr) c++; return `<td class="${tr?'tr':'fo'}">${tr?'T':'F'}</td>` }).join('')}<td><b>${c}</b></td></tr>` }).join('')}`).join('')}</tbody></table></div>
+  ${Object.entries(grupos).map(([g,ks])=>`<tr class="sub"><td colspan="${n+2}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; return `<tr><td>${esc(k.nome.split(' ').slice(0,2).join(' '))}<span class="p muted">${esc(k.funcao||'sem função')}${vendeK(cfg,k)?'':' · sem venda'} ${esc(k.ini?k.ini+'–'+k.fim:'')}</span></td>${dias.map(d=>{ const tr=trabalha(k,d); if(tr) c++; return `<td class="${tr?'tr':'fo'}">${tr?'T':'F'}</td>` }).join('')}<td><b>${c}</b></td></tr>` }).join('')}`).join('')}</tbody></table></div>
   <p class="small muted">T = trabalha · F = folga (pela escala de cada um em Ajustes › Colaboradores e escala).</p>`;
   $('#escM',box).onchange=e=>{ S.escMes=e.target.value; blocoEscala(box,cfg) }; $('#escImp',box).onclick=()=>imprimirEscala(cfg,mes) }
 /* ---------- 2.19.0: metas do dia da equipe do líder, folha A4 ---------- */
@@ -2693,19 +2862,18 @@ async function pedirMetasEquipe(cfg){ if(!cfg) return; const ls=(cfg.lideres||[]
   const q=await dialogo(`<h3>Quem recebe a tira</h3><label class="ck"><input type="checkbox" id="mtT" checked> <b>Todos</b></label><div style="max-height:50vh;overflow:auto">${L.map((x,i)=>`<label class="ck" style="display:block"><input type="checkbox" data-mt="${i}" checked> ${esc(x.k.nome.split(' ').slice(0,3).join(' '))} <span class="small muted">${esc(x.k.cod)}${x.folga?' · folga':''}</span></label>`).join('')}</div>`,
     [{t:'Cancelar',cls:'alt',v:null},{t:'🖨 Imprimir',ler:d=>$$('[data-mt]',d).filter(i=>i.checked).map(i=>L[+i.dataset.mt])}],d=>{ $('#mtT',d).onchange=e=>$$('[data-mt]',d).forEach(i=>i.checked=e.target.checked) });
   if(!q||!q.length) return; imprimirTiras(cfg,r.d,q) }
-function imprimirTiras(cfg,d,L){ const cm=cfgMes(cfg,d), nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||'';
-  const cats=[...grupo(cm,'comb').map(c=>({n:c.nome,f:v=>v[c.id]||0,un:'L'})),{n:'Combustíveis (total)',f:v=>somaG(cm,v,'comb'),un:'L',t:1},...grupo(cm,'mix').map(c=>({n:c.nome,f:v=>v[c.id]||0,un:'R$'})),{n:'Mix de produtos (total)',f:v=>somaG(cm,v,'mix'),un:'R$',t:1}];
-  const fv=(x,un)=>un==='L'?fmtN(x,0)+' L':'R$ '+fmtN(x,2);
-  const tira=x=>{ const k=x.k; return `<div class="tira"><div class="cab"><b>${esc(k.nome.split(' ').slice(0,3).join(' '))}</b><span>cód. ${esc(k.cod)}</span></div>
-    <div class="sub">${dataBR(d)} (${DS_C[diaSemana(d)]}) · ${esc(k.ini?k.ini+'–'+k.fim:'')}${k.almIni?' · almoço '+esc(k.almIni+'–'+(k.almFim||'')):''} · líder ${esc(nomeL(x.lid))}</div>
-    <table><tr><th></th><th>Meta do dia</th><th>Fiz</th></tr>${cats.filter(c=>c.t||c.f(x.m)>0).map(c=>`<tr class="${c.t?'t':''}"><td>${esc(c.n)}</td><td>${fv(c.f(x.m),c.un)}</td><td class="esc"></td></tr>`).join('')}</table>
-    <div class="rod">Bora bater a meta! · Posto ${esc(cfg.nome)}</div></div>` };
+function imprimirTiras(cfg,d,L){ const cm=cfgMes(cfg,d), nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||'', P={de:d,ate:d,fim:d}, ca=colabAgg(cfg,d,d), LN=linhasTabela(cm), C=colunasTabela(cm), nome=Object.fromEntries(COLS_TAB);
+  /* 2.24.0: tira pequena no formato da parcial (linhas e colunas de Ajustes › Tabela da parcial e tiras), 3 por linha */
+  const cel=(x,c)=>c==='pct'?(x.pct==null||!x.v?'':fmtP(x.pct)):c==='f'?(x.f>0?fmtUc(x.f,x.un):'✓'):c==='p'?(x.v?fmtUc(x.p,x.un):''):c==='v'?(x.v?fmtUc(x.v,x.un):''):fmtUc(x[c],x.un);
+  const tira=x=>{ const k=x.k, o=numColab(cm,k,P,ca); return `<div class="tira"><div class="cab"><b>${esc(k.nome.split(' ').slice(0,2).join(' '))}</b><span>${esc(k.cod)}</span></div>
+    <div class="sub">${dataBR(d).slice(0,5)} ${DS_C[diaSemana(d)]} · ${esc(k.ini?k.ini+'–'+k.fim:'')}${k.almIni?' · alm. '+esc(k.almIni):''} · ${esc(nomeL(x.lid).split(' ')[0])}</div>
+    <table><tr><th></th>${C.map(c=>`<th>${nome[c]==='Meta'?'Meta dia':nome[c]==='Falta'?'Falta dia':nome[c]==='Projeção'?'Proj. dia':nome[c]}</th>`).join('')}</tr>${LN.map(kk=>{ const n=numLinha(cm,o,kk); return `<tr class="${kk==='comb'||kk==='mix'?'t':''}"><td>${esc(rotLinha(cm,kk))}</td>${C.map(c=>`<td>${cel(n,c)}</td>`).join('')}</tr>` }).join('')}</table></div>` };
   const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Tiras de metas ${dataBR(d)}</title><style>@page{size:A4 portrait;margin:6mm}body{font:10px Arial,sans-serif;margin:0}
-  .folha{display:grid;grid-template-columns:1fr 1fr;gap:0}.tira{border:1.5px dashed #666;padding:6px 8px;height:66mm;box-sizing:border-box;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
-  .cab{display:flex;justify-content:space-between;font-size:12px;border-bottom:2px solid #13509B;padding-bottom:2px}.sub{color:#444;margin:3px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:1px 4px;text-align:right}th{background:#13509B;color:#fff}td:first-child{text-align:left}
-  tr.t td{background:#EEF7EC;font-weight:bold}td.esc{width:26%}.rod{margin-top:3px;color:#C8561B;font-weight:bold;text-align:center}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
-  <div class="folha">${L.map(tira).join('')}</div><p style="font-size:9px;color:#666">Recorte na linha pontilhada. Meta do dia = meta do mês ÷ dias na escala. "Fiz": o colaborador anota o que vendeu.</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Tiras de metas ${dataBR(d)}</title><style>@page{size:A4 portrait;margin:5mm}body{font:8.5px Arial,sans-serif;margin:0}
+  .folha{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}.tira{border:1px dashed #777;padding:4px 5px;box-sizing:border-box;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+  .cab{display:flex;justify-content:space-between;font-size:10.5px;border-bottom:1.5px solid #13509B}.sub{color:#444;margin:2px 0;white-space:nowrap;overflow:hidden}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:1px 2px;text-align:right;white-space:nowrap}th{background:#13509B;color:#fff;font-size:7.5px}
+  td:first-child{text-align:left;max-width:58px;overflow:hidden}tr.t td{background:#EEF7EC;font-weight:bold}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
+  <div class="folha">${L.map(tira).join('')}</div><p style="font-size:8px;color:#666">Recorte na linha pontilhada. Meta dia = meta do mês ÷ dias na escala. Venda, projeção e % saem quando já há relatório de vendedores do dia.</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
 function equipeDoDia(cfg,d,lid){ const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv), cm=cfgMes(cfg,d), pv=u?porVend(cm,u.itens):{}, out=[], vistos={};
   const ph=porHorario(cfg), ca=ph?colabAgg(cfg,d,d):null;
   for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false&&!ehLiderK(cfg,k))){ const cod=String(k.cod), r=ph?ca[cod]?.v:pv[cod]; if(!trabalha(k,d)&&!r) continue; if(ph&&noturno(k)&&!trabalha(k,d)) continue;
@@ -2782,6 +2950,10 @@ async function vParciais(){ const el=$('#v-parciais'), cfg=cfgDe(S.posto); if(!c
         <div class="small muted">${esc(p.lider?.nome||'sem líder')}</div><div class="pc-l"><span>⛽ ${fmtUc(rc,'L')}</span><b style="color:${corPM(rc,mc)}">${pctTxt(rc,mc)}</b></div><div class="barra"><i style="width:${mc?Math.min(100,rc/mc*100):0}%;background:${corPM(rc,mc)}"></i></div>
         <div class="pc-l"><span>🧴 ${fmtUc(rx,'R$')}</span><b style="color:${corPM(rx,mx)}">${pctTxt(rx,mx)}</b></div><div class="barra"><i style="width:${mx?Math.min(100,rx/mx*100):0}%;background:${corPM(rx,mx)}"></i></div></div>` }).join('')}</div>`:'<p class="small muted">Nenhuma parcial neste dia.</p>'}</div>` }).join('')}`;
   $('#pcAte',el).onchange=e=>{ S.pcAte=e.target.value; vParciais() };
+  /* 2.24.0: começa mostrando a imagem da última parcial registrada */
+  const dU=dias.find(d=>parciaisOrd(S.dias[cfg.codigo+'_'+d]).length);
+  if(dU){ const pU=parciaisOrd(S.dias[cfg.codigo+'_'+dU]).slice(-1)[0], box=document.createElement('div'); box.className='card'; box.innerHTML=`<div class="row" style="justify-content:space-between"><b>Última parcial: ${dataBR(dU)} às ${esc(pU.h)} · ${esc(pU.lider?.nome||'')}</b></div>${htmlConferencia(cfg,dU)}<div id="pcUlt"><p class="small muted">Montando a imagem…</p></div>`;
+    el.insertBefore(box,el.children[2]||null); try{ await fontes(); mostrarImagem($('#pcUlt',box),imgParcial(cfg,cfg.codigo,dU,pU),`parcial_${cfg.codigo}_${dU}_${pU.h.replace(':','')}.png`,textoParcial(cfg,dU,pU),emailDe(cfg)) }catch(e){ $('#pcUlt',box).innerHTML='' } }
   $$('[data-pc]',el).forEach(b=>{ const f=()=>{ const [d,h]=b.dataset.pc.split('|'); verParcial(cfg,d,h) }; b.onclick=f; b.onkeydown=e=>{ if(e.key==='Enter') f() } }) }
 async function verParcial(cfg,d,h){ const dd=S.dias[cfg.codigo+'_'+d], p=parciaisOrd(dd).find(x=>x.h===h); if(!p) return; const cm=cfgMes(cfg,d), v=calc(cm,p.itens).v;
   const dl=dlgLargo(`<h3 style="margin-top:0">Parcial de ${dataBR(d)} às ${esc(h)} · ${esc(p.lider?.nome||'')}</h3><div class="scroll">${tabelaParcial(cm,v,1440,h)}</div><div class="row" style="margin-top:8px"><button class="btn sm" id="vpImg">Imagem para o WhatsApp</button><button class="btn alt sm" id="vpTx">Copiar texto</button></div><div id="vpOut"></div>`);
