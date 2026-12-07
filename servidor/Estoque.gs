@@ -143,6 +143,7 @@ function estoque_(A, b, a) {
   try {
     if (A === 'estoqueLer') { const s = estoqueSincTroca_(posto); const r = saldos_(posto); r.sinc = s; r.alertas = estoqueAlertas_(posto); r.podeEditar = edita; r.versao = ESTOQUE_VERSAO; return r; }
     if (!edita) throw erro_('Só gerente, triagem, líder ou administrador mexem no estoque.', 'perm');
+    if (a.papel === 'lider' && A === 'estoqueResolver') throw erro_('Líder não altera o estoque. Escreva em Anotações para o gerente ou a triagem.', 'perm');
     if (A === 'estoqueImportar') return estoqueImportar_(posto, b.itens, b.relEm, 'PARCIAIS', b.arquivo, quemNome_(a));
     if (A === 'estoqueParcial') return estoqueParcial_(posto, String(b.data), String(b.h), quemNome_(a));
     if (A === 'estoqueVerificar') return estoqueVerificar_(posto, String(b.data), quemNome_(a));

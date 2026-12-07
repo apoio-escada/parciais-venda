@@ -2,8 +2,8 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.8.0';
-const ABAS={Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
+const VERSAO='1.11.0';
+const ABAS={Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista'];
 const PR=()=>PropertiesService.getScriptProperties();
 function ss_(){ const id=PR().getProperty('PLANILHA_ID'); if(id) return SpreadsheetApp.openById(id);
@@ -43,16 +43,28 @@ function montar_(aba,postos,de,ate){ const o={};
     const k=p+'_'+d, doc=o[k]=o[k]||{posto:p,data:d,parciais:{},nomes:{},setores:{}}; doc.parciais[String(r[3]).replace(':','')]=j.p; Object.assign(doc.nomes,j.nomes||{}); Object.assign(doc.setores,j.setores||{}); });
   return Object.keys(o).map(k=>o[k]); }
 function doGet(){ return out_({ok:true,app:'Parciais de Venda – Servidor',versao:VERSAO}); }
-function doPost(e){ try{ const b=JSON.parse(e.postData.contents); const lu=luAcao_(b,'parciais'); if(lu) return out_(lu); return out_({ok:true,r:acao_(b)}); }catch(err){ return out_({ok:false,erro:String(err.message||err),code:err.code||''}); } }
+function doPost(e){ try{ const b=JSON.parse(e.postData.contents); const lu=luAcao_(b,'parciais'); if(lu) return out_(lu); const r=acao_(b); try{ anexoReg_(b); }catch(x){} return out_({ok:true,r:r}); }catch(err){ return out_({ok:false,erro:String(err.message||err),code:err.code||''}); } }
+/* 1.11.0: histórico simples do Anexar (data/hora, quem, tipo, arquivo). Grava depois que a ação deu certo. */
+const ANX_NOMES_={parcialSave:'Parcial',vendSave:'Relatório de vendedores',estoqueImportar:'Relatório de estoque',comprasAnexar:'Anexo de compra',regSalvar:'Registro'};
+const REG_NOMES_={encerrante:'Encerrante 00h',recComb:'Recebimento de combustível',recProd:'Recebimento de produtos (NF-e)',contagem:'Contagem de estoque',tanques:'Tanques e bicos'};
+function anexoReg_(b){ const A=b.action, a=b.__a; if(!a||!ANX_NOMES_[A]) return;
+  let tipo=ANX_NOMES_[A], res='';
+  if(A==='parcialSave'||A==='vendSave'){ const p=b.p||{}; tipo=A==='vendSave'?'Relatório de vendedores':(p.tipo==='fech'?'Parcial de fechamento':'Parcial de acompanhamento'); res=String(b.data||'')+' '+String(p.h||'')+((p.lider||{}).nome?' · '+p.lider.nome:''); }
+  else if(A==='regSalvar'){ const t=String(b.tipo||''); if(!REG_NOMES_[t]) return; tipo=REG_NOMES_[t]; res=String((b.reg||{}).data||''); }
+  else if(A==='estoqueImportar'){ res=String(b.origem||b.fonte||''); }
+  const posto=String(b.posto||a.posto||'');
+  aba_('Anexos').appendRow([agora_(),posto,String(a.nome||quem_(a)),String(a.admin?'admin':a.papel||''),tipo,String(b.arquivo||'').slice(0,120),res.slice(0,200)]); }
 function out_(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function acao_(b){ const A=b.action;
-  const a=auth_(b);
+  const a=auth_(b); b.__a=a;
   if(String(A).indexOf('compras')===0) return compras_(A,b,a);
   if(String(A).indexOf('reg')===0) return reg_(A,b,a);
   if(String(A).indexOf('estoque')===0) return estoque_(A,b,a);
   if(A==='adminEmail'){ admin_(a); if(b.email) PR().setProperty('ADMIN_EMAIL',String(b.email).trim()); return PR().getProperty('ADMIN_EMAIL')||'apoio.escada@pichilau.com.br'; }
   if(A==='trocarSenha'){ admin_(a); if(String(b.nova||'').length<6) throw erro_('A senha precisa ter 6 caracteres ou mais.'); PR().setProperty('ADMIN_HASH',hash_(b.nova)); log_('senha_trocada','',''); return true; }
   if(A==='login') return a;
+  if(A==='anexos'){ pode_(a,b.posto); const L=linhas_('Anexos').filter(function(r){ return String(r[1])===String(b.posto); }).slice(-(Math.min(Number(b.max)||20,100))).reverse();
+    return L.map(function(r){ return {em:String(r[0]),quem:String(r[2]),papel:String(r[3]),tipo:String(r[4]),arquivo:String(r[5]),resumo:String(r[6])}; }); }
   if(A==='cfgs'){ const all=cfgs_(), o={}; Object.keys(all).forEach(k=>{ if(a.admin||k===a.posto){ const c=all[k].cfg; c.temPin=!!all[k].pin; c.temTeams=!!PR().getProperty('TEAMS_'+k); o[k]=c; } }); return o; }
   if(A==='planilhaBaixar'){ gerente_(a,b.posto); return planilhaBaixar_(String(b.url||'')); }
   const lock=LockService.getScriptLock(); lock.waitLock(20000);
@@ -74,6 +86,8 @@ function acao_(b){ const A=b.action;
     if(A==='fotoSave'){ admin_(a); if(b.img) upsert_('Fotos',b.id,[b.id,b.img,agora_()]); else apagar_('Fotos',b.id); return true; }
     if(A==='enviar'){ pode_(a,b.posto); return enviar_(b); }
     if(A==='usuarios'){ gerente_(a,b.posto); return usuarios_(b.posto); }
+    if(A==='logins'){ gerente_(a,b.posto); return loginsPosto_(String(b.posto)); }
+    if(A==='loginExcluir'){ gerente_(a,b.posto); return loginExcluir_(String(b.posto),String(b.codigo||'')); }
     if(A==='usuarioSave'){ gerente_(a,b.posto); const u=String(b.usuario||'').trim().toLowerCase(); if(!/^[a-z0-9._-]{3,30}$/.test(u)) throw erro_('Usuário: 3 a 30 letras ou números, sem espaço.');
       if(PAPEIS.indexOf(b.papel)<0) throw erro_('Papel inválido.'); const row=achar_('Usuarios',u); let old=row?aba_('Usuarios').getRange(row,1,1,9).getValues()[0]:null;
       if(old&&String(old[1])!==String(b.posto)&&!a.admin) throw erro_('Este usuário já existe em outro posto.');  if(b.senhaNova&&String(b.senhaNova).length<6) throw erro_('A senha precisa ter 6 caracteres ou mais.');
@@ -112,6 +126,26 @@ function encaminhar_(posto,m,de){ const c=cfgs_()[String(posto)], cfg=c?c.cfg:{}
     const r=UrlFetchApp.fetch(wh,{method:'post',contentType:'application/json',payload:JSON.stringify(card),muteHttpExceptions:true}); res.teams=r.getResponseCode()<300; }
   return res; }
 /** Rodar 1x no editor: cria a planilha e pede as autorizações (planilha, e-mail, internet). */
+/** Rodar UMA vez pelo editor (dez/2026, posto 16): corrige as escalas do mês e liga a venda do líder pelo horário.
+ *  Equipe Tiago e Maurício = dias ímpares; equipe Jackson e Antônio = dias pares. Triagem 07:00–19:00 (12x36).
+ *  Só mexe nos códigos abaixo; o resto fica como está. Grava a mudança no Log. */
+function ajustarEscalasDez2026(){
+  const POSTO='16', DESDE='2026-12-01', IMPAR={desde:DESDE,tipo:'12x36',base:'2026-12-01',par:'impar'}, PAR={desde:DESDE,tipo:'12x36',base:'2026-12-02',par:'par'};
+  const IMP=['10489','3089','3096','3119','3121','3139','23900','27135','3114','3108','13288'];
+  const MUD={'9189':{esc:PAR,ini:'06:00',fim:'18:00'},'30208':{esc:IMPAR,ini:'07:00',fim:'19:00',funcao:'Triagem'},'24388':{esc:PAR,ini:'07:00',fim:'19:00',funcao:'Triagem'}};
+  IMP.forEach(c=>MUD[c]=MUD[c]||{esc:IMPAR});
+  const HOR={jgqkpgn:['06:00','18:00'],wsle6rd:['06:00','18:00'],nrudw8u:['18:00','06:00'],'5chrtvl':['18:00','06:00']};
+  const c=cfgs_()[POSTO]; if(!c) throw new Error('Posto não encontrado');
+  const cfg=c.cfg, feito=[];
+  (cfg.colaboradores||[]).forEach(k=>{ const m=MUD[String(k.cod)]; if(!m) return;
+    k.escalas=(k.escalas||[]).filter(e=>(e.desde||'')<DESDE).concat([m.esc]); k.escala='';
+    if(m.ini){ k.ini=m.ini; k.fim=m.fim; } if(m.funcao) k.funcao=m.funcao; feito.push(k.cod+':'+m.esc.par); });
+  (cfg.lideres||[]).forEach(l=>{ const h=HOR[l.id]; if(h){ l.ini=h[0]; l.fim=h[1]; feito.push('lider '+l.id+' '+h.join('-')); } });
+  cfg.vendaPorHorario=true;
+  upsert_('Config',POSTO,[POSTO,JSON.stringify(cfg),c.pin,agora_()]);
+  log_('ajustarEscalasDez2026',POSTO,feito.join(', '));
+  Logger.log('Feito: '+feito.length+' ajustes. '+feito.join(', '));
+}
 function configurar(){ const ss=ss_(); MailApp.getRemainingDailyQuota(); try{ UrlFetchApp.fetch('https://www.google.com',{muteHttpExceptions:true}); }catch(e){} Logger.log('Planilha: '+ss.getUrl()); }
 /** Emergência: apaga a senha do administrador; o próximo login de administrador cria a nova. */
 function redefinirSenhaAdmin(){ const r=luLinhaSenha_('admin',false); if(r){ r.Alg='';r.Sal='';r.Hash='';r.Extra='';r.Erros='0';r.BloqueadoAte=''; luGravar_('LoginSenhas',r); } Logger.log('Senha do admin apagada: entre com o código admin › Primeiro acesso (código vai para apoio.escada@pichilau.com.br).'); }
@@ -136,6 +170,7 @@ function pastaReg_(posto,tipo){ const pr=PR(); let raiz=null; const id=pr.getPro
   const sp=raiz.getFoldersByName(String(posto)), p=sp.hasNext()?sp.next():raiz.createFolder(String(posto));
   const st=p.getFoldersByName(tipo); return st.hasNext()?st.next():p.createFolder(tipo); }
 function reg_(A,b,a){ const posto=String(b.posto||a.posto||''); pode_(a,posto);
+  if(a.papel==='lider'&&A==='regSalvar'&&['nota','comoFaz'].indexOf(String(b.tipo||''))<0) throw erro_('Líder só anexa e faz anotações. Para corrigir um dado, escreva em Anotações para o gerente.','perm');
   if(A==='regLer'){ const tipo=String(b.tipo||''), de=String(b.de||''), ate=String(b.ate||'9999-99-99');
     const L=linhas_('Registros').filter(function(r){ return String(r[1])===posto&&(!tipo||String(r[2])===tipo)&&String(r[3])>=de&&String(r[3])<=ate; });
     return L.slice(-(Number(b.max)||800)).map(regPub_); }
@@ -485,4 +520,25 @@ function luSituacao_(eu, b) {
   cfg.colaboradores.filter(function (k) { return k.ativo && k.cod; }).forEach(function (k) { add(k.cod, k.nome); });
   luUsuariosParciais_().filter(function (u) { return u.ativo && u.codigo && u.posto === posto && !l.some(function (x) { return x.codigo === u.codigo; }); }).forEach(function (u) { add(u.codigo, u.nome); });
   return { ok: true, lista: l };
+}
+
+/* ===== 1.9.0 – logins por perfil (Ajustes do Parciais) ===== */
+/** Todos os logins do posto: colaboradores do cadastro + usuários com código, com perfil, senha e situação. */
+function loginsPosto_(posto){
+  const senhas={}; luLer_('LoginSenhas').forEach(r=>{ senhas[r.Codigo.toLowerCase()]=r; });
+  const uso={}; luLer_('LoginSessoes').forEach(x=>{ const c=x.Codigo.toLowerCase(); if(!uso[c]||x.UltimoUso>uso[c]) uso[c]=x.UltimoUso; });
+  const cfg=luCfgs_()[posto]||{colaboradores:[]}, us=luUsuariosParciais_(), out=[], vistos={};
+  const add=(cod,nome,funcao,colAtivo,u)=>{ const c=String(cod).toLowerCase(); if(!c||vistos[c]) return; vistos[c]=1;
+    const papel=u&&u.ativo?u.papel:'', pf=luPerfis_(papel,funcao||(papel==='gerente'?'Gerente':papel==='triagem'?'Triagem':papel==='lider'?'Líder':'')), r=senhas[c];
+    const tipo=/^(gerente|lider|triagem)$/.test(papel)||/^(GERENTE|LIDER)$/.test(pf.comanda)?'senha':'pin';
+    out.push({codigo:String(cod),nome,funcao:funcao||'',papel,usuario:u?u.usuario:'',lider:u?u.lider:'',perfis:pf,tipo,temSenha:!!(r&&(r.Hash||r.Extra)),provisoria:!!(r&&r.TrocarSenha==='SIM'),bloqueado:!!(r&&r.Ativo==='NAO'),colAtivo:colAtivo!==false,ultimoUso:uso[c]||''}); };
+  cfg.colaboradores.forEach(k=>{ if(!k.cod) return; const u=us.find(x=>x.codigo&&x.codigo.toLowerCase()===String(k.cod).toLowerCase()); add(k.cod,k.nome,k.funcao,k.ativo,u); });
+  us.filter(u=>u.codigo&&u.posto===posto).forEach(u=>add(u.codigo,u.nome,'',u.ativo,u));
+  return out;
+}
+/** Exclui o login: apaga a senha e as sessões (o colaborador continua no cadastro; para voltar, o gerente define uma senha provisória). */
+function loginExcluir_(posto,codigo){
+  if(!codigo||codigo.toLowerCase()==='admin') throw erro_('Esse login não pode ser excluído aqui.');
+  return luTrava_(()=>{ const r=luLinhaSenha_(codigo,false); if(r) luAba_('LoginSenhas').deleteRow(r._l);
+    luApagarSessoes_(x=>x.Codigo.toLowerCase()===codigo.toLowerCase()); log_('loginExcluir',posto,codigo); return true; });
 }
