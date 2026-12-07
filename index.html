@@ -348,7 +348,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.25.0';
+const VERSAO='2.26.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -373,8 +373,8 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),3200)}
 function lsGet(k){try{return localStorage.getItem('parc-'+k)}catch{return null}}
 function lsSet(k,v){try{localStorage.setItem('parc-'+k,v)}catch{}}
-function dialogo(html,botoes,init){return new Promise(res=>{const d=$('#dlg');d.innerHTML=html+`<div class="row" style="justify-content:flex-end;margin-top:14px">${botoes.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div>`;
-  d.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const v=botoes[+b.dataset.i].v;const extra=botoes[+b.dataset.i].ler?botoes[+b.dataset.i].ler(d):null;d.close();res(extra??v)});d.onclose=()=>res(null);d.showModal();if(init)try{init(d)}catch{}})}
+function dialogo(html,botoes,init){return new Promise(res=>{const d=$('#dlg'), tk={}; d._tk=tk; /* 2.26.0: o 'fechar' do diálogo anterior não fecha o próximo */d.innerHTML=html+`<div class="row" style="justify-content:flex-end;margin-top:14px">${botoes.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div>`;
+  d.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const v=botoes[+b.dataset.i].v;const extra=botoes[+b.dataset.i].ler?botoes[+b.dataset.i].ler(d):null;d._tk=null;d.close();res(extra??v)});d.onclose=()=>{ if(d._tk===tk&&!d.open) res(null) };d.showModal();if(init)try{init(d)}catch{}})}
 const confirmar=(t,ok='Confirmar')=>dialogo(`<h3>${esc(t)}</h3>`,[{t:'Cancelar',cls:'alt',v:false},{t:ok,v:true}]);
 
 /* ---------- configuração padrão (modelo do Escada BR) ---------- */
@@ -809,7 +809,7 @@ function painelHoje(cfg){ const t=hoje(), dd=S.dias[cfg.codigo+'_'+t], td=dd&&to
     const it=(r,v,m)=>`<div style="margin-bottom:6px"><div class="small muted">${r}</div><b style="font:700 21px var(--fd);color:${m?corP(v/m):'inherit'}">${fmtUc(v,un)}</b>${m?` <span class="small" style="font-weight:700;color:${corP(v/m)}">${fmtP(v/m)}</span>`:''}</div>`;
     return `<div class="card"><h3>${rot}</h3><div class="grid3">${it('Meta do dia',md)}${it('Realizado hoje',rd,md)}${it('Projeção do dia',pd,md)}${it('Meta do mês',mm)}${it('Acumulado do mês',rm,mm)}${it('Projeção do mês',pm,mm)}</div></div>` };
   return bloco('comb','L','Combustíveis: hoje e mês')+bloco('mix','R$','Mix de produtos: hoje e mês')+'<p class="small muted">Projeção do dia pelo ritmo até a última parcial; do mês = acumulado + média dos dias × dias que faltam.</p>' }
-const trabalha=(k,d)=>{ const e=escalaDe(k,d), t=e.tipo||'diario'; if(t==='diario') return true; const dia=+d.slice(8); if(t==='par') return dia%2===0; if(t==='impar') return dia%2===1; if(t==='5x2'){ const ds=diaSemana(d); return ds>=1&&ds<=5 }
+const trabalha=(k,d)=>{ const e=escalaDe(k,d), t=e.tipo||'diario'; if(t==='diario') return true; const dia=+d.slice(8); if(t==='lista') return !(e.folgas||[]).includes(dia); if(t==='par') return dia%2===0; if(t==='impar') return dia%2===1; if(t==='5x2'){ const ds=diaSemana(d); return ds>=1&&ds<=5 }
   const c=CICLO[t]; if(!c||!e.base) return true; const n=Math.round((new Date(d+'T12:00:00')-new Date(e.base+'T12:00:00'))/864e5); return ((n%c[0])+c[0])%c[0]<c[1] };
 const diasMes=(k,mes)=>{let n=0;for(let d=mes+'-01';d<=fimMes(mes+'-01');d=addDias(d,1)) if(trabalha(k,d)) n++;return n};
 async function vMetas(){ const el=$('#v-metas');
@@ -1012,7 +1012,7 @@ function lerAbaMetas(ws,opt){ const rows=XLSX.utils.sheet_to_json(ws,{header:1,d
   return {col,tot,cols:Object.keys(cols),temLider:cLid>=0||cLids>=0} }
 function escDeTexto(v){ const t=semAc(v).replace(/\s/g,''); if(!t) return ''; if(/12X36/.test(t)) return '12x36'; if(/6X1/.test(t)) return '6x1'; if(/6X2/.test(t)) return '6x2'; if(/5X2/.test(t)) return '5x2'; if(/IMPAR/.test(t)) return 'impar'; if(/PAR/.test(t)) return 'par'; if(/DIAR|TODOS/.test(t)) return 'diario'; return '' }
 const FUNC_OK=FUNCOES;
-function funcDeTexto(v,cfg){ const t=semAc(v); if(!t) return ''; const ex=funcoesCfg(cfg||(typeof ED!=='undefined'?ED:null)).find(f=>semAc(f.nome)===t); if(ex) return ex.nome; if(/APRENDIZ/.test(t)) return /ADM|ESCRIT|AUXIL/.test(t)?'Jovem aprendiz ADM':'Jovem aprendiz Frentista'; if(/VIGI|SEGURAN|PORTEIR/.test(t)) return 'Vigilante'; if(/^ASG$|SERV.*GERA|LIMPEZA|ZELAD/.test(t)) return 'ASG'; if(/TROC|OLEO/.test(t)) return 'Trocador de óleo'; if(/FRENT/.test(t)) return 'Frentista'; if(/CAIX|OPERADOR/.test(t)) return 'Caixa'; if(/LIDER|CHEFE/.test(t)) return 'Líder'; if(/TRIAG/.test(t)) return 'Triagem'; return 'Outro' }
+function funcDeTexto(v,cfg){ const t=semAc(v); if(!t) return ''; const ex=funcoesCfg(cfg||(typeof ED!=='undefined'?ED:null)).find(f=>semAc(f.nome)===t); if(ex) return ex.nome; if(/APRENDIZ/.test(t)) return /ADM|ESCRIT|AUXIL/.test(t)?'Jovem aprendiz ADM':'Jovem aprendiz Frentista'; if(/VIGI|SEGURAN|PORTEIR/.test(t)) return 'Vigilante'; if(/^ASG$|SERV.*GERA|LIMPEZA|ZELAD/.test(t)) return 'ASG'; if(/TROC|OLEO|LUBRIF/.test(t)) return 'Trocador de óleo'; if(/FRENT/.test(t)) return 'Frentista'; if(/CAIX|OPERADOR/.test(t)) return 'Caixa'; if(/LIDER|CHEFE/.test(t)) return 'Líder'; if(/TRIAG/.test(t)) return 'Triagem'; return 'Outro' }
 function acharLideres(cfg,txt){ const L=(cfg.lideres||[]).filter(l=>l.ativo!==false); const ids=[];
   String(txt||'').split(/[\/,;+]|\sE\s/i).map(semAc).filter(Boolean).forEach(s=>{ const p=s.split(' ')[0]; const l=L.find(l=>semAc(l.nome).split(' ')[0]===p)||L.find(l=>semAc(l.nome).startsWith(s))||L.find(l=>semAc(l.nome).split(' ').includes(p)); if(l&&!ids.includes(l.id)) ids.push(l.id) }); return ids }
 function catDeTotais(cfg,mes,tot){ const nd=nDias(mes+'-01',fimMes(mes+'-01')), cm=cfgMes(cfg,mes+'-01'), cat={}; cm.categorias.forEach(c=>cat[c.id]=c.meta);
@@ -1087,7 +1087,7 @@ function ligarPlanilha(el,cfg){ const mes=()=>$('#mMes').value;
 }
 
 /* ---------- v2.8: escalas, folgas trabalhadas, banco de dias e horas ---------- */
-const ESCALAS=[['diario','Todos os dias'],['par','Dias pares'],['impar','Dias ímpares'],['12x36','12x36 (dia sim, dia não)'],['6x1','6x1 (6 dias e 1 folga)'],['6x2','6x2 (6 dias e 2 folgas)'],['5x2','5x2 (segunda a sexta)']];
+const ESCALAS=[['diario','Todos os dias'],['par','Dias pares'],['impar','Dias ímpares'],['12x36','12x36 (dia sim, dia não)'],['6x1','6x1 (6 dias e 1 folga)'],['6x2','6x2 (6 dias e 2 folgas)'],['5x2','5x2 (segunda a sexta)'],['lista','Folgas marcadas no mês (planilha)']];
 const CICLO={'12x36':[2,1],'6x1':[7,6],'6x2':[8,6]};
 function escList(k){ return k?.escalas?.length?k.escalas:[{desde:'',tipo:k?.escala||'diario',base:''}] }
 function escalaDe(k,d){ const L=escList(k).filter(e=>!e.desde||e.desde<=d).sort((a,b)=>(a.desde||'')<(b.desde||'')?-1:1); return L[L.length-1]||{tipo:'diario'} }
@@ -1773,7 +1773,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
   h+=`<div class="card"><h3 style="margin:0 0 4px">Funções</h3><p class="small muted">Vendedor entra em metas, ranking e meta × vendas. Sem venda (administrativo/apoio) só aparece na escala do mês e na escala impressa. Crie outras funções se precisar.</p>
    ${funcoesCfg(ED).map((f,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span><b>${esc(f.nome)}</b> <span class="small muted">${(ED.colaboradores||[]).filter(k=>k.ativo!==false&&semAc(k.funcao||'')===semAc(f.nome)).length} ativo(s)</span></span><span class="row"><select data-fv="${i}" data-fn="${esc(f.nome)}" ${dis}><option value="1" ${f.vende!==false?'selected':''}>Vendedor</option><option value="0" ${f.vende===false?'selected':''}>Sem venda (administrativo/apoio)</option></select>${ro?'':f.padrao?(f.oculta?`<button class="btn alt sm" data-fm="${esc(f.nome)}">Mostrar</button>`:`<button class="btn danger sm" data-fo="${esc(f.nome)}">Remover</button>`):`<button class="btn danger sm" data-fr="${esc(f.nome)}">Remover</button>`}</span></div>`).join('')}
    ${ro?'':'<button class="btn alt sm" id="fMais" style="margin-top:8px">+ função</button>'}</div>`;
-  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Colaboradores e escala</h3>${ro?'':'<div class="row"><button class="btn sm orange" id="kPlan">📄 Subir planilha do gerente (escala, líder, função)</button><button class="btn alt sm" id="kBaixar">⬇ Baixar planilha do gerente</button><button class="btn alt sm" id="kPuxar">Puxar do relatório de vendedores</button><button class="btn alt sm" id="kNovo">+ colaborador (ex.: vigilante, ASG)</button><input type="file" id="kPlanArq" accept=".xlsx,.xls" hidden></div>'}</div>
+  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Colaboradores e escala</h3>${ro?'':'<div class="row"><button class="btn sm orange" id="kPlan">📄 Subir planilha do gerente (escala, líder, função)</button><button class="btn alt sm" id="kBaixar">⬇ Baixar planilha do gerente</button><button class="btn alt sm" id="kPuxar">Puxar do relatório de vendedores</button><button class="btn alt sm" id="kNovo">+ colaborador (ex.: vigilante, ASG)</button><input type="file" id="kPlanArq" accept=".xlsx,.xls,.ods,.odt,.pdf,.csv" hidden></div>'}</div>
   ${(()=>{ if(ro) return ''; const Sg=sugerirEscalas(ED); return Sg.length?`<div class="aviso" style="margin:8px 0"><b>Sugestão de escala</b> (pelos últimos 6 plantões no relatório de vendedores):<br>${Sg.map((x,i)=>`<div class="row" style="justify-content:space-between;margin-top:4px"><span>${esc(x.k.nome)}: ${esc(nomeEscala(escalaDe(x.k,hojeReal())))} → <b>${esc(nomeEscala(x.sug,hojeReal().slice(0,7)))}</b> desde ${esc(dataBR(x.sug.desde))}${x.fora?` <span class="small muted">(${x.fora} plantão(ões) fora da escala atual)</span>`:''}</span><button class="btn sm" data-sugesc="${i}">Aplicar</button></div>`).join('')}<p class="small muted" style="margin:6px 0 0">Aplicar e depois tocar em Salvar alterações.</p></div>`:'' })()}
   <p class="small"><b>Escala:</b> suba a planilha do gerente (mesmo modelo que se baixa aqui: LÍDER, CHEFE DE PISTA, FUNÇÃO, ESCALA, PAR OU ÍMPAR, 1º DIA DO CICLO, ENTRADA, SAÍDA) ou abra cada colaborador abaixo e use “+ mudança de escala”. A troca vale a partir da data informada.</p>
   <p class="small muted">Vêm do relatório de vendedores do B2Click (código). Defina função, horário e líder. “Pelo horário” liga o colaborador ao líder de cada turno que o horário dele cruza — quem trabalha 10h–22h fica com dois líderes.</p>
@@ -1857,7 +1857,13 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
   on('#kPlan',()=>$('#kPlanArq').click());
   $$('[data-sugesc]',el).forEach(b=>b.onclick=()=>{ lerCampos(el); const x=sugerirEscalas(ED)[+b.dataset.sugesc]; if(!x) return; const k=ED.colaboradores.find(y=>String(y.cod)===String(x.k.cod)); k.escalas=escList(k).filter(e=>(e.desde||'')<x.sug.desde).concat([x.sug]); toast('Escala aplicada a '+k.nome.split(' ')[0]+'. Toque em Salvar alterações.'); vAjustes() });
   on('#kBaixar',()=>{ lerCampos(el); const mes=hojeReal().slice(0,7), m=ED.metasMes?.[mes]||{}; baixarAbaMetas(ED,mes,m.cat||{},m.col||{}) });
-  if($('#kPlanArq')) $('#kPlanArq').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ lerCampos(el); const wb=await importarMetas(ED,f), abas=wb.SheetNames, pref=abas.filter(a=>mesDaAba(a)).sort((x,y)=>mesDaAba(x)<mesDaAba(y)?-1:1).pop()||abas[0];
+  if($('#kPlanArq')) $('#kPlanArq').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ lerCampos(el);
+      /* 2.26.0: escala de horários (xlsx, ods, odt ou pdf) */
+      const A=await abrirPlanilhaQualquer(f), nomes=Object.keys(A.abas), escs=nomes.filter(n=>ehEscalaHorarios(A.abas[n]));
+      if(escs.length){ const pref=escs.filter(a=>mesDaAba(a)).sort((x,y)=>mesDaAba(x)<mesDaAba(y)?-1:1).pop()||escs[escs.length-1];
+        const q=await dialogo(`<h3>Escala de horários</h3><label class="f">Aba<select id="ehA">${escs.map(a=>`<option ${a===pref?'selected':''}>${esc(a)}</option>`).join('')}</select></label><label class="f">Mês da escala<input type="month" id="ehM" value="${mesDaAba(pref)||hoje().slice(0,7)}"></label><p class="small muted">O app lê nome, cargo, horário, intervalo, escala e os X das folgas, e mostra o que muda antes de aplicar.</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Continuar',ler:d=>({a:$('#ehA',d).value,m:$('#ehM',d).value})}],d=>{ $('#ehA',d).onchange=ev=>{ const m=mesDaAba(ev.target.value); if(m) $('#ehM',d).value=m } });
+        if(!q) return; const L=lerEscalaHorarios(A.abas[q.a]); if(!L.length) return toast('Não achei colaboradores nessa aba.'); const n=await importarEscalaHorarios(L,q.m); if(n){ vAjustes(); toast(n+' colaborador(es) atualizados. Toque em Salvar alterações.') } return }
+      if(A.tipo!=='planilha') return toast('Não reconheci a escala nesse arquivo. Mande a planilha (.xlsx ou .ods) ou um PDF da escala de horários.'); const wb=await importarMetas(ED,f), abas=wb.SheetNames, pref=abas.filter(a=>mesDaAba(a)).sort((x,y)=>mesDaAba(x)<mesDaAba(y)?-1:1).pop()||abas[0];
       const aba=await dialogo(`<h3>Cadastrar pela planilha do gerente</h3><label class="f">Aba<select id="kA">${abas.map(a=>`<option ${a===pref?'selected':''}>${esc(a)}</option>`).join('')}</select></label><p class="small">Serve a planilha de metas do gerente ou o relatório “Comissão sobre vendas por vendedor” do B2Click. O app inclui quem ainda não está cadastrado e atualiza quem já está: líder (LÍDER e CHEFE DE PISTA / LÍDERES NO DIA), FUNÇÃO, ESCALA, PAR OU ÍMPAR (12x36 do mês da aba), 1º DIA DO CICLO, ENTRADA e SAÍDA, quando essas colunas existirem. A escala vale a partir do dia 1º do mês da aba. Cadastre os líderes antes. Depois toque em Salvar alterações.</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Cadastrar',ler:d=>$('#kA',d).value}]); if(!aba) return;
       const R=lerAbaMetas(wb.Sheets[aba],{semMetas:true}); ED.colaboradores=ED.colaboradores||[]; { const mA=mesDaAba(aba); if(mA) ED._lidDesde=mA+'-01' } let nv=0,at=0,sl=0,es=0,sp=0;
       for(const cod in R.col){ const x=R.col[cod], ids=acharLideres(ED,[x.lidPri,x.lidTxt].filter(Boolean).join('/')); let k=ED.colaboradores.find(y=>String(y.cod)===cod);
@@ -2837,14 +2843,16 @@ async function cardEquipesMes(box){ const cfg=cfgDe(S.posto), mes=S.eqMesSel||ho
 function gruposEscala(cfg,K,m0,maius){ const mes=m0.slice(0,7), ls=(cfg.lideres||[]).filter(l=>l.ativo!==false), U=t=>maius?t.toUpperCase():t;
   const lk=l=>{ const k=colabDoLider(cfg,l); return {l,k,d1:k?trabalha(k,m0)?0:1:1,h:hmin(l.ini||k?.ini||'12:00')} }, LS=ls.map(lk).sort((a,b)=>a.d1-b.d1||a.h-b.h);
   const G=[], dia=[], apoio=[], sem=[], por={}; LS.forEach(x=>por[x.l.id]=[]);
+  const oE=cfg.escOrdem?.[mes];
   for(const k of K){ const lk1=LS.find(x=>x.k&&String(x.k.cod)===String(k.cod)); if(lk1){ por[lk1.l.id].unshift(k); continue }
+    const ov=cfg.escGrupo?.[mes]?.[String(k.cod)]; if(ov&&por[ov]){ por[ov].push(k); continue }
     const lc=liderConfirmadoDe(cfg,k.cod,mes); if(lc&&por[lc]){ por[lc].push(k); continue }
     if(escalaDe(k,m0).tipo==='diario'&&!k.lider){ (vendeK(cfg,k)?dia:apoio).push(k); continue }
     const nm=liderPrincipal(cfg,k,m0)[0], l=nm&&ls.find(x=>x.nome===nm); if(l&&por[l.id]){ por[l.id].push(k); continue } if(!vendeK(cfg,k)) apoio.push(k); else if(escalaDe(k,m0).tipo==='diario') dia.push(k); else sem.push(k) }
-  const ordK=a=>a.sort((x,y)=>(LS.some(z=>z.k&&String(z.k.cod)===String(x.cod))?-1:0)-(LS.some(z=>z.k&&String(z.k.cod)===String(y.cod))?-1:0)||String(x.ini||'99').localeCompare(String(y.ini||'99'))||x.nome.localeCompare(y.nome));
-  if(dia.length) G.push([U('Diários (todos os dias)'),ordK(dia)]);
-  LS.forEach(x=>{ if(por[x.l.id].length) G.push([U(x.l.nome+' · '+(x.d1?'dias pares':'dias ímpares')+(x.l.ini?' · '+x.l.ini+'–'+x.l.fim:'')),ordK(por[x.l.id])]) });
-  if(sem.length) G.push([U('Sem líder'),ordK(sem)]); if(apoio.length) G.push([U('Administrativo e apoio (sem venda)'),ordK(apoio)]); return G }
+  const ordK=a=>{ a.sort((x,y)=>(LS.some(z=>z.k&&String(z.k.cod)===String(x.cod))?-1:0)-(LS.some(z=>z.k&&String(z.k.cod)===String(y.cod))?-1:0)||String(x.ini||'99').localeCompare(String(y.ini||'99'))||x.nome.localeCompare(y.nome)); return oE?aplicarOrdem(a,oE,k=>String(k.cod)):a };
+  if(dia.length) G.push([U('Diários (todos os dias)'),ordK(dia),'']);
+  LS.forEach(x=>{ if(por[x.l.id].length) G.push([U(x.l.nome+' · '+(x.d1?'dias pares':'dias ímpares')+(x.l.ini?' · '+x.l.ini+'–'+x.l.fim:'')),ordK(por[x.l.id]),x.l.id]) });
+  if(sem.length) G.push([U('Sem líder'),ordK(sem),'']); if(apoio.length) G.push([U('Administrativo e apoio (sem venda)'),ordK(apoio),'']); return G }
 
 /* ---------- 2.25.0: venda por horário e líder (00–06, 06–18, 18–24) no período ---------- */
 function vendasPorJanela(cfg,de,ate){ const o={}; for(let d=de;d<=ate;d=addDias(d,1)){ const dd=S.dias[cfg.codigo+'_'+d], ps=parciaisOrd(dd); if(!ps.length) continue; const cm=cfgMes(cfg,d); let a0=0, vAnt=zeros(cfg);
@@ -2858,7 +2866,7 @@ function htmlPorJanela(cfg,de,ate){ const L=vendasPorJanela(cfg,de,ate); if(!L.l
 
 /* ---------- 2.25.0: ordem das listas (arrastar), padrão do gerente × a minha ---------- */
 function arrastaLista(box,sel,fim){ let el=null, t=0, y0=0;
-  const comeca=(it,y)=>{ el=it; y0=y; it.classList.add('arrastando') }, move=y=>{ if(!el) return; const irm=[...box.querySelectorAll(sel)].filter(x=>x!==el); for(const x of irm){ const r=x.getBoundingClientRect(); if(y<r.top+r.height/2){ x.before(el); return } } irm.length&&irm[irm.length-1].after(el) }, acaba=()=>{ if(!el) return; el.classList.remove('arrastando'); el=null; fim([...box.querySelectorAll(sel)].map(x=>x.dataset.ord)) };
+  const comeca=(it,y)=>{ el=it; y0=y; it.classList.add('arrastando') }, move=y=>{ if(!el) return; const irm=[...box.querySelectorAll(sel)].filter(x=>x!==el); for(const x of irm){ const r=x.getBoundingClientRect(); if(y<r.top+r.height/2){ x.before(el); return } } irm.length&&irm[irm.length-1].after(el) }, acaba=()=>{ if(!el) return; const e=el; el.classList.remove('arrastando'); el=null; fim([...box.querySelectorAll(sel)].map(x=>x.dataset.ord),e) };
   box.querySelectorAll(sel).forEach(it=>{ const h=it.querySelector('.alca')||it;
     h.addEventListener('touchstart',e=>{ const y=e.touches[0].clientY; t=setTimeout(()=>{ comeca(it,y); try{navigator.vibrate&&navigator.vibrate(30)}catch{} },350) },{passive:true});
     h.addEventListener('touchmove',e=>{ if(el){ e.preventDefault(); move(e.touches[0].clientY) } else clearTimeout(t) },{passive:false});
@@ -2886,6 +2894,114 @@ async function perguntarImagem(cfg,p,src){ const eu=String(S.eu?.codigo||'').toL
   try{ const img=await miniDataUrl(src); await api('chatEnviar',{posto:S.posto,c:conv,t:'📣 Sobre "'+(p.titulo||'post do mural')+'": '+r.t,img}); toast('Enviado no chat') }catch(e){ toast(e.msg||e.message||'Não enviou') } }
 function miniDataUrl(src){ return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ let lado=640,q=.6,u=''; for(let i=0;i<6;i++){ const s=Math.min(1,lado/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s); c.getContext('2d').drawImage(im,0,0,c.width,c.height); u=c.toDataURL('image/jpeg',q); if(u.length<46000) break; lado*=.8; q=Math.max(.35,q-.07) } ok(u.length<48000?u:'') }; im.onerror=()=>ok(''); im.src=src }) }
 
+/* ---------- 2.26.0: escala de horários do gerente (xlsx, ods, odt, pdf) ---------- */
+async function abrirPlanilhaQualquer(f){ const nome=f.name.toLowerCase(), buf=await f.arrayBuffer();
+  if(/\.pdf$/.test(nome)||f.type==='application/pdf'){ if(!(await garantirLib('pdf'))) throw new Error('O leitor de PDF não carregou.'); const doc=await pdfjsLib.getDocument({data:buf}).promise, rows=[];
+    for(let p=1;p<=doc.numPages;p++){ const tc=await (await doc.getPage(p)).getTextContent(), L={}; tc.items.forEach(it=>{ const y=Math.round(it.transform[5]/3); (L[y]=L[y]||[]).push([it.transform[4],it.str]) });
+      Object.keys(L).sort((a,b)=>b-a).forEach(y=>rows.push([L[y].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim()])) }
+    return {tipo:'pdf',abas:{'PDF':rows}} }
+  if(!(await garantirLib('xlsx'))) throw new Error('O leitor de planilha não carregou.');
+  if(/\.odt$/.test(nome)){ const z=XLSX.CFB.read(new Uint8Array(buf),{type:'array'}), e=XLSX.CFB.find(z,'content.xml'); if(!e) throw new Error('Arquivo .odt sem conteúdo.');
+    const xml=new DOMParser().parseFromString(new TextDecoder().decode(e.content),'application/xml'), abas={}; let i=0;
+    for(const tb of xml.getElementsByTagName('table:table')){ const rows=[]; for(const tr of tb.getElementsByTagName('table:table-row')){ const r=[]; for(const td of tr.children){ const rep=+(td.getAttribute('table:number-columns-repeated')||1); const t=td.textContent; for(let j=0;j<Math.min(rep,40);j++) r.push(t) } rows.push(r) } abas[tb.getAttribute('table:name')||('Tabela '+(++i))]=rows }
+    return {tipo:'odt',abas} }
+  const wb=XLSX.read(buf,{type:'array'}), abas={}; wb.SheetNames.forEach(n=>{ const ws=wb.Sheets[n]; if(!ws||!ws['!ref']){ abas[n]=[]; return } const R=XLSX.utils.decode_range(ws['!ref']); R.e.r=Math.min(R.e.r,R.s.r+400); R.e.c=Math.min(R.e.c,R.s.c+60);
+    abas[n]=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:'',range:R}) }); return {tipo:'planilha',abas,wb} }
+const RX_HOR=/(\d{1,2})[:h](\d{2})\s*(?:ÀS|AS|À|A|-|–)\s*(\d{1,2})[:h](\d{2})/i;
+const hhmm=(h,m)=>pad(+h)+':'+m;
+/** Lê a "Escala de horários" (nome, cargo, horário, intervalo, escala e X nas folgas). */
+function lerEscalaHorarios(rows){ const out=[]; let hi=-1, C={}; for(let i=0;i<Math.min(rows.length,30);i++){ const r=rows[i].map(x=>semAc(x)); if(r.some(x=>x==='CARGO')&&r.some(x=>/HORARIO/.test(x))){ hi=i; r.forEach((x,j)=>{ if(x==='CARGO') C.cargo=j; else if(/HORARIO/.test(x)&&C.hor==null) C.hor=j; else if(/INTERVALO/.test(x)) C.int=j; else if(x==='ESCALA') C.esc=j }); break } }
+  const dia={}; if(hi>0){ for(let i=hi-1;i>=0&&i>=hi-3;i--){ rows[i].forEach((x,j)=>{ const n=+String(x).trim(); if(n>=1&&n<=31&&String(x).trim()===String(n)) dia[j]=n }); if(Object.keys(dia).length>=28) break } }
+  let ferias=false, secao='';
+  for(let i=(hi>=0?hi+1:0);i<rows.length;i++){ const r=rows[i], txt=r.join(' ').trim(); if(!txt) continue; const T=semAc(txt);
+    if(/^F[EÉ]RIAS\b/.test(T)&&txt.length<20){ ferias=true; continue }
+    if(hi>=0){ const hor=String(r[C.hor]||''), m=hor.match(RX_HOR); if(!m){ if(txt.length<40&&!/\d/.test(txt)) secao=txt.trim(); continue }
+      const nome=r.slice(0,C.cargo).map(x=>String(x).trim()).filter(x=>x&&!/^\d+$/.test(x)).join(' ').trim(); if(!nome) continue;
+      const mi=String(r[C.int]||'').match(RX_HOR), folgas=Object.keys(dia).length?Object.entries(dia).filter(([j])=>/^X$/i.test(String(r[j]||'').trim())).map(([,n])=>n):null;
+      out.push({nome,cargo:String(r[C.cargo]||'').trim(),ini:hhmm(m[1],m[2]),fim:hhmm(m[3],m[4]),almIni:mi?hhmm(mi[1],mi[2]):'',almFim:mi?hhmm(mi[3],mi[4]):'',esc:semAc(r[C.esc]||'').toLowerCase().replace(/\s/g,''),folgas,ferias,secao}) }
+    else { const m=txt.match(RX_HOR); if(!m) continue; const antes=txt.slice(0,m.index).replace(/^\d+\s+/,'').trim(), resto=txt.slice(m.index+m[0].length), mi=resto.match(RX_HOR), es=(resto.match(/\b(12X36|5X2|6X1|6X2)\b/i)||[])[1]||'';
+      const pc=antes.match(/^(.*?)\s+(TRIAGEM|CAIXA|FRENTISTA|CHEFE DE PISTA|T[EÉ]C\.?\s*LUBRIF\.?|ASG|VIGILANTES?|APRENDIZ\s*ADM\d*|L[IÍ]DER DE CAIXA|GERENTE)$/i);
+      out.push({nome:(pc?pc[1]:antes).trim(),cargo:pc?pc[2]:'',ini:hhmm(m[1],m[2]),fim:hhmm(m[3],m[4]),almIni:mi?hhmm(mi[1],mi[2]):'',almFim:mi?hhmm(mi[3],mi[4]):'',esc:es.toLowerCase(),folgas:null,ferias,secao}) } }
+  return out }
+const ehEscalaHorarios=rows=>rows.slice(0,30).some(r=>{ const u=r.map(x=>semAc(x)); return u.includes('CARGO')&&u.some(x=>/HORARIO/.test(x)) })||rows.filter(r=>RX_HOR.test(r.join(' '))).length>=5;
+function acharColab(cfg,x){ const stop=/^(DA|DE|DO|DOS|DAS|E)$/, tk=s=>semAc(s).split(/\s+/).filter(t=>t&&!stop.test(t)), A=tk(x.nome); if(!A.length) return null; const fn=funcDeTexto(x.cargo,cfg);
+  let best=null, bs=0; for(const k of (cfg.colaboradores||[])){ const B=tk(k.nome); if(B[0]!==A[0]&&!(A[0].length>=4&&B[0]?.startsWith(A[0]))) continue; const ok2=A.slice(1).filter(t=>B.some(b=>b===t||(t.length>=4&&b.startsWith(t)))).length; if(A.length>1&&B.length>1&&!ok2) continue; let s=10+ok2*10; if(fn&&semAc(k.funcao||'')===semAc(fn)) s+=5; if(k.ini===x.ini) s+=3; if(k.ativo===false) s-=2; if(s>bs){ bs=s; best=k } }
+  return best }
+function escalaDaLinha(x,mes){ const m0=mes+'-01', n=+fimMes(m0).slice(8); if(!x.folgas) return null; if(x.esc==='12x36'){ const tr=[...Array(n)].map((_,i)=>i+1).filter(d=>!x.folgas.includes(d)); if(!tr.length) return null; const par=tr[0]%2===0?'par':'impar'; return {desde:m0,tipo:'12x36',base:baseParidade(m0,par),par} }
+  return {desde:m0,tipo:'lista',folgas:x.folgas.slice().sort((a,b)=>a-b),mes} }
+/** Mostra o que muda e cadastra (o gerente confere antes). */
+async function importarEscalaHorarios(L,mes){ const cfg=ED; let n=0; const P=L.map((x,i)=>{ const k=acharColab(cfg,x), e=escalaDaLinha(x,mes), fn=(/LIDER|CHEFE/.test(semAc(x.cargo))?'Líder':funcDeTexto(x.cargo,cfg))||'';
+    const mud=k?[fn&&fn!==k.funcao?'função '+fn:'',x.ini&&(x.ini!==k.ini||x.fim!==k.fim)?'horário '+x.ini+'–'+x.fim:'',x.almIni&&x.almIni!==k.almIni?'intervalo '+x.almIni+'–'+x.almFim:'',e?'escala '+nomeEscalaImp(e,mes):''].filter(Boolean):['novo'];
+    return {i,x,k,e,fn,mud} });
+  const K=(cfg.colaboradores||[]).slice().sort((a,b)=>a.nome.localeCompare(b.nome));
+  const r=await dialogo(`<h3>Escala de horários de ${MESES_PT[+mes.slice(5)-1]}</h3><p class="small muted">Confira quem é quem. Quem não for achado entra como novo (sem venda até você mudar a função). Férias não mudam nada.</p>
+    <div style="max-height:55vh;overflow:auto"><table class="t small"><thead><tr><th></th><th>Na planilha</th><th>No app</th><th>O que muda</th></tr></thead><tbody>${P.map(p=>`<tr><td><input type="checkbox" data-ie="${p.i}" ${p.x.ferias?'':'checked'}></td><td>${esc(p.x.nome)}<span class="p muted">${esc(p.x.cargo)} ${esc(p.x.ini+'–'+p.x.fim)}${p.x.ferias?' · férias':''}</span></td>
+      <td><select data-iek="${p.i}" style="max-width:170px"><option value="">➕ novo</option>${K.map(k=>`<option value="${esc(k.cod)}" ${p.k&&p.k.cod===k.cod?'selected':''}>${esc(k.nome.split(' ').slice(0,3).join(' '))} (${esc(k.cod)})</option>`).join('')}</select></td><td class="small">${esc(p.mud.join(' · ')||'nada')}</td></tr>`).join('')}</tbody></table></div>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'Aplicar',ler:d=>P.filter(p=>$(`[data-ie="${p.i}"]`,d).checked).map(p=>({...p,cod:$(`[data-iek="${p.i}"]`,d).value}))}]);
+  if(!r) return 0; ED.colaboradores=ED.colaboradores||[];
+  for(const p of r){ let k=p.cod?ED.colaboradores.find(y=>String(y.cod)===p.cod):null;
+    if(!k){ let c; do{ c='E'+String(++n).padStart(3,'0') }while(ED.colaboradores.some(y=>String(y.cod)===c)); k={cod:c,nome:p.x.nome.toUpperCase(),funcao:p.fn||'',ativo:true,lider:'',lideres:[],escalas:[]}; ED.colaboradores.push(k) }
+    if(p.x.ferias) continue; if(p.fn) k.funcao=p.fn; if(p.x.ini){ k.ini=p.x.ini; k.fim=p.x.fim } if(p.x.almIni){ k.almIni=p.x.almIni; k.almFim=p.x.almFim } k.ativo=true;
+    if(p.e){ k.escalas=(k.escalas||[]).filter(e=>(e.desde||'')<p.e.desde).concat([p.e]); k.escala='' } }
+  return r.length }
+const nomeEscalaImp=(e,mes)=>e.tipo==='lista'?'folgas dia '+e.folgas.slice(0,6).join(', ')+(e.folgas.length>6?'…':''):nomeEscala(e,mes);
+
+/* ---------- 2.26.0: escala do gerente: mudar de equipe arrastando ou pelo botão, impressão com ou sem calendário ---------- */
+async function mudarEquipeEscala(cfg,k,lid,mes){ const l=(cfg.lideres||[]).find(x=>x.id===lid), lk=l&&colabDoLider(cfg,l), m0=mes+'-01';
+  const r=await dialogo(`<h3>${esc(k.nome.split(' ').slice(0,3).join(' '))} → equipe de ${esc(l?.nome||'')}</h3><label class="f">A partir de<input type="date" id="meD" value="${m0<hojeReal()?hojeReal():m0}"></label>
+    <label class="f">Horário<select id="meH"><option value="manter">Manter ${esc(k.ini?k.ini+'–'+k.fim:'o horário dele')}</option>${l?.ini?`<option value="lider">Usar o do líder (${esc(l.ini+'–'+l.fim)})</option>`:''}<option value="outro">Outro horário</option></select></label>
+    <div class="grid2" id="meO" style="display:none"><label class="f">Entrada<input type="time" id="meI" value="${esc(k.ini||'')}"></label><label class="f">Saída<input type="time" id="meF" value="${esc(k.fim||'')}"></label></div>
+    ${lk?`<label class="ck"><input type="checkbox" id="meE" checked> Usar a mesma escala do líder (${esc(nomeEscala(escalaDe(lk,m0),mes))})</label>`:''}`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'Mudar',ler:d=>({desde:$('#meD',d).value,h:$('#meH',d).value,ini:$('#meI',d).value,fim:$('#meF',d).value,esc:!!$('#meE',d)?.checked})}],d=>{ $('#meH',d).onchange=e=>$('#meO',d).style.display=e.target.value==='outro'?'':'none' });
+  if(!r||!r.desde) return; const novo=r.h==='lider'?{ini:l.ini,fim:l.fim}:r.h==='outro'?{ini:r.ini,fim:r.fim}:null;
+  try{ await salvarCfgParte(c=>{ const x=(c.colaboradores||[]).find(y=>String(y.cod)===String(k.cod)); if(!x) return; x.lider=lid; x.lideres=[lid]; x.lidHist=(x.lidHist||[]).filter(h=>(h.desde||'')<r.desde).concat([{desde:r.desde,ids:[lid]}]);
+      c.escGrupo=c.escGrupo||{}; c.escGrupo[mes]={...(c.escGrupo[mes]||{}),[String(k.cod)]:lid};
+      if(novo&&novo.ini){ x.horarios=(x.horarios||[]).filter(h=>h.desde!==r.desde).concat([{desde:r.desde,...novo}]); if(r.desde<=hojeReal()){ x.ini=novo.ini; x.fim=novo.fim } }
+      if(r.esc&&lk){ const e=escalaDe(lk,r.desde), ne={...e,desde:r.desde}; x.escalas=(x.escalas||[]).filter(y=>(y.desde||'')<r.desde).concat([ne]); x.escala='' } }); aplicarHorariosDatados(S.cfgs); toast('Mudado para a equipe de '+(l?.nome||'')); rota() }catch(e){ toast(e.msg||e.message) } }
+function blocoEscala(box,cfg){ if(!box) return; const mes=S.escMes||hoje().slice(0,7), m0=mes+'-01', fim=fimMes(m0), n=+fim.slice(8), ger=S.canEdit, cal=S.escCal!==false;
+  const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&naEquipe(cfg,String(k.cod))), G=gruposEscala(cfg,K,m0,false), dias=[...Array(n)].map((_,i)=>addDias(m0,i));
+  const linha=k=>{ let c=0; const tds=dias.map(d=>{ const tr=trabalha(k,d); if(tr) c++; return cal?`<td class="${tr?'tr':'fo'}">${tr?'T':'F'}</td>`:'' }).join(''); return `<tr data-ord="${esc(k.cod)}"><td>${ger?'<span class="alca" title="Segure e arraste para outra equipe">☰</span>':''}${esc(k.nome.split(' ').slice(0,2).join(' '))}<span class="p muted">${esc(k.funcao||'sem função')}${vendeK(cfg,k)?'':' · sem venda'} ${esc(k.ini?k.ini+'–'+k.fim:'')}${k.almIni?' · alm. '+esc(k.almIni):''}</span>${ger?` <button class="btn alt sm" data-esm="${esc(k.cod)}" title="Mudar de equipe" style="float:right;padding:2px 8px">↔</button>`:''}</td>${cal?'':`<td>${esc(nomeEscalaImp(escalaDe(k,m0),mes))}</td>`}${tds}<td><b>${c}</b></td></tr>` };
+  box.innerHTML=`<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><label class="f" style="max-width:180px;margin:0">Mês<input type="month" id="escM" value="${mes}"></label><label class="ck"><input type="checkbox" id="escCal" ${cal?'checked':''}> Calendário (1 a ${n})</label><button class="btn alt sm" id="escImp">🖨 Imprimir escala (A4)</button></div>
+  <div class="scroll" style="margin-top:6px"><table class="t escala"><thead><tr><th>Colaborador</th>${cal?dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join(''):'<th>Escala</th>'}<th>Dias</th></tr></thead><tbody id="escTb">
+  ${G.map(([g,ks,lid])=>`<tr class="sub" data-grp="${esc(lid||'')}"><td colspan="${cal?n+2:3}">${esc(g)}</td></tr>${ks.map(linha).join('')}`).join('')}</tbody></table></div>
+  <p class="small muted">T = trabalha · F = folga.${ger?' Gerente: segure ☰ e arraste o colaborador para a equipe de outro líder, ou toque em ↔. A ordem que você deixar é a da impressão.':''}</p>`;
+  $('#escM',box).onchange=e=>{ S.escMes=e.target.value; blocoEscala(box,cfg) }; $('#escCal',box).onchange=e=>{ S.escCal=e.target.checked; blocoEscala(box,cfg) };
+  $('#escImp',box).onclick=()=>pedirImpressaoEscala(cfg,mes);
+  if(!ger) return;
+  $$('[data-esm]',box).forEach(b=>b.onclick=async()=>{ const k=colab(cfg,b.dataset.esm), ls=(cfg.lideres||[]).filter(l=>l.ativo!==false); const lid=await dialogo(`<h3>Mudar ${esc(k.nome.split(' ').slice(0,2).join(' '))} para a equipe de</h3><select id="esL" style="width:100%">${ls.map(l=>`<option value="${l.id}">${esc(l.nome)}${l.ini?' · '+esc(l.ini+'–'+l.fim):''}</option>`).join('')}</select>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Continuar',ler:d=>$('#esL',d).value}]); if(lid) mudarEquipeEscala(cfg,k,lid,mes) });
+  arrastaLista($('#escTb',box),'tr[data-ord]',async(ord,el)=>{ let p=el&&el.previousElementSibling; while(p&&!p.dataset.grp&&p.dataset.grp!=='') p=p.previousElementSibling; const lid=p?.dataset.grp, k=colab(cfg,el?.dataset.ord), ant=G.find(g=>g[1].includes(k))?.[2];
+    if(k&&lid&&lid!==ant) return mudarEquipeEscala(cfg,k,lid,mes);
+    try{ await salvarCfgParte(c=>{ c.escOrdem={...(c.escOrdem||{}),[mes]:ord} }); toast('Ordem da escala salva') }catch(e){ toast(e.msg||e.message) } }) }
+async function pedirImpressaoEscala(cfg,mes){ const o={cal:true,alm:true,fn:true,esc:true,dias:true,...(cfg.escPrint||{}),...(S.escPrint||{})};
+  const r=await dialogo(`<h3>Imprimir escala</h3>${[['cal','Calendário do mês (1 a 31, T/F)'],['alm','Intervalo / almoço'],['fn','Função'],['esc','Escala (12x36 pares/ímpares…)'],['dias','Total de dias']].map(([k,t])=>`<label class="ck" style="display:block"><input type="checkbox" data-ep="${k}" ${o[k]?'checked':''}> ${t}</label>`).join('')}${S.canEdit?'<label class="ck" style="display:block;margin-top:6px"><input type="checkbox" id="epPad"> Guardar como padrão do posto</label>':''}`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'🖨 Imprimir',ler:d=>({o:Object.fromEntries($$('[data-ep]',d).map(i=>[i.dataset.ep,i.checked])),pad:!!$('#epPad',d)?.checked})}]);
+  if(!r) return; S.escPrint=r.o; if(r.pad){ try{ await salvarCfgParte(c=>c.escPrint=r.o) }catch{} } imprimirEscala(cfgDe(S.posto),mes,r.o) }
+
+/* ---------- 2.26.0: tiras no modelo da planilha do líder (meta dia + meta mês) ---------- */
+async function imprimirTirasPlanilha(cfg,d,L){ const mes=d.slice(0,7), m0=mes+'-01', fM=fimMes(m0); try{ await carregarDias([cfg.codigo],m0,d) }catch{}
+  const cm=cfgMes(cfg,d), caD=colabAgg(cfg,d,d), caM=colabAgg(cfg,m0,d), acha=rx=>cm.categorias.find(c=>rx.test(semAc(c.nome)))?.id, nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||'';
+  const LN=cfg.tabLinhas?.length?linhasTabela(cm):['comb',acha(/LUBRIF/),acha(/ADITIV/),acha(/CAR ?CARE/),acha(/PECA/),acha(/ARLA/),acha(/DURA/)].filter(Boolean);
+  const f=(x,un)=>x==null?'':un==='L'?fmtN(x,un==='L'&&Math.abs(x)<1000?2:0):'R$ '+fmtN(x,2), pc=x=>x==null?'':fmtP(x);
+  const bloco=x=>{ const k=x.k, oD=numColab(cm,k,{de:d,ate:d,fim:d},caD), oM=numColab(cm,k,{de:m0,ate:d,fim:fM},caM), nm=k.nome.split(' ').slice(0,3).join(' ').toUpperCase();
+    const linD=kk=>{ const n=numLinha(cm,oD,kk), dif=n.v-n.m; return `<tr><th>${esc(rotLinha(cm,kk).toUpperCase())}</th><td>${f(n.m,n.un)}</td><td>${f(n.v,n.un)}</td><td class="${dif<0?'neg':'pos'}">${f(dif,n.un)}</td><td>${n.m?pc(n.v/n.m):''}</td></tr>` };
+    const linM=kk=>{ const n=numLinha(cm,oM,kk), dif=n.v-n.m; return `<tr><th class="az">${esc(rotLinha(cm,kk).toUpperCase())}</th><td>${f(n.m,n.un)}</td><td>${f(n.v,n.un)}</td><td class="${dif>=0?'bat':'neg'}">${dif>=0&&n.m?'MÊS BATIDO':f(dif,n.un)}</td><td>${f(n.p,n.un)}</td><td>${n.m?pc(n.v/n.m):''}</td><td>${n.m?pc(n.p/n.m):''}</td></tr>` };
+    return `<div class="par"><table class="dia"><tr><td colspan="5" class="lid">${esc(nomeL(x.lid))}</td></tr><tr><th class="tit">META DIA</th><td colspan="3" class="nome">${esc(nm)}</td><td class="nome">${dataBR(d)}</td></tr><tr class="cab"><th></th><th>META DIA</th><th>REALIZADO</th><th>DIFERENÇA</th><th>REALIZ. %</th></tr>${LN.map(linD).join('')}</table>
+      <table class="mes"><tr><td colspan="7" class="lid">${esc(nomeL(x.lid))}</td></tr><tr><th class="tit az">META MÊS</th><td colspan="4" class="nome">${esc(nm)}</td><td colspan="2" class="nome">${esc(MESES_PT[+mes.slice(5)-1].slice(0,3).toUpperCase())}. ${mes.slice(0,4)}</td></tr><tr class="cab az"><th></th><th>META MÊS</th><th>REALIZADO</th><th>DIFERENÇA</th><th>PROJEÇÃO MÊS</th><th>REALIZ. %</th><th>PROJ. %</th></tr>${LN.map(linM).join('')}</table></div>` };
+  const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Metas ${dataBR(d)}</title><style>@page{size:A4 landscape;margin:5mm}body{font:8.5px Arial,sans-serif;margin:0}
+  .par{display:grid;grid-template-columns:42% 58%;gap:6px;border-bottom:1.5px dashed #777;padding:4px 0 6px;break-inside:avoid;page-break-inside:avoid}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:1px 3px;text-align:right;white-space:nowrap}
+  th{background:#ED7D31;color:#fff;text-align:left}th.az,tr.az th{background:#4472C4}.cab th{text-align:center;font-size:7.5px}.lid{text-align:center;font-weight:bold;border:0}.nome{background:#FFFF00;text-align:center;font-weight:bold}.tit{text-align:center;font-size:10px;background:#FFC000;color:#000}.tit.az{background:#FFC000}
+  td.neg{color:#C00}td.bat{background:#92D050;font-weight:bold;text-align:center}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${L.map(bloco).join('')}<p style="font-size:8px;color:#666">Recorte na linha pontilhada. Gerado pelo app Parciais em ${dataBR(hojeReal())}.</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
+
+function imprimirEscala(cfg,mes,op){ op={cal:true,alm:true,fn:true,esc:true,dias:true,...(cfg.escPrint||{}),...(op||{})}; const m0=mes+'-01', fim=fimMes(m0), n=+fim.slice(8), dias=[...Array(n)].map((_,i)=>addDias(m0,i)), K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false), G=gruposEscala(cfg,K,m0,true);
+  const nc=1+(op.alm?1:0)+(op.esc&&!op.cal?1:0)+(op.cal?n:0)+(op.dias?1:0);
+  const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Escala ${esc(MESES_PT[+mes.slice(5)-1])} ${mes.slice(0,4)} – ${esc(cfg.nome)}</title><style>@page{size:A4 ${op.cal?'landscape':'portrait'};margin:8mm}body{font:${op.cal?10:11}px Arial,sans-serif;margin:0}h1{font-size:15px;margin:0 0 2px}p{margin:0 0 6px;font-size:10px}
+  table{border-collapse:collapse;width:100%;${op.cal?'table-layout:fixed':''}}th,td{border:1px solid #777;padding:2px 3px;text-align:center}th.n,td.n{${op.cal?'width:24%;':''}text-align:left;padding-left:4px}th{background:#13509B;color:#fff}th.fds{background:#C8561B}td.tr{background:#E4F1E2;font-weight:bold}td.fo{background:#FFE3D6;color:#B33}tr.g td{background:#FFF2D8;font-weight:bold;text-align:left}${op.cal?'th.al,td.al{width:6.5%;font-size:9px}':''}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><h1>ESCALA DE TRABALHO – ${esc(MESES_PT[+mes.slice(5)-1])} ${mes.slice(0,4)} – POSTO ${esc(String(cfg.nome).toUpperCase())}</h1><p>${op.cal?'T = trabalha · F = folga · ':''}Gerado pelo app Parciais em ${dataBR(hojeReal())}</p>
+  <table><thead><tr><th class="n">COLABORADOR (horário)</th>${op.alm?'<th class="al">INTERVALO</th>':''}${op.esc&&!op.cal?'<th>ESCALA</th>':''}${op.cal?dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join(''):''}${op.dias?'<th>DIAS</th>':''}</tr></thead><tbody>
+  ${G.map(([g,ks])=>`<tr class="g"><td colspan="${nc}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; const tds=dias.map(d=>{ const t=trabalha(k,d); if(t) c++; return op.cal?`<td class="${t?'tr':'fo'}">${t?'T':'F'}</td>`:'' }).join(''); return `<tr><td class="n">${esc(k.nome)}${k.ini?' ('+esc(k.ini+'–'+k.fim)+')':''}${op.fn?`<br><span style="font-size:8px;color:#555">${esc(k.funcao||'')}${vendeK(cfg,k)?'':' · sem venda'}${op.esc&&op.cal?' · '+esc(nomeEscalaImp(escalaDe(k,m0),mes)):''}</span>`:''}</td>${op.alm?`<td class="al">${k.almIni?esc(k.almIni+'–'+(k.almFim||'')):'—'}</td>`:''}${op.esc&&!op.cal?`<td>${esc(nomeEscalaImp(escalaDe(k,m0),mes))}</td>`:''}${tds}${op.dias?`<td><b>${c}</b></td>`:''}</tr>` }).join('')}`).join('')}</tbody></table>
+  <p style="margin-top:8px">Visto do gerente: ______________________________ &nbsp; Data: ____/____/______</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
 /* ---------- anotações: botão (gaveta), minhas e compartilhadas por tela/bloco ---------- */
 function notasIniciar(){ if($('#notas')) return;
   const a=document.createElement('aside'); a.id='notas'; a.setAttribute('aria-label','Anotações'); document.body.appendChild(a);
@@ -2964,28 +3080,20 @@ async function contatos(){ if(S.mode!=='api') return toast('Contatos funcionam n
 
 /* ---------- Início: ocultar blocos e escala do mês ---------- */
 function ocultos(){ try{ return JSON.parse(lsGet('iniOcultos_'+meuQuem())||'[]') }catch{ return [] } }
-function blocoEscala(box,cfg){ if(!box) return; const mes=S.escMes||hoje().slice(0,7), m0=mes+'-01', fim=fimMes(m0), n=+fim.slice(8);
-  const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&naEquipe(cfg,String(k.cod)));
-  const grupos=Object.fromEntries(gruposEscala(cfg,K,m0,false));
-  const dias=[...Array(n)].map((_,i)=>addDias(m0,i));
-  box.innerHTML=`<div class="row" style="justify-content:space-between"><label class="f" style="max-width:180px;margin:0">Mês<input type="month" id="escM" value="${mes}"></label><button class="btn alt sm" id="escImp">🖨 Imprimir escala (A4)</button></div>
-  <div class="scroll" style="margin-top:6px"><table class="t escala"><thead><tr><th>Colaborador</th>${dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join('')}<th>Dias</th></tr></thead><tbody>
-  ${Object.entries(grupos).map(([g,ks])=>`<tr class="sub"><td colspan="${n+2}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; return `<tr><td>${esc(k.nome.split(' ').slice(0,2).join(' '))}<span class="p muted">${esc(k.funcao||'sem função')}${vendeK(cfg,k)?'':' · sem venda'} ${esc(k.ini?k.ini+'–'+k.fim:'')}</span></td>${dias.map(d=>{ const tr=trabalha(k,d); if(tr) c++; return `<td class="${tr?'tr':'fo'}">${tr?'T':'F'}</td>` }).join('')}<td><b>${c}</b></td></tr>` }).join('')}`).join('')}</tbody></table></div>
-  <p class="small muted">T = trabalha · F = folga (pela escala de cada um em Ajustes › Colaboradores e escala).</p>`;
-  $('#escM',box).onchange=e=>{ S.escMes=e.target.value; blocoEscala(box,cfg) }; $('#escImp',box).onclick=()=>imprimirEscala(cfg,mes) }
+
 /* ---------- 2.19.0: metas do dia da equipe do líder, folha A4 ---------- */
 async function pedirMetasEquipe(cfg){ if(!cfg) return; const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false); let id=souLider()?S.eu.lider:'';
   const r=await dialogo(`<h3>Metas do dia</h3><label class="f">Data<input type="date" id="meD" value="${hoje()}"></label>${souLider()?'':`<label class="f">Líder<select id="meL">${ls.map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}<option value="*">Todos os líderes</option></select></label>`}
-    <label class="f">Formato<select id="meF"><option value="tab">Uma folha A4 com a equipe toda (tabela)</option><option value="tiras">Tiras para recortar e entregar a cada um</option></select></label>
+    <label class="f">Formato<select id="meF"><option value="tab">Uma folha A4 com a equipe toda (tabela)</option><option value="tiras">Tiras para recortar e entregar a cada um</option><option value="plan">Modelo da planilha do líder (meta dia + meta mês)</option></select></label>
     <p class="small muted">Tabela: código, nome, realizado, meta do dia, diferença e % de cada um. Tiras: um cartão por colaborador (8 por folha A4), com linha pontilhada para cortar; você escolhe quem entra.${porHorario(cfg)?' A equipe segue o líder de serviço no horário de cada um.':''}</p>`,
     [{t:'Cancelar',cls:'alt',v:null},{t:'Continuar',ler:d=>({d:$('#meD',d).value,l:souLider()?id:$('#meL',d).value,f:$('#meF',d).value})}]);
   if(!r||!r.d||!r.l) return;
-  if(r.f!=='tiras'){ if(r.l==='*') return toast('Na tabela escolha um líder (ou use as tiras para todos).'); return imprimirMetasEquipe(cfg,r.d,r.l) }
+  if(r.f==='tab'){ if(r.l==='*') return toast('Na tabela escolha um líder (ou use as tiras para todos).'); return imprimirMetasEquipe(cfg,r.d,r.l) }
   const L=(r.l==='*'?ls.map(l=>l.id):[r.l]).flatMap(lid=>equipeDoDia(cfg,r.d,lid).lista.map(x=>({...x,lid})));
   if(!L.length) return toast('Ninguém da equipe trabalha nesse dia.');
   const q=await dialogo(`<h3>Quem recebe a tira</h3><label class="ck"><input type="checkbox" id="mtT" checked> <b>Todos</b></label><div style="max-height:50vh;overflow:auto">${L.map((x,i)=>`<label class="ck" style="display:block"><input type="checkbox" data-mt="${i}" checked> ${esc(x.k.nome.split(' ').slice(0,3).join(' '))} <span class="small muted">${esc(x.k.cod)}${x.folga?' · folga':''}</span></label>`).join('')}</div>`,
     [{t:'Cancelar',cls:'alt',v:null},{t:'🖨 Imprimir',ler:d=>$$('[data-mt]',d).filter(i=>i.checked).map(i=>L[+i.dataset.mt])}],d=>{ $('#mtT',d).onchange=e=>$$('[data-mt]',d).forEach(i=>i.checked=e.target.checked) });
-  if(!q||!q.length) return; imprimirTiras(cfg,r.d,q) }
+  if(!q||!q.length) return; if(r.f==='plan') return imprimirTirasPlanilha(cfg,r.d,q); imprimirTiras(cfg,r.d,q) }
 function imprimirTiras(cfg,d,L){ const cm=cfgMes(cfg,d), nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||'', P={de:d,ate:d,fim:d}, ca=colabAgg(cfg,d,d), LN=linhasTabela(cm), C=colunasTabela(cm), nome=Object.fromEntries(COLS_TAB);
   /* 2.24.0: tira pequena no formato da parcial (linhas e colunas de Ajustes › Tabela da parcial e tiras), 3 por linha */
   const cel=(x,c)=>c==='pct'?(x.pct==null||!x.v?'':fmtP(x.pct)):c==='f'?(x.f>0?fmtUc(x.f,x.un):'✓'):c==='p'?(x.v?fmtUc(x.p,x.un):''):c==='v'?(x.v?fmtUc(x.v,x.un):''):fmtUc(x[c],x.un);
@@ -3023,15 +3131,7 @@ function imprimirMetasEquipe(cfg,d,lid){ const cm=cfgMes(cfg,d), l=(cfg.lideres|
   ${E.lista.length?E.lista.map(x=>bloco(x.k.cod,x.k.nome.split(' ').slice(0,3).join(' ')+(x.folga?' (folga)':''),x.r,x.m)).join(''):`<tr><td colspan="${cols.length+2}" style="text-align:center">Ninguém da equipe neste dia.</td></tr>`}
   ${E.lista.length?bloco('','TOTAL DA EQUIPE',tot.r,tot.m,'tot'):''}</tbody></table>
   <p style="margin-top:8px">Visto do líder: ______________________________</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
-function imprimirEscala(cfg,mes){ const m0=mes+'-01', fim=fimMes(m0), n=+fim.slice(8), dias=[...Array(n)].map((_,i)=>addDias(m0,i)); const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false);
-  const grupos=Object.fromEntries(gruposEscala(cfg,K,m0,true));
-  const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Escala ${esc(MESES_PT[+mes.slice(5)-1])} ${mes.slice(0,4)} – ${esc(cfg.nome)}</title><style>@page{size:A4 landscape;margin:8mm}body{font:10px Arial,sans-serif;margin:0}h1{font-size:15px;margin:0 0 2px}p{margin:0 0 6px;font-size:10px}
-  table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #777;padding:2px 1px;text-align:center}th.n,td.n{width:24%;text-align:left;padding-left:4px}th{background:#13509B;color:#fff}th.fds{background:#C8561B}td.tr{background:#E4F1E2;font-weight:bold}td.fo{background:#FFE3D6;color:#B33}tr.g td{background:#FFF2D8;font-weight:bold;text-align:left}th.al,td.al{width:6.5%;font-size:9px}
-  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><h1>ESCALA DE TRABALHO – ${esc(MESES_PT[+mes.slice(5)-1])} ${mes.slice(0,4)} – POSTO ${esc(String(cfg.nome).toUpperCase())}</h1><p>T = trabalha · F = folga · Almoço = horário de almoço do colaborador · Gerado pelo app Parciais em ${dataBR(hojeReal())}</p>
-  <table><thead><tr><th class="n">COLABORADOR (horário)</th><th class="al">ALMOÇO</th>${dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join('')}<th>DIAS</th></tr></thead><tbody>
-  ${Object.entries(grupos).map(([g,ks])=>`<tr class="g"><td colspan="${n+3}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; return `<tr><td class="n">${esc(k.nome)}${k.ini?' ('+esc(k.ini+'–'+k.fim)+')':''}<br><span style="font-size:8px;color:#555">${esc(k.funcao||'')}${vendeK(cfg,k)?'':' · sem venda'}</span></td><td class="al">${k.almIni?esc(k.almIni+'–'+(k.almFim||'')):'—'}</td>${dias.map(d=>{ const t=trabalha(k,d); if(t) c++; return `<td class="${t?'tr':'fo'}">${t?'T':'F'}</td>` }).join('')}<td><b>${c}</b></td></tr>` }).join('')}`).join('')}</tbody></table>
-  <p style="margin-top:8px">Visto do gerente: ______________________________ &nbsp; Data: ____/____/______</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
+
 
 /* ---------- planilha de metas colorida + aba ESCALA (A4) ---------- */
 async function baixarAbaMetas(cfg,mes,cat,col){ if(!(await garantirLib('xlsx'))) return toast('O leitor de planilha não carregou. Confira a internet.');
