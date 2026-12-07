@@ -192,6 +192,7 @@ table.escala th,table.escala td{padding:3px 4px;text-align:center;font-size:12px
 .anx-lado{padding:10px;position:sticky;top:70px}.anx-set{margin-bottom:10px}.anx-st{font:700 14px var(--fd);color:var(--blue);margin:2px 0 4px}.anx-op{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 10px;margin:3px 0;cursor:pointer;font:500 14px var(--fb)}.anx-op:hover{border-color:var(--orange)}
 .comofaz{border:2px solid var(--orange)}table.turnos td{min-width:96px}
 .tabs{grid-template-columns:repeat(7,1fr)!important;right:0!important}.tabs a{font-size:11px;min-width:0}
+/*totem*/
 </style>
 </head>
 <body>
@@ -307,7 +308,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.18.0';
+const VERSAO='2.22.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -466,13 +467,13 @@ async function vInicio(){ const el=$('#v-inicio');
   }
   const B={destaques:{t:'Destaques',html:'<h2>Destaques</h2><div id="destaques"></div>'},bombas:{t:'Bombas: vendas × metas',html:'<h2>Bombas: vendas × metas</h2><div id="bombas"></div>'},parcial:{t:'Parcial do dia',html:h},
     grafico:{t:'Posto: vendas × metas e projeção do mês',html:'<h2>Posto: vendas × metas e projeção do mês</h2><div id="grafPosto"></div>'},
-    lider:{t:'Por líder',html:`<h2>Por líder</h2>${chipsHtml([['hoje','Hoje'],['7','7 dias'],['mes','Este mês'],['ano','Ano'],['faixa','📅 De/até']],S.dashPer,'data-dp')}<div id="dashCat"></div><div id="dashLid"></div>`},
+    lider:{t:'Por líder',html:`<h2>Por líder</h2>${chipsHtml([['hoje','Hoje'],['7','7 dias'],['mes','Este mês'],['ano','Ano'],['faixa','📅 De/até']],S.dashPer,'data-dp')}<div id="dashCat"></div><div id="dashLid"></div><div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn alt sm" id="btMetasEq">🖨 Metas do dia da equipe (A4)</button></div>`},
     rank:{t:'Melhores vendedores por produto',html:'<h2>Melhores vendedores por produto</h2><div id="rankVend"></div>'},
     colParc:{t:'Colaboradores nesta parcial',html:sel?'<h2>Colaboradores nesta parcial</h2><div id="colParc"></div>':''},
     listaMV:{t:'Colaboradores: meta × vendas',html:'<h2>Colaboradores: meta × vendas</h2><div id="listaMV"></div>'},
     posto:{t:'Posto: realizado × meta',html:'<h2>Posto: realizado × meta</h2><div id="painelPosto"></div>'},
     equipe:{t:'Dia e mês da equipe',html:'<h2>Dia e mês da equipe</h2><div id="painelEquipe"></div>'},escala:{t:'Escala do mês',html:'<h2>Escala do mês</h2><div id="blocoEscala"></div>'}};
-  let ordem=ordemInicio(Object.keys(B));
+  let ordem=ordemInicio(Object.keys(B)).filter(id=>podeVer(cfg,id));
   const LG=largCheia(), OC=ocultos();
   h=topo+'<div class="blkgrid">'+ordem.filter(id=>B[id].html).map((id,i,a)=>`<section class="blk ${LG.includes(id)?'full':''} ${OC.includes(id)?(S.organizar?'oculto':'escondido'):''}" data-blk="${id}" ${S.organizar?'draggable="true"':''}>${S.organizar?`<div class="blkbar"><span>☰ ${esc(B[id].t)}</span><span><button class="btn alt sm" data-oc="${id}">${OC.includes(id)?'👁 mostrar':'🙈 ocultar'}</button><button class="btn alt sm lgbt" data-lg="${id}" title="Largura no computador">${LG.includes(id)?'⇤⇥ inteira':'½ metade'}</button><button class="btn alt sm" data-up="${id}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn alt sm" data-dn="${id}" ${i<a.length-1?'':'disabled'} aria-label="Descer">↓</button></span></div>`:''}${B[id].html}</section>`).join('')+'</div>'+`<p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
   el.innerHTML=h;
@@ -483,7 +484,7 @@ async function vInicio(){ const el=$('#v-inicio');
   try{ blocoEscala($('#blocoEscala'),cfgDe(S.posto)) }catch(e){ console.error(e) }
   try{ destaques($('#destaques'),cfgDe(S.posto)) }catch(e){ console.error(e); $('#destaques').innerHTML='' } try{ blocoBombas($('#bombas'),cfgDe(S.posto)) }catch(e){ console.error(e); $('#bombas').innerHTML='' }
   try{ grafPosto($('#grafPosto'),cfgDe(S.posto)) }catch(e){ $('#grafPosto').innerHTML='' }
-  $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio()});
+  $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio()}); if($('#btMetasEq')) $('#btMetasEq').onclick=()=>pedirMetasEquipe(cfgDe(S.posto));
   if(sel) $('#btImgHoje').onclick=async()=>{await fontes();mostrarImagem($('#imgHoje'),imgParcial(cfg,S.posto,d.data,sel),`parcial_${S.posto}_${d.data}_${sel.h.replace(':','')}.png`,textoParcial(cfg,d.data,sel),emailDe(cfg))};
   if(liderVe(cfg,'posto')){ painelPosto($('#painelPosto'),cfg); painelEquipe($('#painelEquipe'),cfg) } else { $('#painelPosto').innerHTML=$('#painelEquipe').innerHTML='<p class="small muted">O gerente liberou só os seus turnos e a sua equipe.</p>' }
   if(liderVe(cfg,'comparativo')) rankVend($('#rankVend'),cfg); else $('#rankVend').innerHTML='<p class="small muted">Ranking do posto: liberado pelo gerente.</p>';
@@ -503,7 +504,7 @@ async function dashLideres(box,cfg){
   const lista=ativos.map(l=>{const a=ag[l.id];const pc=a?somaG(cfg,a.v,'comb')/(somaG(cfg,a.m,'comb')||1):null, pm=a?somaG(cfg,a.v,'mix')/(somaG(cfg,a.m,'mix')||1):null;return {l,a,pc,pm,sc:a?(pc+pm)/2:-1}}).sort((x,y)=>y.sc-x.sc);
   const tanque=(p,rot)=>{const alt=p==null?0:Math.min(1,p/1.3);return `<div class="tq"><div class="corpo"><span class="alvo" style="bottom:${100/1.3}%"></span><i style="height:${alt*100}%;background:${p==null?'transparent':corP(p)}"></i></div><b style="color:${p==null?'var(--muted)':corP(p)}">${p==null?'–':fmtP(p)}</b><span>${rot}</span></div>`};
   box.innerHTML=`<div class="lideres">${lista.map((x,i)=>`<div class="lider" data-lid="${x.l.id}" role="button" tabindex="0" style="cursor:pointer"><span class="rank ${i===0&&x.a?'r1':''}">${x.a?i+1+'º':''}</span><span data-foto="${x.l.id}">${htmlFoto(null,x.l.nome)}</span><div class="nome">${esc(x.l.nome)}</div><div class="small muted">${x.a?x.a.n+(x.a.modelo?(x.a.n>1?' dias':' dia'):(x.a.n>1?' turnos':' turno')):'sem venda no período'}</div><div data-obb="${x.l.id}" style="min-height:24px;margin-top:4px"></div><div class="tanques">${tanque(x.pc,'Comb.')}${tanque(x.pm,'Mix')}</div>${infoLid(cfg,x.a,de,hoje())}</div>`).join('')}</div>
-  <p class="small muted">${usaEquipe(cfg)?'Tanque cheio até a linha tracejada = meta da equipe batida. Meta e vendas do líder = soma dos colaboradores dele (líder de cada um + escala; quem trabalha na folga conta para o líder do horário).':`Tanque cheio até a linha tracejada = meta do turno batida. Conta só os turnos fechados (${cfg.fechamentos.join(', ')}).`} Toque no líder para ver a equipe (produtividade, meta, venda, projeção), obrigações e parciais.</p>`;
+  <p class="small muted">${porHorario(cfg)?'Tanque cheio até a linha tracejada = meta do líder batida. Venda e meta contam pelo horário do plantão de cada líder (Ajustes › Líderes): o plantão da noite soma das 18:00 à meia-noite com a madrugada do dia seguinte.':usaEquipe(cfg)?'Tanque cheio até a linha tracejada = meta da equipe batida. Meta e vendas do líder = soma dos colaboradores dele (líder de cada um + escala; quem trabalha na folga conta para o líder do horário).':`Tanque cheio até a linha tracejada = meta do turno batida. Conta só os turnos fechados (${cfg.fechamentos.join(', ')}).`} Toque no líder para ver a equipe (produtividade, meta, venda, projeção), obrigações e parciais.</p>`;
   $$('[data-lid]',box).forEach(c=>{c.onclick=()=>detalheLider(cfg,c.dataset.lid);c.onkeydown=e=>{if(e.key==='Enter')detalheLider(cfg,c.dataset.lid)}});
   try{ const mk=await marcasDe(cfg.codigo,hoje()); for(const x of lista){ const obs=obrigHoje(cfg,x.l,hoje()); const b=box.querySelector(`[data-obb="${x.l.id}"]`); if(b&&obs.length){const f=obs.filter(o=>mk[o.id+'_'+x.l.id]).length; b.innerHTML=`<span class="pill ${f===obs.length?'ok':'bad'}">${f}/${obs.length} obrigações</span>`} } }catch{}
   for(const x of lista){ const src=await fotoDe(cfg.codigo,x.l.id); if(src){const s=box.querySelector(`[data-foto="${x.l.id}"]`); if(s) s.innerHTML=htmlFoto(src,x.l.nome)} }
@@ -522,13 +523,68 @@ function liderDoColab(cfg,k,d,turnoLid){ const at=new Set((cfg.lideres||[]).filt
   if(turnoLid&&L.includes(turnoLid)) return turnoLid;
   return L.find(id=>liderTrabalha(cfg,id,d))||L[0] }
 /** Meta do colaborador num dia trabalhado, por categoria (meta do mês ÷ dias trabalhados; combustível repartido pelas categorias de combustível). */
-function metaDiaColab(cfg,k,d){ const mes=d.slice(0,7), cm=cfgMes(cfg,d), dt=diasTrab(cfg,String(k.cod),mes,k)||0; if(!dt) return null;
+function metaDiaColab(cfg,k,d){ if(!vendeK(cfg,k)) return null; const mes=d.slice(0,7), cm=cfgMes(cfg,d), dt=diasTrab(cfg,String(k.cod),mes,k)||0; if(!dt) return null;
   const o={}, comb=metaCol(cfg,String(k.cod),mes,'comb',k)/dt, gc=grupo(cm,'comb'), tc=gc.reduce((a,c)=>a+(+c.meta||0),0); let tem=comb>0;
   cm.categorias.forEach(c=>{ if(c.grupo==='comb') o[c.id]=tc?comb*(+c.meta||0)/tc:comb/(gc.length||1); else { const v=MIX_COL.includes(c.id)?metaCol(cfg,String(k.cod),mes,c.id,k)/dt:0; o[c.id]=v; if(v>0) tem=true } });
   if(!tem&&k.metaMix){ const gm=grupo(cm,'mix'), tm=gm.reduce((a,c)=>a+(+c.meta||0),0); gm.forEach(c=>o[c.id]=tm?k.metaMix*(+c.meta||0)/tm:0); tem=true }
   return tem?o:null }
 const usaEquipe=cfg=>(cfg.colaboradores||[]).some(k=>k.lider||(k.lideres||[]).length||(k.lidHist||[]).length);
-function agregarLideres(posto,de,ate){ const cfg=cfgDe(posto); if(!cfg) return {}; if(!usaEquipe(cfg)) return agregarLideresTurno(posto,de,ate);
+/* ---------- 2.20.0: venda e meta do líder pelo horário de serviço dele ---------- */
+/** Ligado quando o gerente marca a opção e pelo menos um líder tem horário (Ajustes › Líderes). */
+const porHorario=cfg=>!!(cfg&&cfg.vendaPorHorario&&(cfg.lideres||[]).some(l=>l.ativo!==false&&l.ini&&l.fim));
+/** Líderes de serviço no minuto min do dia d. dia = data em que o plantão do líder começou (18:00 de ontem até 06:00 de hoje = plantão de ontem). */
+function lideresNoHorario(cfg,d,min){ const out=[];
+  for(const l of (cfg.lideres||[])){ if(l.ativo===false||!l.ini||!l.fim) continue; const a=hmin(l.ini), b=hmin(l.fim); let dia=null;
+    if(a<b){ if(min>=a&&min<b) dia=d } else { if(min>=a) dia=d; else if(min<b) dia=addDias(d,-1) }
+    if(dia&&liderTrabalha(cfg,l.id,dia)) out.push({id:l.id,dia}) }
+  return out }
+/** Reparte os valores v (por categoria) vendidos entre os minutos a e b do dia d entre os líderes de serviço, pelo ritmo de venda do posto em cada categoria. cb(idLider|null, diaDoPlantao, parte) */
+function repartirHorario(cfg,posto,d,a,b,v,cb){ if(b<=a) b=a+1; const cortes=new Set([a,b]);
+  (cfg.lideres||[]).forEach(l=>{ if(l.ativo===false||!l.ini||!l.fim) return; [hmin(l.ini),hmin(l.fim)].forEach(x=>{ if(x>a&&x<b) cortes.add(x) }) });
+  const P=[...cortes].sort((x,y)=>x-y);
+  for(let i=0;i<P.length-1;i++){ const x=P[i], y=P[i+1], L=lideresNoHorario(cfg,d,x), parte={};
+    cfg.categorias.forEach(c=>{ const tot=share(posto,c.id,b)-share(posto,c.id,a); const w=tot>1e-9?(share(posto,c.id,y)-share(posto,c.id,x))/tot:(y-x)/(b-a); parte[c.id]=(v[c.id]||0)*w });
+    if(!L.length){ cb(null,d,parte); continue }
+    L.forEach(l=>{ const p={}; for(const k in parte) p[k]=parte[k]/L.length; cb(l.id,l.dia,p) }) } }
+/** Plantão que passa da meia-noite (ex.: 18:00–06:00). */
+const noturno=k=>!!(k&&k.ini&&k.fim&&hmin(k.ini)>hmin(k.fim));
+/** Venda do colaborador noturno na madrugada do dia d (até o fim do plantão dele), que pertence ao plantão do dia anterior. */
+function madrugada(cfg,d,vd,k){ const dv=S.vend[cfg.codigo+'_'+d]; if(!dv) return null; const cm=cfgMes(cfg,d), lim=hmin(k.fim)+30; let ok=null;
+  for(const p of parciaisOrd(dv)){ const fim=p.tipo==='fech'&&p.turno!=null?fimFech(cm,p.turno):hmin(p.h); if(fim<=lim) ok=p }
+  return ok?(porVend(cm,ok.itens)[vd]||null):null }
+/** Dias de plantão em que o colaborador vendeu (noturno: madrugada conta no dia anterior). */
+function diasDePlantao(cfg,k,de,ate){ const D=new Set(), vd=String(k.cod), not=porHorario(cfg)&&noturno(k);
+  for(let d=de;d<=addDias(ate,1);d=addDias(d,1)){ const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv); if(!u) continue; const tot=porVend(cfgMes(cfg,d),u.itens)[vd]; if(!tot) continue;
+    const s=v=>cfg.categorias.reduce((a,c)=>a+Math.abs(v?.[c.id]||0),0);
+    if(!not){ if(d<=ate&&s(tot)>0.5) D.add(d); continue }
+    const m=madrugada(cfg,d,vd,k), r=s(tot)-s(m);
+    if(m&&s(m)>0.5&&addDias(d,-1)>=de) D.add(addDias(d,-1)); if(r>0.5&&d<=ate) D.add(d) }
+  return [...D].sort() }
+/** Agregação dos líderes pelo horário: venda de cada janela entre relatórios repartida entre quem estava de serviço; meta de cada colaborador repartida pelas horas dele. */
+function agregarLideresHorario(posto,de,ate,cfg){ const o={}, nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||'Sem líder';
+  const A=id=>o[id||'_']=o[id||'_']||{nome:nomeL(id),v:zeros(cfg),m:zeros(cfg),n:0,dias:{},equipe:{},modelo:'horario'};
+  const E=(a,vd)=>a.equipe[vd]=a.equipe[vd]||{v:zeros(cfg),m:zeros(cfg)};
+  const dentro=dia=>dia>=de&&dia<=ate;
+  const pVend=vd=>(id,dia,p)=>{ if(!dentro(dia)) return; if(!id){ const k=colab(cfg,vd)||{cod:vd}; id=liderDoColab(cfg,k,dia,null) } const a=A(id); a.dias[dia]=1; const e=E(a,vd); cfg.categorias.forEach(c=>{ a.v[c.id]+=p[c.id]||0; e.v[c.id]+=p[c.id]||0 }) };
+  const pMeta=vd=>(id,dia,p)=>{ if(!dentro(dia)) return; if(!id){ const k=colab(cfg,vd)||{cod:vd}; id=liderDoColab(cfg,k,dia,null) } const a=A(id); a.dias[dia]=1; const e=E(a,vd); cfg.categorias.forEach(c=>{ a.m[c.id]+=p[c.id]||0; e.m[c.id]+=p[c.id]||0 }) };
+  for(let d=de;d<=addDias(ate,1);d=addDias(d,1)){ const dv=S.vend[posto+'_'+d], u=ultimo(dv); if(!u) continue; const cm=cfgMes(cfg,d);
+    const pv=porVend(cm,u.itens), tv=vendTurnos(dv,cm), acum={}; let a0=0;
+    tv.forEach(t=>{ const b=fimFech(cm,t.t); for(const vd in t.porVd){ repartirHorario(cm,posto,d,a0,b,t.porVd[vd],pVend(vd)); const x=acum[vd]=acum[vd]||zeros(cfg); cfg.categorias.forEach(c=>x[c.id]+=t.porVd[vd][c.id]||0) } a0=b });
+    const bU=Math.max(a0+1,u.tipo==='fech'&&u.turno===cm.fechamentos.length-1?1440:hmin(u.h));
+    for(const vd in pv){ const r={}; let tem=false; cfg.categorias.forEach(c=>{ r[c.id]=(pv[vd][c.id]||0)-(acum[vd]?.[c.id]||0); if(Math.abs(r[c.id])>0.001) tem=true }); if(tem) repartirHorario(cm,posto,d,Math.min(a0,1439),Math.min(bU,1440),r,pVend(vd)) } }
+  for(let d=de;d<=ate;d=addDias(d,1)){ const cm=cfgMes(cfg,d);
+    for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false)){ if(!trabalha(k,d)) continue; const md=metaDiaColab(cfg,k,d); if(!md) continue; const vd=String(k.cod);
+      if(!k.ini||!k.fim||k.ini===k.fim){ pMeta(vd)(null,d,md); continue }
+      const i=hmin(k.ini), f=hmin(k.fim), T=i<f?[[d,i,f]]:[[d,i,1440],[addDias(d,1),0,f]];
+      const tot={}; cfg.categorias.forEach(c=>tot[c.id]=T.reduce((s,[,x,y])=>s+share(cfg.codigo,c.id,y)-share(cfg.codigo,c.id,x),0));
+      T.forEach(([dd,x,y])=>{ const p={}; cfg.categorias.forEach(c=>{ const w=tot[c.id]>1e-9?(share(cfg.codigo,c.id,y)-share(cfg.codigo,c.id,x))/tot[c.id]:(y-x)/T.reduce((s,[,a,b])=>s+b-a,0); p[c.id]=(md[c.id]||0)*w });
+        repartirHorario(cm,posto,dd,x,y,p,(id,dia,pp)=>pMeta(vd)(id,id?dia:d,pp)) }) } }
+  for(const id in o) o[id].n=Object.keys(o[id].dias).length;
+  return o }
+/** Líder a quem o colaborador responde no dia, no modo por horário: quem está de serviço 1 h depois do início do plantão dele. */
+function liderDoColabHorario(cfg,k,d){ if(!k.ini) return liderDoColab(cfg,k,d,null); let m=hmin(k.ini)+60, dd=d; if(m>=1440){ m-=1440; dd=addDias(d,1) }
+  const L=lideresNoHorario(cfg,dd,m); return L.length?L[0].id:liderDoColab(cfg,k,d,null) }
+function agregarLideres(posto,de,ate){ const cfg=cfgDe(posto); if(!cfg) return {}; if(porHorario(cfg)) return agregarLideresHorario(posto,de,ate,cfg); if(!usaEquipe(cfg)) return agregarLideresTurno(posto,de,ate);
   const o={}, nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||'Sem líder';
   const A=id=>o[id||'_']=o[id||'_']||{nome:nomeL(id),v:zeros(cfg),m:zeros(cfg),n:0,dias:{},equipe:{},modelo:'equipe'};
   const E=(a,vd)=>a.equipe[vd]=a.equipe[vd]||{v:zeros(cfg),m:zeros(cfg)};
@@ -593,7 +649,12 @@ async function abrirLider(cfg,id){ const l=(cfg.lideres||[]).find(x=>x.id===id);
 
 /* ---------- vendedores ---------- */
 S.vend={};
-const FUNCOES=['Frentista','Trocador de óleo','Caixa','Líder','Outro'];
+/* 2.21.0: funções com venda (vendedor) ou sem venda (administrativo/apoio); o gerente pode criar outras em Ajustes › Funções */
+const FUNC_PADRAO=[{nome:'Frentista',vende:true},{nome:'Trocador de óleo',vende:true},{nome:'Caixa',vende:true},{nome:'Líder',vende:true},{nome:'Triagem',vende:false},{nome:'Vigilante',vende:false},{nome:'ASG',vende:false},{nome:'Jovem aprendiz ADM',vende:false},{nome:'Jovem aprendiz Frentista',vende:false},{nome:'Outro',vende:true}];
+function funcoesCfg(cfg){ const L=FUNC_PADRAO.map(f=>({...f,padrao:true})); for(const f of (cfg?.funcoes||[])){ if(!f||!f.nome) continue; const x=L.find(y=>semAc(y.nome)===semAc(f.nome)); if(x){ x.vende=f.vende!==false; if(f.oculta) x.oculta=true } else L.push({nome:f.nome,vende:f.vende!==false}) } return L }
+const FUNCOES=FUNC_PADRAO.map(f=>f.nome);
+/** O colaborador vende? (função administrativa/apoio = não entra em metas, ranking e meta × vendas; continua na escala) */
+function vendeK(cfg,k){ if(!k||!k.funcao) return true; const f=funcoesCfg(cfg).find(x=>semAc(x.nome)===semAc(k.funcao)); return f?f.vende!==false:true }
 Store.vends=async(postos,de,ate)=>{ let arr=[]; if(S.mode==='db'){ let q=DB.collection('vend').where('data','>=',de).where('data','<=',ate); if(postos.length<=30) q=q.where('posto','in',postos); arr=(await q.get()).docs.map(d=>d.data()); }
   else arr=Object.values(LOC.get().vend||{}).filter(d=>d.data>=de&&d.data<=ate); return arr.filter(d=>postos.includes(d.posto)) };
 Store.salvarVend=async(posto,data,p,nomes)=>{ const id=posto+'_'+data, key=p.h.replace(':','');
@@ -651,8 +712,13 @@ function relColab(de,ate){ const cfg=cfgDe(S.posto), cols=colsCat(cfg); const ag
 const nDias=(de,ate)=>Math.round((new Date(ate+'T12:00:00')-new Date(de+'T12:00:00'))/864e5)+1;
 const fimMes=t=>{const d=new Date(+t.slice(0,4),+t.slice(5,7),0);return isoLocal(d)};
 function somaPeriodo(posto,de,ate){ const cfg=cfgDe(posto), v=zeros(cfg); for(let d=de;d<=ate;d=addDias(d,1)){ const dd=S.dias[posto+'_'+d], t=dd&&totalDia(dd); if(t) cfg.categorias.forEach(c=>v[c.id]+=t.v[c.id]) } return v }
-function colabAgg(cfg,de,ate){ const o={}; for(let d=de;d<=ate;d=addDias(d,1)){ const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv); if(!u) continue; const pv=porVend(cfg,u.itens);
-  for(const vd in pv){ const a=o[vd]=o[vd]||{nome:nomeVend(cfg,vd,dv),v:zeros(cfg),dias:0}; a.dias++; cfg.categorias.forEach(c=>a.v[c.id]+=pv[vd][c.id]) } } return o }
+function colabAgg(cfg,de,ate){ const o={}, ph=porHorario(cfg), vist={};
+  const add=(vd,dv,d,v,conta)=>{ if(d<de||d>ate) return; if(!conta&&!cfg.categorias.some(c=>Math.abs(v?.[c.id]||0)>0.001)) return; const a=o[vd]=o[vd]||{nome:nomeVend(cfg,vd,dv),v:zeros(cfg),dias:0}; const ch=vd+'|'+d; if(conta&&!vist[ch]){ vist[ch]=1; a.dias++ } cfg.categorias.forEach(c=>a.v[c.id]+=v?.[c.id]||0) };
+  for(let d=de;d<=(ph?addDias(ate,1):ate);d=addDias(d,1)){ const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv); if(!u) continue; const pv=porVend(cfg,u.itens);
+    for(const vd in pv){ const k=colab(cfg,vd);
+      if(ph&&noturno(k)){ const m=madrugada(cfg,d,vd,k), r={}, s=v=>cfg.categorias.reduce((x,c)=>x+Math.abs(v?.[c.id]||0),0); cfg.categorias.forEach(c=>r[c.id]=(pv[vd][c.id]||0)-(m?.[c.id]||0));
+        if(m) add(vd,dv,addDias(d,-1),m,s(m)>0.5); add(vd,dv,d,r,s(r)>0.5) }
+      else add(vd,dv,d,pv[vd],true) } } return o }
 function painelPosto(box,cfg){ const t=hoje(), ds=(diaSemana(t)+6)%7, seg=addDias(t,-ds);
   const per=[['Dia',t,t,t],['Semana',seg,t,addDias(seg,6)],['Mês',t.slice(0,8)+'01',t,fimMes(t)],['Ano',t.slice(0,5)+'01-01',t,t.slice(0,5)+'12-31']];
   const vs=per.map(([,de,ate])=>somaPeriodo(cfg.codigo,de,ate));
@@ -748,7 +814,7 @@ async function vMetas(){ const el=$('#v-metas');
   $('#mCopiar').onclick=()=>{ const mes=$('#mMes').value; const d=new Date(+mes.slice(0,4),+mes.slice(5,7)-2,1); const ant=`${d.getFullYear()}-${pad(d.getMonth()+1)}`; const o=(cfg.metasMes||{})[ant]; if(!o) return toast('O mês anterior não tem metas salvas'); S.metaPre=JSON.parse(JSON.stringify(o)); vMetas(); toast('Copiado. Confira e salve.') };
   if($('#mDistrib')) $('#mDistrib').onclick=()=>{ const mes=$('#mMes').value, ini=mes+'-01', nd=nDias(ini,fimMes(ini)); let mc=0,mx=0;
     $$('[data-mc]',el).forEach(i=>{const c=cfg.categorias.find(x=>x.id===i.dataset.mc); if(!c) return; const v=numBR(i.value)*nd; if(c.grupo==='comb') mc+=v; else mx+=v});
-    let K2=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&['Frentista','Trocador de óleo'].includes(k.funcao)); if(!K2.length) K2=(cfg.colaboradores||[]).filter(k=>k.ativo!==false);
+    let K2=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&['Frentista','Trocador de óleo'].includes(k.funcao)); if(!K2.length) K2=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&vendeK(cfg,k));
     const W=K2.reduce((a,k)=>a+diasMes(k,mes),0); if(!W) return toast('Cadastre colaboradores ativos em Ajustes');
     const tm={}; $$('[data-mc]',el).forEach(i=>{ if(['lub','adt','car','arla','pec'].includes(i.dataset.mc)) tm[i.dataset.mc]=numBR(i.value)*nd });
     K2.forEach(k=>{ const w=diasMes(k,mes)/W, put=(q,v)=>{ const x=el.querySelector(`[data-mv="${k.cod}"][data-k="${q}"]`); if(x) x.value=fmtN(v,0) }; put('c',mc*w); for(const q in tm) put(q,tm[q]*w); put('dias',diasMes(k,mes)) });
@@ -790,7 +856,7 @@ function dashCat(box,cfg){ const per=S.dashPer||'mes', t=ateDash(per), de=deDash
   $('#dcImg',box).onclick=()=>baixarImgTab($('#dcImgBox',box),S._imgLid,`lideres_${cfg.codigo}_${t}.png`);
   $('#dcPrint',box).onclick=()=>window.print();
 }
-function metaCol(cfg,vd,mes,key,k){ const x=cfg.metasMes?.[mes]?.col?.[vd]; const dt=diasTrab(cfg,vd,mes,k);
+function metaCol(cfg,vd,mes,key,k){ if(!vendeK(cfg,k||colab(cfg,vd))) return 0; const x=cfg.metasMes?.[mes]?.col?.[vd]; const dt=diasTrab(cfg,vd,mes,k);
   if(key==='comb') return x&&x.c!=null&&x.c!==''?+x.c:(k?.metaComb?k.metaComb*dt:0);
   if(key==='mix'){ if(x){ const s=['lub','adt','car','arla','pec'].reduce((a,q)=>a+(+x[q]||0),0); if(s) return s; if(x.m) return +x.m } return k?.metaMix?k.metaMix*dt:0 }
   return x&&x[key]!=null?+x[key]||0:0 }
@@ -826,7 +892,7 @@ function painelColab(cfg,vd){ const k=colab(cfg,vd)||{cod:vd,nome:nomeVend(cfg,v
     <h3 style="margin-top:12px">Combustíveis por dia</h3>${barras}<p class="small muted">Azul = dia escalado · verde = bateu a meta do dia${mdC?' ('+fmtUc(mdC,'L')+')':''} · laranja = vendeu na folga. Projeção = vendido + média dos dias com venda × dias escalados que faltam.</p>`,[{t:'Fechar',v:true}]) }
 /* ---------- v2.14: sugestão de escala pelos dias em que o colaborador vendeu ---------- */
 function sugerirEscalas(cfg){ const t=hojeReal(), mes=t.slice(0,7), out=[];
-  for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false)){ const D=[]; for(let i=0;i<40;i++){ const d=addDias(t,-i), u=ultimo(S.vend[cfg.codigo+'_'+d]); if(u&&(u.itens||[]).some(it=>String(it.vd)===String(k.cod))) D.push(d) } D.sort(); const u6=D.slice(-6); if(u6.length<6) continue;
+  for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false)){ const D=porHorario(cfg)&&noturno(k)?diasDePlantao(cfg,k,addDias(t,-40),t):[]; if(!D.length) for(let i=0;i<40;i++){ const d=addDias(t,-i), u=ultimo(S.vend[cfg.codigo+'_'+d]); if(u&&(u.itens||[]).some(it=>String(it.vd)===String(k.cod))) D.push(d) } D.sort(); const u6=D.slice(-6); if(u6.length<6) continue;
     const fora=u6.filter(d=>!trabalha(k,d)); const e=escalaDe(k,t); const semPar=e.tipo==='12x36'&&!e.base; if(fora.length<2&&!semPar) continue;
     const gaps=u6.slice(1).map((d,i)=>nDias(u6[i],d)-1); let sug=null;
     if(gaps.every(g=>g===2)){ const desde=mes+'-01', ref=u6.filter(d=>d.slice(0,7)===mes).pop()||u6[5]; let par=+ref.slice(8)%2===0?'par':'impar'; if(ref.slice(0,7)!==mes){ const tmp={escalas:[{desde:'',tipo:'12x36',base:ref}]}; par=trabalha(tmp,mes+'-02')?'par':'impar' }
@@ -836,23 +902,40 @@ function sugerirEscalas(cfg){ const t=hojeReal(), mes=t.slice(0,7), out=[];
     if(e.tipo===sug.tipo&&(e.par||'')===(sug.par||'')&&e.base===sug.base) continue;
     out.push({k,sug,u6,fora:fora.length}) }
   return out }
-function listaMV(box,cfg){ const F=S.mvF=S.mvF||{q:'',lid:'',k:'comb',fn:''}; const t=hoje(), m0=t.slice(0,8)+'01', mes=t.slice(0,7), ag=colabAgg(cfg,m0,t);
-  const opc=[{k:'comb',n:'Combustíveis',un:'L'},{k:'mix',n:'Mix produtos',un:'R$'},...grupo(cfg,'mix').map(c=>({k:c.id,n:c.nome,un:c.un}))]; const o=opc.find(x=>x.k===F.k)||opc[0];
-  const vds=[...new Set([...(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>String(k.cod)),...Object.keys(ag)])];
+function listaMV(box,cfg){ const F=S.mvF=S.mvF||{q:'',lid:'',k:'comb',fn:'',ver:'vendas'}; F.ver=F.ver||'vendas'; const t=hoje(), m0=t.slice(0,8)+'01', mes=t.slice(0,7), ag=colabAgg(cfg,m0,t);
+  const opc=[{k:'comb',n:'Combustíveis',un:'L'},...grupo(cfg,'comb').map(c=>({k:c.id,n:c.nome,un:'L'})),{k:'mix',n:'Mix produtos',un:'R$'},...grupo(cfg,'mix').map(c=>({k:c.id,n:c.nome,un:c.un}))]; const o=opc.find(x=>x.k===F.k)||opc[0];
+  const vds=[...new Set([...(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&vendeK(cfg,k)).map(k=>String(k.cod)),...Object.keys(ag)])];
   let L=vds.map(vd=>{ const k=colab(cfg,vd), a=ag[vd], nome=k?.nome||a?.nome||nomeVend(cfg,vd,null), r=a?valK(cfg,a.v,o.k):0, m=metaCol(cfg,vd,mes,o.k,k), dt=diasTrab(cfg,vd,mes,k), pm=a&&a.dias?r+r/a.dias*Math.max(0,Math.min(dt-a.dias,Math.round((nDias(t,fimMes(t))-1)*dt/nDias(m0,fimMes(t))))):r;
-    return {vd,k,nome,r,m,pm,lids:liderPrincipal(cfg,k),fn:k?.funcao||''} });
+    const dz=a?grupo(cfg,'comb').filter(c=>/diesel|s ?10|s ?500/i.test(c.nome)).reduce((s_,c)=>s_+(a.v[c.id]||0),0):0, cb=a?somaG(cfg,a.v,'comb'):0;
+    const ilha=cb>0.5?(dz/cb>=.5?'⛽ Ilha Diesel':'🚗 Ilha Otto (gasolina e etanol)'):'🧴 Sem venda de combustível (loja, caixa, troca)';
+    const esc_=k?escalaDe(k,t):null, plt=k?nomeEscala(esc_,mes):'Sem escala', hor=k&&k.ini?k.ini+'–'+k.fim:'sem horário';
+    return {vd,k,nome,r,m,pm,dias:a?.dias||0,lids:liderPrincipal(cfg,k),fn:k?.funcao||'',ilha,plt,hor} });
   const q=semAc(F.q); L=L.filter(x=>naEquipe(cfg,x.vd)&&!ehLiderK(cfg,x.k)&&(!q||semAc(x.nome).includes(q)||x.vd.includes(q))&&(!F.lid||[x.k?.lider,...(x.k?.lideres||[])].includes(F.lid))&&(!F.fn||x.fn===F.fn));
   L.sort((a,b)=>(b.m?b.r/b.m:-1)-(a.m?a.r/a.m:-1)||b.r-a.r);
   const fns=[...new Set((cfg.colaboradores||[]).map(k=>k.funcao).filter(Boolean))];
+  const VER=[['vendas','Por vendas'],['lider','Por líder'],['plantao','Por plantão / equipe'],['ilha','Por ilha (Diesel × Otto)'],['funcao','Por função'],['comparar','Comparar plantões']].filter(([v])=>v==='vendas'||(v==='comparar'?podeVer(cfg,'mvComparar'):podeVer(cfg,'mvEquipes'))); if(!VER.some(([v])=>v===F.ver)) F.ver='vendas';
+  const chave={lider:x=>'⭐ '+(x.lids.join(' / ')||'Sem líder'),plantao:x=>'📅 '+x.plt,ilha:x=>x.ilha,funcao:x=>'👤 '+(x.fn||'Sem função')}[F.ver];
+  const linha=x=>`<tr><td><a href="javascript:void 0" data-pcol="${esc(x.vd)}" style="font-weight:700;color:inherit;text-decoration:underline dotted">${esc(x.nome.split(' ').slice(0,2).join(' '))}</a>${S.mode==='api'?`<button class="btn alt sm noprint" data-anot="${esc(x.vd)}" title="Anotar observação para o gerente" style="margin-left:6px;padding:2px 8px">📝</button>`:''}<span class="p muted">${esc([x.fn,x.lids.join(' / '),x.plt,x.hor].filter(Boolean).join(' · '))}</span></td><td>${x.m?fmtUc(x.m,o.un):'–'}</td><td>${celDM(x.r,x.m,o.un)}</td><td>${x.m?(x.m>x.r?`<span class="neg">${fmtUc(x.m-x.r,o.un)}</span>`:'<span class="pos">bateu ✓</span>'):'–'}</td><td>${celDM(x.pm,x.m,o.un)}</td></tr>`;
+  const soma=a=>a.reduce((s_,x)=>({r:s_.r+x.r,m:s_.m+x.m,pm:s_.pm+x.pm,d:s_.d+x.dias}),{r:0,m:0,pm:0,d:0});
+  let corpoMV='';
+  if(F.ver==='comparar'){ const G={}; L.forEach(x=>{ const g=(x.fn||'Sem função')+' · '+x.hor; (G[g]=G[g]||{}); (G[g][x.plt]=G[g][x.plt]||[]).push(x) });
+    const plts=[...new Set(L.map(x=>x.plt))].sort();
+    const cel=a=>{ if(!a||!a.length) return '<td>–</td>'; const t_=soma(a); return `<td><b>${celDM(t_.r,t_.m,o.un)}</b><span class="p muted">${a.length} pessoa(s) · ${t_.d?fmtUc(t_.r/t_.d,o.un)+'/dia':'–'}</span><span class="p muted">${esc(a.map(x=>x.nome.split(' ')[0]).join(', '))}</span></td>` };
+    corpoMV=`<p class="small muted" style="margin:4px 6px">Mesma função e mesmo horário, lado a lado por plantão (escala). Média por dia = vendido ÷ dias com venda no mês.</p><div class="scroll"><table class="t"><thead><tr><th>Função · horário</th>${plts.map(p=>`<th>${esc(p)}</th>`).join('')}</tr></thead><tbody>
+      ${Object.keys(G).sort().map(g=>`<tr><td><b>${esc(g)}</b></td>${plts.map(p=>cel(G[g][p])).join('')}</tr>`).join('')}
+      <tr><td><b>Total do plantão</b></td>${plts.map(p=>cel(L.filter(x=>x.plt===p))).join('')}</tr></tbody></table></div>`; }
+  else if(chave){ const G={}; L.forEach(x=>{ (G[chave(x)]=G[chave(x)]||[]).push(x) }); const ord=Object.entries(G).sort((a,b)=>{ const ta=soma(a[1]),tb=soma(b[1]); return (tb.m?tb.r/tb.m:0)-(ta.m?ta.r/ta.m:0) });
+    corpoMV=`<div class="scroll"><table class="t"><thead><tr><th>Colaborador</th><th>Meta do mês</th><th>Vendido</th><th>Falta</th><th>Projeção</th></tr></thead><tbody>${ord.map(([g,a])=>{ const t_=soma(a); return `<tr class="grp"><td style="background:var(--tank);font-weight:700">${esc(g)} <span class="small muted">(${a.length})</span></td><td style="background:var(--tank)"><b>${t_.m?fmtUc(t_.m,o.un):'–'}</b></td><td style="background:var(--tank)"><b>${celDM(t_.r,t_.m,o.un)}</b></td><td style="background:var(--tank)">${t_.m?(t_.m>t_.r?`<span class="neg">${fmtUc(t_.m-t_.r,o.un)}</span>`:'<span class="pos">bateu ✓</span>'):'–'}</td><td style="background:var(--tank)">${celDM(t_.pm,t_.m,o.un)}</td></tr>${a.map(linha).join('')}` }).join('')}</tbody></table></div>`; }
   S._imgMV={titulo:'Meta × vendas – '+cfg.nome,sub:`${o.n} · ${nomePer(m0,t)}`,cols:[{t:'Colaborador',w:300},{t:'Meta mês',w:190},{t:'Vendido',w:190},{t:'Falta',w:190},{t:'Projeção',w:200}],
     linhas:L.map(x=>({cel:[x.nome.split(' ').slice(0,2).join(' '),x.m?fmtUc(x.m,o.un):'–',[fmtUc(x.r,o.un),x.m?fmtP(x.r/x.m):'',x.m?corP(x.r/x.m):''],x.m?(x.m>x.r?fmtUc(x.m-x.r,o.un):'bateu ✓'):'–',[fmtUc(x.pm,o.un),x.m?fmtP(x.pm/x.m):'',x.m?corP(x.pm/x.m):'']]}))};
   box.innerHTML=`<div class="card" style="padding:8px 6px"><div class="grid2 noprint" style="margin:2px 6px 6px"><label class="f">Buscar nome ou código<input id="mvQ" value="${esc(F.q)}"></label><label class="f">Categoria<select id="mvK">${opc.map(x=>`<option value="${x.k}" ${x===o?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>
     <label class="f">Líder<select id="mvL"><option value="">Todos</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="${l.id}" ${F.lid===l.id?'selected':''}>${esc(l.nome)}</option>`).join('')}</select></label><label class="f">Função<select id="mvF"><option value="">Todas</option>${fns.map(f=>`<option ${F.fn===f?'selected':''}>${esc(f)}</option>`).join('')}</select></label></div>
-    ${L.length?`<div class="scroll"><table class="t"><thead><tr><th>Colaborador</th><th>Meta do mês</th><th>Vendido</th><th>Falta</th><th>Projeção</th></tr></thead><tbody>${L.map(x=>`<tr><td><a href="javascript:void 0" data-pcol="${esc(x.vd)}" style="font-weight:700;color:inherit;text-decoration:underline dotted">${esc(x.nome.split(' ').slice(0,2).join(' '))}</a>${S.mode==='api'?`<button class="btn alt sm noprint" data-anot="${esc(x.vd)}" title="Anotar observação para o gerente" style="margin-left:6px;padding:2px 8px">📝</button>`:''}<span class="p muted">${esc([x.fn,x.lids.join(' / ')].filter(Boolean).join(' · '))}</span></td><td>${x.m?fmtUc(x.m,o.un):'–'}</td><td>${celDM(x.r,x.m,o.un)}</td><td>${x.m?(x.m>x.r?`<span class="neg">${fmtUc(x.m-x.r,o.un)}</span>`:'<span class="pos">bateu ✓</span>'):'–'}</td><td>${celDM(x.pm,x.m,o.un)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted" style="margin:6px">Ninguém com esse filtro.</p>'}
+    <div class="noprint" style="margin:0 6px 6px">${chipsHtml(VER,F.ver,'data-mvv')}</div>
+    ${L.length&&corpoMV?corpoMV:L.length?`<div class="scroll"><table class="t"><thead><tr><th>Colaborador</th><th>Meta do mês</th><th>Vendido</th><th>Falta</th><th>Projeção</th></tr></thead><tbody>${L.map(x=>`<tr><td><a href="javascript:void 0" data-pcol="${esc(x.vd)}" style="font-weight:700;color:inherit;text-decoration:underline dotted">${esc(x.nome.split(' ').slice(0,2).join(' '))}</a>${S.mode==='api'?`<button class="btn alt sm noprint" data-anot="${esc(x.vd)}" title="Anotar observação para o gerente" style="margin-left:6px;padding:2px 8px">📝</button>`:''}<span class="p muted">${esc([x.fn,x.lids.join(' / ')].filter(Boolean).join(' · '))}</span></td><td>${x.m?fmtUc(x.m,o.un):'–'}</td><td>${celDM(x.r,x.m,o.un)}</td><td>${x.m?(x.m>x.r?`<span class="neg">${fmtUc(x.m-x.r,o.un)}</span>`:'<span class="pos">bateu ✓</span>'):'–'}</td><td>${celDM(x.pm,x.m,o.un)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted" style="margin:6px">Ninguém com esse filtro.</p>'}
     <div class="row noprint" style="margin:6px"><button class="btn alt sm" id="mvImg">Salvar imagem</button><button class="btn alt sm" id="mvPrint">Imprimir</button></div><div id="mvImgBox"></div>
     <p class="small muted" style="margin:6px">Meta do mês vem da aba Metas (planilha do gerente). Projeção = vendido + média por dia trabalhado × dias de trabalho que ainda faltam no mês.</p></div>`;
   const re=()=>listaMV(box,cfg); $('#mvQ',box).oninput=e=>{ F.q=e.target.value; clearTimeout(S._mvT); S._mvT=setTimeout(()=>{re(); const i=$('#mvQ',box); if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350) };
-  $('#mvK',box).onchange=e=>{F.k=e.target.value;re()}; $('#mvL',box).onchange=e=>{F.lid=e.target.value;re()}; $('#mvF',box).onchange=e=>{F.fn=e.target.value;re()};
+  $$('[data-mvv]',box).forEach(b=>b.onclick=()=>{F.ver=b.dataset.mvv;re()}); $('#mvK',box).onchange=e=>{F.k=e.target.value;re()}; $('#mvL',box).onchange=e=>{F.lid=e.target.value;re()}; $('#mvF',box).onchange=e=>{F.fn=e.target.value;re()};
   $$('[data-anot]',box).forEach(b=>b.onclick=()=>anotarColab(cfg,b.dataset.anot)); $$('[data-pcol]',box).forEach(a=>a.onclick=()=>fichaPessoa(cfg,'col',a.dataset.pcol)); $('#mvImg',box).onclick=()=>baixarImgTab($('#mvImgBox',box),S._imgMV,`meta_vendas_${cfg.codigo}_${t}.png`); $('#mvPrint',box).onclick=()=>window.print();
 }
 
@@ -881,8 +964,8 @@ function lerAbaMetas(ws,opt){ const rows=XLSX.utils.sheet_to_json(ws,{header:1,d
   if(!Object.keys(cols).length&&!opt?.semMetas) throw new Error('Não achei colunas de meta (META COMBUSTÍVEL, META LUBRIFICANTES…) nesta aba.');
   return {col,tot,cols:Object.keys(cols),temLider:cLid>=0||cLids>=0} }
 function escDeTexto(v){ const t=semAc(v).replace(/\s/g,''); if(!t) return ''; if(/12X36/.test(t)) return '12x36'; if(/6X1/.test(t)) return '6x1'; if(/6X2/.test(t)) return '6x2'; if(/5X2/.test(t)) return '5x2'; if(/IMPAR/.test(t)) return 'impar'; if(/PAR/.test(t)) return 'par'; if(/DIAR|TODOS/.test(t)) return 'diario'; return '' }
-const FUNC_OK=['Frentista','Trocador de óleo','Caixa','Líder','Outro'];
-function funcDeTexto(v){ const t=semAc(v); if(!t) return ''; if(/TROC|OLEO/.test(t)) return 'Trocador de óleo'; if(/FRENT/.test(t)) return 'Frentista'; if(/CAIX|OPERADOR/.test(t)) return 'Caixa'; if(/LIDER|CHEFE/.test(t)) return 'Líder'; return 'Outro' }
+const FUNC_OK=FUNCOES;
+function funcDeTexto(v,cfg){ const t=semAc(v); if(!t) return ''; const ex=funcoesCfg(cfg||(typeof ED!=='undefined'?ED:null)).find(f=>semAc(f.nome)===t); if(ex) return ex.nome; if(/APRENDIZ/.test(t)) return /ADM|ESCRIT|AUXIL/.test(t)?'Jovem aprendiz ADM':'Jovem aprendiz Frentista'; if(/VIGI|SEGURAN|PORTEIR/.test(t)) return 'Vigilante'; if(/^ASG$|SERV.*GERA|LIMPEZA|ZELAD/.test(t)) return 'ASG'; if(/TROC|OLEO/.test(t)) return 'Trocador de óleo'; if(/FRENT/.test(t)) return 'Frentista'; if(/CAIX|OPERADOR/.test(t)) return 'Caixa'; if(/LIDER|CHEFE/.test(t)) return 'Líder'; if(/TRIAG/.test(t)) return 'Triagem'; return 'Outro' }
 function acharLideres(cfg,txt){ const L=(cfg.lideres||[]).filter(l=>l.ativo!==false); const ids=[];
   String(txt||'').split(/[\/,;+]|\sE\s/i).map(semAc).filter(Boolean).forEach(s=>{ const p=s.split(' ')[0]; const l=L.find(l=>semAc(l.nome).split(' ')[0]===p)||L.find(l=>semAc(l.nome).startsWith(s))||L.find(l=>semAc(l.nome).split(' ').includes(p)); if(l&&!ids.includes(l.id)) ids.push(l.id) }); return ids }
 function catDeTotais(cfg,mes,tot){ const nd=nDias(mes+'-01',fimMes(mes+'-01')), cm=cfgMes(cfg,mes+'-01'), cat={}; cm.categorias.forEach(c=>cat[c.id]=c.meta);
@@ -915,7 +998,7 @@ async function baixarAnoMetas(cfg,ano,atual){ if(!(await garantirLib('xlsx'))) r
   if(!n) return toast('Nenhum mês de '+ano+' tem metas por colaborador.'); XLSX.writeFile(wb,`${cfg.codigo} METAS ${ano} - ${cfg.nome}.xlsx`); toast(n+' aba(s) na planilha') }
 function formMetas(el){ const o={cat:{},lid:{},col:{}}; $$('[data-mc]',el).forEach(i=>o.cat[i.dataset.mc]=numBR(i.value)); $$('[data-mi]',el).forEach(i=>{ if(!i.value.trim()) return; const x=o[i.dataset.mi][i.dataset.id]=o[i.dataset.mi][i.dataset.id]||{}; x[i.dataset.k]=numBR(i.value) }); o.col=lerFormCol(el); return o }
 function blocoPlanilha(cfg,mes,m){ const url=cfg.planilhaMetas||'', ok=/^https:\/\//i.test(url);
-  const K=[...new Set([...(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>String(k.cod)),...Object.keys(m.col||{})])].sort((a,b)=>(colab(cfg,a)?.nome||m.col?.[a]?.nome||'').localeCompare(colab(cfg,b)?.nome||''));
+  const K=[...new Set([...(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&vendeK(cfg,k)).map(k=>String(k.cod)),...Object.keys(m.col||{}).filter(c=>vendeK(cfg,colab(cfg,c)))])].sort((a,b)=>(colab(cfg,a)?.nome||m.col?.[a]?.nome||'').localeCompare(colab(cfg,b)?.nome||''));
   const inp=(cod,k,v,d)=>`<td><input data-mv="${cod}" data-k="${k}" inputmode="decimal" style="width:92px" value="${v!=null&&v!==''?fmtN(v,d):''}"></td>`;
   const pend=S.metaColab||{};
   const linhas=K.map(cod=>{ const k=colab(cfg,cod)||{}, x=m.col?.[cod]||{}, p=pend[cod]; const nome=(k.nome||p?.nome||cod); const ls=p?p.lideres.map(id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome).filter(Boolean):lideresDe(cfg,k);
@@ -975,15 +1058,15 @@ function bancoFolgas(cfg,de,ate){ const b={}, regs=[]; const ac=(vd,dd,hh)=>{ co
   regs.sort((x,y)=>x.data<y.data?1:-1); return {b,regs} }
 const MOTIVO={troca:'Trocou o dia com colega',extra:'Extra (horas a ver)',escala:'Mudou de escala',outro:'Outro',ajuste:'Ajuste do gerente'};
 function htmlFolgas(cfg,data,pv){ const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false);
-  const fora=Object.keys(pv).filter(vd=>{ const k=colab(cfg,vd); return k&&(somaG(cfg,pv[vd],'comb')>0.5||somaG(cfg,pv[vd],'mix')>0.5)&&!trabalha(k,data) });
+  const fora=Object.keys(pv).filter(vd=>{ const k=colab(cfg,vd); return k&&(somaG(cfg,pv[vd],'comb')>0.5||somaG(cfg,pv[vd],'mix')>0.5)&&!trabalha(k,data)&&!(noturno(k)&&trabalha(k,addDias(data,-1))) });
   if(!fora.length) return '';
-  return `<div class="aviso" style="margin-top:10px"><b>${fora.length===1?'1 colaborador vendeu':fora.length+' colaboradores venderam'} em dia de folga pela escala.</b> Diga o que aconteceu para o gerente acompanhar quem tem dias a ver ou está devendo.</div>
+  return `<div class="aviso" style="margin-top:10px"><b>${fora.length===1?'1 colaborador vendeu':fora.length+' colaboradores venderam'} em dia de folga pela escala.</b> Diga o que aconteceu para o gerente acompanhar quem tem dias a ver ou está devendo.${souLider()?' O líder só informa a troca de dia; hora extra é decisão do gerente.':''}</div>
   ${fora.map(vd=>{ const k=colab(cfg,vd); return `<div class="cat" data-fg="${esc(vd)}"><b>${esc(k.nome.split(' ').slice(0,2).join(' '))}</b> <span class="small muted">escala ${esc(nomeEscala(escalaDe(k,data),data.slice(0,7)))}</span>
-    <div class="grid3"><label class="f">O que foi<select data-fgm>${Object.entries(MOTIVO).filter(([m])=>m!=='ajuste').map(([m,t])=>`<option value="${m}">${t}</option>`).join('')}</select></label>
+    <div class="grid3"><label class="f">O que foi<select data-fgm>${Object.entries(MOTIVO).filter(([m])=>m!=='ajuste'&&(!souLider()||m==='troca'||m==='outro')).map(([m,t])=>`<option value="${m}">${m==='outro'&&souLider()?'Outro (o gerente decide)':t}</option>`).join('')}</select></label>
     <label class="f">Trocou com<select data-fgc><option value="">—</option>${K.filter(x=>String(x.cod)!==vd).map(x=>`<option value="${esc(x.cod)}">${esc(x.nome.split(' ').slice(0,2).join(' '))}</option>`).join('')}</select></label>
-    <label class="f">Horas extras<input data-fgh inputmode="decimal" placeholder="ex.: 8"></label></div>
+    ${souLider()?'<p class="small muted" style="align-self:end">Hora extra: só o gerente define.</p>':'<label class="f">Horas extras<input data-fgh inputmode="decimal" placeholder="ex.: 8"></label>'}</div>
     <label class="f">Observação<input data-fgo maxlength="150"></label></div>` }).join('')}` }
-function lerFolgas(box){ return $$('[data-fg]',box).map(c=>({vd:c.dataset.fg,motivo:$('[data-fgm]',c).value,com:$('[data-fgc]',c).value,horas:numBR($('[data-fgh]',c).value),obs:$('[data-fgo]',c).value.trim().slice(0,150)})) }
+function lerFolgas(box){ return $$('[data-fg]',box).map(c=>({vd:c.dataset.fg,motivo:$('[data-fgm]',c).value,com:$('[data-fgc]',c).value,horas:$('[data-fgh]',c)?numBR($('[data-fgh]',c).value):0,obs:$('[data-fgo]',c).value.trim().slice(0,150)})) }
 function relBanco(out,cfg,de,ate){ const {b,regs}=bancoFolgas(cfg,de,ate); const nome=vd=>(colab(cfg,vd)?.nome||vd).split(' ').slice(0,2).join(' ');
   const K=[...new Set([...(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>String(k.cod)),...Object.keys(b)])].filter(vd=>naEquipe(cfg,vd)).sort((x,y)=>nome(x).localeCompare(nome(y)));
   const sd=v=>v>0?`<span class="pos">+${v} a ver</span>`:v<0?`<span class="neg">${-v} devendo</span>`:'0', sh=v=>v>0?`<span class="pos">${fmtN(v,1)} h a ver</span>`:v<0?`<span class="neg">${fmtN(-v,1)} h a descontar</span>`:'0';
@@ -1048,6 +1131,11 @@ function htmlAtalhos(cfg){ const L=atalhosDe(cfg).filter(a=>a.url&&urlOk(a.url)&
 /* ---------- v2.9: usuários, permissões do líder ---------- */
 const PAPEL_N={lider:'Líder',gerente:'Gerente',triagem:'Triagem',pista:'Pista'};
 const souLider=()=>S.eu?.papel==='lider';
+/* 2.22.0: o gerente escolhe os blocos que cada login vê (Ajustes › O que cada login vê) */
+const BLOCOS_VIS=[['parcial','Parcial do dia'],['destaques','Destaques'],['bombas','Bombas: vendas × metas'],['grafico','Posto: vendas × metas e projeção (dia, mês, ano)'],['posto','Posto: realizado × meta'],['lider','Por líder (comparativo entre líderes)'],['rank','Melhores vendedores por produto (ranking)'],['colParc','Colaboradores nesta parcial'],['listaMV','Colaboradores: meta × vendas'],['mvEquipes','Meta × vendas por líder, plantão/equipe, ilha e função'],['mvComparar','Comparar frentistas do mesmo horário entre equipes/plantões'],['equipe','Dia e mês da equipe'],['escala','Escala do mês']];
+const PERFIS_VIS=[['lider','⭐ Líder'],['triagem','📦 Triagem'],['pista','⛽ Pista (frentista, caixa, trocador e outros)']];
+const perfilVis=()=>S.eu?.admin||S.eu?.papel==='gerente'||S.mode!=='api'?'':S.eu?.papel==='lider'?'lider':S.eu?.papel==='triagem'?'triagem':'pista';
+const podeVer=(cfg,id)=>{ const p=perfilVis(); return !p||!(cfg?.blocosOcultos?.[p]||[]).includes(id) };
 const meuQuem=()=>S.eu?.admin?'admin':S.eu?.usuario||('pista '+(S.eu?.posto||S.posto));
 const liderVe=(cfg,k)=>!souLider()||!!cfg?.liderVe?.[k];
 function naEquipe(cfg,vd){ if(!souLider()) return true; const id=S.eu.lider, k=colab(cfg,vd); if(!k) return false; if(k.lider===id||(k.lideres||[]).includes(id)) return true;
@@ -1192,8 +1280,8 @@ function vEnviar(){ const el=$('#v-enviar');
   📎 Anexar arquivo<span class="small" style="font-weight:500">Um botão para tudo: vendas do B2Click (geral ou por vendedor, PDF ou planilha), estoque, sugestão ou pedido de compra, NF-e (XML), planilha de metas e colaboradores, contagem ou fotos de código de barras. O app reconhece o tipo.</span><input type="file" id="arq" multiple></label>
   <div class="row" style="margin-top:8px"><button class="btn alt sm" id="anxCam">📷 Ler código de barras</button><button class="btn alt sm" id="anxCont">🔢 Contagem de estoque</button><button class="btn alt sm" id="anxRec">📦 Recebimento de produtos</button></div>
   <div id="lido"></div>`;
-  $('#arq').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length) await anexarArquivos(fs) };
-  const dz=$('#dropArq'); dz.ondragover=e=>{ e.preventDefault(); dz.style.outline='3px dashed var(--orange)' }; dz.ondragleave=()=>dz.style.outline=''; dz.ondrop=e=>{ e.preventDefault(); dz.style.outline=''; const fs=[...(e.dataTransfer?.files||[])]; if(fs.length) anexarArquivos(fs) };
+  $('#arq').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; S.ultArq=fs.map(f=>f.name).join(', '); if(fs.length) await anexarArquivos(fs) };
+  const dz=$('#dropArq'); dz.ondragover=e=>{ e.preventDefault(); dz.style.outline='3px dashed var(--orange)' }; dz.ondragleave=()=>dz.style.outline=''; dz.ondrop=e=>{ e.preventDefault(); dz.style.outline=''; const fs=[...(e.dataTransfer?.files||[])]; S.ultArq=fs.map(f=>f.name).join(', '); if(fs.length) anexarArquivos(fs) };
   const modo=m=>{ cbCarregar(); if(S.cb.modo!==m){ S.cb.modo=m; cbSalvar() } cbTela() };
   $('#anxCam').onclick=()=>{ cbCarregar(); cbTela().then(cbCamera) }; $('#anxCont').onclick=()=>modo('contagem'); $('#anxRec').onclick=()=>modo('recebimento');
   cbCarregar(); if(Object.keys(S.cb.itens||{}).length) cbTela();
@@ -1590,7 +1678,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
   if(ED){ if(ED.emailPista==null) ED.emailPista=emailDe(ED); if(!ED.obrigacoes) ED.obrigacoes=JSON.parse(JSON.stringify(OBRIG_PADRAO)); }
   let h=`<h2>Ajustes</h2>`;
   h+=`<div class="card small muted">${S.mode==='local'?'<b>Modo de teste:</b> os dados ficam só neste aparelho.':S.mode==='api'?(S.eu?.admin?'Administrador.':esc(S.eu?.nome||'')+' (código '+esc(S.eu?.codigo||'')+').')+' Os dados ficam no servidor (planilha “Parciais de Venda – Controle”).':'Os dados ficam no banco do app, para toda a equipe.'} ${ro?'Você pode ver, mas só o responsável muda os ajustes.':''} Versão ${VERSAO}.${S.mode==='api'?' <button class="btn alt sm" onclick="sair()">Sair</button> <button class="btn alt sm" onclick="minhaSenha()">Trocar minha senha</button> <button class="btn alt sm" onclick="LU.menuApps()">▦ Outros apps</button>':''}</div>`;
-  if(S.mode==='api'&&S.canEdit&&ED) h+=`<div class="card" id="cardSenhas"><h3>Senhas dos colaboradores (login único)</h3><p class="small muted">O login de todos os apps é o código do colaborador. Frentista, caixa e trocador usam PIN de 4 números; líder e gerente, senha de 6 ou mais.</p><div id="senhasBox"><button class="btn alt sm" onclick="cardSenhas()">Ver quem já tem senha</button></div></div>`;
+  if(S.mode==='api'&&S.canEdit&&ED) h+=`<div class="card" id="cardSenhas"><h3>👥 Logins por perfil</h3><p class="small muted">Login de todos os apps = código do colaborador. Frentista, caixa e trocador usam PIN de 4 números; líder, gerente e triagem, senha de 6 ou mais. Cadastre, edite, desative ou exclua o acesso de cada pessoa.</p><div id="senhasBox"><button class="btn sm" onclick="cardSenhas()">Abrir logins</button></div></div>`;
   if(!ED){ h+=`<div class="card"><h3>Cadastrar o primeiro posto</h3>${ro?'<p>Peça ao responsável para cadastrar.</p>':`<div class="grid2"><label class="f">Código B2Click<input id="nCod" inputmode="numeric" value="16"></label><label class="f">Nome<input id="nNome" value="ESCADA BR"></label></div><button class="btn" id="btCriar">Cadastrar com metas do modelo</button>`}</div>`; el.innerHTML=h;
     if($('#btCriar')) $('#btCriar').onclick=async()=>{const c=cfgPadrao($('#nCod').value.trim(),$('#nNome').value.trim());if(!c.codigo)return toast('Informe o código');await Store.salvarCfg(c);S.cfgs[c.codigo]=c;S.posto=c.codigo;lsSet('posto',c.codigo);ED=null;preencherPostos();vAjustes()}; return }
   const dis=ro?'disabled':''; const conh=setoresConhecidos(ED), prods=produtosConhecidos(ED);
@@ -1600,13 +1688,18 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
    ${S.mode==='api'&&!ro?`<div class="grid2"><label class="f">PIN do posto ${ED.temPin?'(definido)':'(falta criar)'}<input id="ePin" type="password" inputmode="numeric" placeholder="${ED.temPin?'em branco = mantém':'crie o PIN'}"></label><label class="f">Webhook do Teams ${ED.temTeams?'(configurado)':''}<input id="eTeams" placeholder="${ED.temTeams?'em branco = mantém':'URL do fluxo do Teams'}"></label></div>`:''}</div>`;
   if(!ro){ h+=htmlPronto(ED);
   h+=`<div class="card" id="cardUsu"><h3>Usuários e senhas</h3><p class="small muted">Cada líder entra com o próprio usuário e vê só a equipe dele. Gerente vê tudo e configura. Triagem e pista enviam e recebem mensagens. A senha só aparece na hora de criar: passe para a pessoa e peça para trocar.</p><div id="usuBox"></div></div>`;
-  h+=`<div class="card" id="cardLv"><h3>O que o líder vê</h3><label class="ck"><input type="checkbox" data-lv="posto" ${ED.liderVe?.posto?'checked':''}> o geral do posto (realizado × meta, equipe do dia)</label> <label class="ck"><input type="checkbox" data-lv="comparativo" ${ED.liderVe?.comparativo?'checked':''}> o comparativo entre os líderes e o ranking</label><p class="small muted">Desmarcado: o líder vê só os turnos dele e a equipe dele.</p></div>`;
+  h+=`<div class="card" id="cardLv"><h3>O que cada login vê</h3><p class="small muted">Marcado = aparece no Início para aquele login. Gerente e administrador veem tudo. O líder só anexa, gera imagens e faz anotações; não altera dados.</p>
+   <div class="scroll"><table class="t small"><thead><tr><th>Bloco</th>${PERFIS_VIS.map(([p,n])=>`<th style="text-align:center">${n}</th>`).join('')}</tr></thead><tbody>${BLOCOS_VIS.map(([id,n])=>`<tr><td>${esc(n)}</td>${PERFIS_VIS.map(([p])=>`<td style="text-align:center"><input type="checkbox" data-bv="${p}|${id}" ${(ED.blocosOcultos?.[p]||[]).includes(id)?'':'checked'} ${dis}></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   <div class="row" style="margin-top:6px"><button class="btn alt sm" id="bvTudo" ${dis}>Marcar tudo</button></div>
+   <h4 style="margin:10px 0 4px">Dados do líder</h4><label class="ck"><input type="checkbox" data-lv="posto" ${ED.liderVe?.posto?'checked':''}> o líder vê o geral do posto (realizado × meta, equipe do dia)</label> <label class="ck"><input type="checkbox" data-lv="comparativo" ${ED.liderVe?.comparativo?'checked':''}> o líder vê os outros líderes e o ranking do posto</label><p class="small muted">Desmarcado: o líder vê só os turnos dele e a equipe dele.</p></div>`;
   h+=`<div class="card" id="cardDest"><h3>Mensagens: para onde vão por e-mail</h3><div class="grid2">${Object.entries({gerente:'Gerente',pista:'Pista',triagem:'Triagem',lideres:'Líderes'}).map(([k,n])=>`<label class="f">${n} (e-mails separados por vírgula)<input data-de="${k}" value="${esc(ED.destinos?.[k]?.email??(k==='pista'?ED.emailPista||'':''))}"></label>`).join('')}</div><p class="small muted">Quem recebe no app: o usuário com aquele papel. O e-mail leva também as fotos.</p></div>`; }
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Horários de fechamento</h3>${aplicar('fechamentos')}</div><p class="small muted">Relatório nesses horários fecha o turno do líder. Os outros são acompanhamento.</p>
    <div class="row">${ED.fechamentos.map((f,i)=>`<input type="time" data-fe="${i}" value="${f}" ${dis} style="padding:9px;border:1.5px solid var(--line);border-radius:9px;background:var(--card)">`).join('')}${ro?'':'<button class="btn alt sm" id="feMais">+ horário</button>'+(ED.fechamentos.length>1?'<button class="btn alt sm" id="feMenos">− último</button>':'')}</div></div>`;
-  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Líderes</h3>${aplicar('lideres')}</div>${ED.lideres.length?'':'<p class="muted small">Nenhum líder ainda.</p>'}
+  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Líderes</h3>${aplicar('lideres')}</div><label class="ck" style="margin:6px 0"><input type="checkbox" id="lPorH" ${ED.vendaPorHorario?'checked':''} ${dis}> <b>Venda e meta do líder pelo horário do plantão</b></label>
+   <p class="small muted" style="margin:2px 0 8px">Ligado: a venda de cada hora vai para o líder de serviço naquela hora (ex.: das 18:00 às 06:00 conta tudo para o líder da noite, no dia em que o plantão começou). A meta de cada colaborador é repartida pelas horas dele. Os dias de cada líder vêm da escala dele em Colaboradores. Líder sem horário não recebe venda por horário. O horário é livre: o gerente escolhe.</p>${ED.lideres.length?'':'<p class="muted small">Nenhum líder ainda.</p>'}
    ${ED.lideres.map((l,i)=>`<div class="lidrow"><label title="Trocar foto" style="position:relative"><span data-lf="${l.id}">${htmlFoto(null,l.nome)}</span>${ro?'':`<input type="file" accept="image/*" data-foto="${i}" style="position:absolute;width:1px;height:1px;opacity:0">`}</label>
     <div><div class="grid2"><label class="f">Nome<input data-ln="${i}" value="${esc(l.nome)}" ${dis}></label><label class="f">Turno de costume<select data-lt="${i}" ${dis}><option value="">—</option>${ED.fechamentos.map((f,t)=>`<option value="${t}" ${String(l.turno)===String(t)?'selected':''}>até ${f}</option>`).join('')}</select></label></div>
+    <div class="grid2"><label class="f">Plantão começa<input type="time" data-lhi="${i}" value="${esc(l.ini||'')}" ${dis}></label><label class="f">Plantão termina<input type="time" data-lhf="${i}" value="${esc(l.fim||'')}" ${dis}></label></div>
     <input type="hidden" data-leq="${i}" value="${esc(l.equipe||'')}"><p class="small muted" style="margin:4px 0">Equipe: vem da escala e do líder de cada colaborador (Ajustes › Colaboradores).</p><div class="small muted">Obrigações deste líder</div><div class="cks">${(ED.obrigacoes||[]).map(o=>`<label class="ck"><input type="checkbox" data-lob="${i}" value="${o.id}" ${(l.obrig||[]).includes(o.id)?'checked':''} ${dis}>${esc(o.nome)}</label>`).join('')}</div><div class="row"><label class="ck"><input type="checkbox" data-la="${i}" ${l.ativo!==false?'checked':''} ${dis}> ativo</label>${ro?'':`<button class="btn danger sm" data-lr="${i}">Remover</button>`}</div></div></div>`).join('')}
    ${ro?'':'<button class="btn alt sm" id="lMais" style="margin-top:10px">+ líder</button>'}<p class="small muted">Toque na foto para trocar. A foto é dado pessoal: fica só no app, visível para quem tem acesso.</p></div>`;
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Categorias e metas diárias</h3>${aplicar('categorias')}</div>
@@ -1622,14 +1715,17 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
    ${ro?'':'<button class="btn alt sm" id="cMais">+ categoria</button>'}
    <div class="grid2" style="margin-top:12px"><label class="f">Mix Duramais: gasolina comum<select id="dmC" ${dis}>${grupo(ED,'comb').map(c=>`<option value="${c.id}" ${ED.duramais?.comum===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label><label class="f">Gasolina Duramais<select id="dmD" ${dis}>${grupo(ED,'comb').map(c=>`<option value="${c.id}" ${ED.duramais?.dura===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label></div></div>`;
   const lidOpt=(sel)=>`<option value="">Pelo horário</option>${ED.lideres.map(l=>`<option value="${l.id}" ${sel===l.id?'selected':''}>${esc(l.nome)}</option>`).join('')}`;
-  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Colaboradores e escala</h3>${ro?'':'<div class="row"><button class="btn sm orange" id="kPlan">📄 Subir planilha do gerente (escala, líder, função)</button><button class="btn alt sm" id="kBaixar">⬇ Baixar planilha do gerente</button><button class="btn alt sm" id="kPuxar">Puxar do relatório de vendedores</button><input type="file" id="kPlanArq" accept=".xlsx,.xls" hidden></div>'}</div>
+  h+=`<div class="card"><h3 style="margin:0 0 4px">Funções</h3><p class="small muted">Vendedor entra em metas, ranking e meta × vendas. Sem venda (administrativo/apoio) só aparece na escala do mês e na escala impressa. Crie outras funções se precisar.</p>
+   ${funcoesCfg(ED).map((f,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span><b>${esc(f.nome)}</b> <span class="small muted">${(ED.colaboradores||[]).filter(k=>k.ativo!==false&&semAc(k.funcao||'')===semAc(f.nome)).length} ativo(s)</span></span><span class="row"><select data-fv="${i}" data-fn="${esc(f.nome)}" ${dis}><option value="1" ${f.vende!==false?'selected':''}>Vendedor</option><option value="0" ${f.vende===false?'selected':''}>Sem venda (administrativo/apoio)</option></select>${ro||f.padrao?'':`<button class="btn danger sm" data-fr="${esc(f.nome)}">Remover</button>`}</span></div>`).join('')}
+   ${ro?'':'<button class="btn alt sm" id="fMais" style="margin-top:8px">+ função</button>'}</div>`;
+  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Colaboradores e escala</h3>${ro?'':'<div class="row"><button class="btn sm orange" id="kPlan">📄 Subir planilha do gerente (escala, líder, função)</button><button class="btn alt sm" id="kBaixar">⬇ Baixar planilha do gerente</button><button class="btn alt sm" id="kPuxar">Puxar do relatório de vendedores</button><button class="btn alt sm" id="kNovo">+ colaborador (ex.: vigilante, ASG)</button><input type="file" id="kPlanArq" accept=".xlsx,.xls" hidden></div>'}</div>
   ${(()=>{ if(ro) return ''; const Sg=sugerirEscalas(ED); return Sg.length?`<div class="aviso" style="margin:8px 0"><b>Sugestão de escala</b> (pelos últimos 6 plantões no relatório de vendedores):<br>${Sg.map((x,i)=>`<div class="row" style="justify-content:space-between;margin-top:4px"><span>${esc(x.k.nome)}: ${esc(nomeEscala(escalaDe(x.k,hojeReal())))} → <b>${esc(nomeEscala(x.sug,hojeReal().slice(0,7)))}</b> desde ${esc(dataBR(x.sug.desde))}${x.fora?` <span class="small muted">(${x.fora} plantão(ões) fora da escala atual)</span>`:''}</span><button class="btn sm" data-sugesc="${i}">Aplicar</button></div>`).join('')}<p class="small muted" style="margin:6px 0 0">Aplicar e depois tocar em Salvar alterações.</p></div>`:'' })()}
   <p class="small"><b>Escala:</b> suba a planilha do gerente (mesmo modelo que se baixa aqui: LÍDER, CHEFE DE PISTA, FUNÇÃO, ESCALA, PAR OU ÍMPAR, 1º DIA DO CICLO, ENTRADA, SAÍDA) ou abra cada colaborador abaixo e use “+ mudança de escala”. A troca vale a partir da data informada.</p>
   <p class="small muted">Vêm do relatório de vendedores do B2Click (código). Defina função, horário e líder. “Pelo horário” liga o colaborador ao líder de cada turno que o horário dele cruza — quem trabalha 10h–22h fica com dois líderes.</p>
   ${(ED.colaboradores||[]).length?'':'<p class="small muted">Nenhum colaborador ainda. Envie o relatório de vendedores em Enviar.</p>'}
   ${(ED.colaboradores||[]).map((k,i)=>`<details class="cat" ${S.ajAberto===i?'open':''}><summary><span>${esc(k.nome)} <span class="muted small">${esc(k.cod)}</span></span><span class="muted small">${esc(k.funcao||'sem função')} ${k.ini?esc(k.ini+'–'+k.fim):''}${' · '+esc(nomeEscala(escalaDe(k,hojeReal())))}</span></summary>
-   <div class="grid2" style="margin-top:10px"><label class="f">Nome<input data-kn="${i}" value="${esc(k.nome)}" ${dis}></label><label class="f">Função<select data-kf="${i}" ${dis}><option value="">—</option>${FUNCOES.map(f=>`<option ${k.funcao===f?'selected':''}>${f}</option>`).join('')}</select></label>
-   <label class="f">Entrada<input type="time" data-ki="${i}" value="${esc(k.ini||'')}" ${dis}></label><label class="f">Saída<input type="time" data-ko="${i}" value="${esc(k.fim||'')}" ${dis}></label><label class="f">Meta comb. (L por dia)<input data-kmc="${i}" inputmode="decimal" value="${k.metaComb?fmtN(k.metaComb,0):''}" ${dis}></label><label class="f">Meta mix (R$ por dia)<input data-kmm="${i}" inputmode="decimal" value="${k.metaMix?fmtN(k.metaMix,2):''}" ${dis}></label></div>
+   <div class="grid2" style="margin-top:10px"><label class="f">Nome<input data-kn="${i}" value="${esc(k.nome)}" ${dis}></label><label class="f">Função<select data-kf="${i}" ${dis}><option value="">—</option>${(()=>{ const L=funcoesCfg(ED).filter(f=>!f.oculta||f.nome===k.funcao); if(k.funcao&&!L.some(f=>f.nome===k.funcao)) L.push({nome:k.funcao,vende:true}); return L.map(f=>`<option value="${esc(f.nome)}" ${k.funcao===f.nome?'selected':''}>${esc(f.nome)}${f.vende===false?' (sem venda)':''}</option>`).join('') })()}</select></label>
+   <label class="f">Entrada<input type="time" data-ki="${i}" value="${esc(k.ini||'')}" ${dis}></label><label class="f">Saída<input type="time" data-ko="${i}" value="${esc(k.fim||'')}" ${dis}></label><label class="f">Almoço início<input type="time" data-kai="${i}" value="${esc(k.almIni||'')}" ${dis}></label><label class="f">Almoço fim<input type="time" data-kaf="${i}" value="${esc(k.almFim||'')}" ${dis}></label><label class="f">Meta comb. (L por dia)<input data-kmc="${i}" inputmode="decimal" value="${k.metaComb?fmtN(k.metaComb,0):''}" ${dis}></label><label class="f">Meta mix (R$ por dia)<input data-kmm="${i}" inputmode="decimal" value="${k.metaMix?fmtN(k.metaMix,2):''}" ${dis}></label></div>
    <label class="f">Líder a quem pertence<select data-kl="${i}" ${dis}>${lidOpt(k.lider)}</select></label><div class="small muted" style="margin:4px 0 2px">Também trabalha com (líderes do mesmo dia, ex.: 10h–22h começa com um e termina com outro)</div><div class="cks">${(ED.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<label class="ck"><input type="checkbox" data-klx="${i}" value="${l.id}" ${(k.lideres||[]).includes(l.id)?'checked':''} ${dis}>${esc(l.nome)}</label>`).join('')}</div><div class="small muted" style="margin:8px 0 2px">Escala. Mudou no meio do mês? Toque em “+ mudança de escala” e informe a data.</div>${escList(k).map((e,j)=>`<div class="grid3" style="align-items:end"><label class="f">A partir de<input type="date" data-ksd="${i}" data-j="${j}" value="${esc(e.desde||'')}" ${dis}></label><label class="f">Escala<select data-kst="${i}" data-j="${j}" ${dis}>${ESCALAS.map(([v,t])=>`<option value="${v}" ${(e.tipo||'diario')===v?'selected':''}>${t}</option>`).join('')}</select></label><label class="f">1º dia de trabalho do ciclo<input type="date" data-ksb="${i}" data-j="${j}" value="${esc(e.par?'':(e.base||''))}" ${dis}></label><label class="f">12x36 neste período: dias<select data-ksp="${i}" data-j="${j}" ${dis}><option value="">— (usar a data)</option><option value="par" ${e.par==='par'?'selected':''}>Pares</option><option value="impar" ${e.par==='impar'?'selected':''}>Ímpares</option></select></label></div>${!ro&&j?`<button class="btn danger sm" data-ksr="${i}" data-j="${j}">Remover esta mudança</button>`:''}`).join('')}${ro?'':`<button class="btn alt sm" data-ksm="${i}">+ mudança de escala</button>`}<p class="small muted">12x36: escolha se, a partir dessa data, a pessoa está nos dias <b>pares</b> ou <b>ímpares</b>. O app segue o dia sim/dia não nos meses seguintes (mês de 31 dias inverte). Se mudar, use “+ mudança de escala” (começa no dia 1º) ou suba a planilha do mês. 6x1 e 6x2: informe um dia em que a pessoa trabalhou.</p><label class="ck"><input type="checkbox" data-ka="${i}" ${k.ativo!==false?'checked':''} ${dis}> ativo</label></details>`).join('')}</div>`;
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Obrigações dos líderes</h3>${aplicar('obrigacoes')}</div><p class="small muted">Defina os dias e o horário limite. Em cada líder, marque quais ele cumpre. O líder confirma tocando no card dele no Início.</p>
   ${(ED.obrigacoes||[]).map((o,i)=>`<div class="cat"><div class="grid2"><label class="f">Nome<input data-on="${i}" value="${esc(o.nome)}" ${dis}></label><label class="f">Fazer até<input type="time" data-oh="${i}" value="${esc(o.hora||'')}" ${dis}></label></div><div class="cks">${NOMES_DIA.map((n,dd)=>`<label class="ck"><input type="checkbox" data-od="${i}" value="${dd}" ${(o.dias||[]).includes(dd)?'checked':''} ${dis}>${n.slice(0,3)}</label>`).join('')}</div>${ro?'':`<button class="btn danger sm" data-or="${i}">Remover</button>`}</div>`).join('')}
@@ -1653,8 +1749,8 @@ function produtosConhecidos(cfg){ const o={...(cfg.produtosComb||{})}; const com
 function lerCampos(el){ if(!ED) return; const v=s=>el.querySelector(s);
   if(v('#eNome')) ED.nome=v('#eNome').value.trim();
   $$('[data-fe]',el).forEach(i=>ED.fechamentos[+i.dataset.fe]=i.value);
-  $$('[data-ln]',el).forEach(i=>ED.lideres[+i.dataset.ln].nome=i.value.trim());
-  $$('[data-lt]',el).forEach(i=>ED.lideres[+i.dataset.lt].turno=i.value===''?null:+i.value);
+  $$('[data-ln]',el).forEach(i=>ED.lideres[+i.dataset.ln].nome=i.value.trim()); if($$('[data-fv]',el).length) ED.funcoes=$$('[data-fv]',el).map(x=>({nome:x.dataset.fn,vende:x.value==='1'}));
+  $$('[data-lt]',el).forEach(i=>ED.lideres[+i.dataset.lt].turno=i.value===''?null:+i.value); $$('[data-lhi]',el).forEach(i=>ED.lideres[+i.dataset.lhi].ini=i.value); $$('[data-lhf]',el).forEach(i=>ED.lideres[+i.dataset.lhf].fim=i.value); if($('#lPorH',el)) ED.vendaPorHorario=$('#lPorH',el).checked;
   $$('[data-la]',el).forEach(i=>ED.lideres[+i.dataset.la].ativo=i.checked);
   $$('[data-cn]',el).forEach(i=>ED.categorias[+i.dataset.cn].nome=i.value.trim());
   $$('[data-cm]',el).forEach(i=>ED.categorias[+i.dataset.cm].meta=numBR(i.value));
@@ -1663,13 +1759,14 @@ function lerCampos(el){ if(!ED) return; const v=s=>el.querySelector(s);
     if(el.querySelector(`[data-cs="${ci}"]`)) c.setores=$$(`[data-cs="${ci}"]`,el).filter(x=>x.checked).map(x=>x.value); });
   if(v('#eMail')) ED.emailPista=v('#eMail').value.trim();
   if(v('#ePin')&&v('#ePin').value.trim()) ED._pinNovo=v('#ePin').value.trim(); if(v('#eTeams')&&v('#eTeams').value.trim()) ED._teamsNovo=v('#eTeams').value.trim();
-  const K=ED.colaboradores||[]; $$('[data-kn]',el).forEach(i=>K[+i.dataset.kn].nome=i.value.trim()); $$('[data-kf]',el).forEach(i=>K[+i.dataset.kf].funcao=i.value);
+  const K=ED.colaboradores||[]; $$('[data-kn]',el).forEach(i=>K[+i.dataset.kn].nome=i.value.trim()); $$('[data-kf]',el).forEach(i=>K[+i.dataset.kf].funcao=i.value); $$('[data-kai]',el).forEach(i=>K[+i.dataset.kai].almIni=i.value); $$('[data-kaf]',el).forEach(i=>K[+i.dataset.kaf].almFim=i.value);
   $$('[data-ki]',el).forEach(i=>K[+i.dataset.ki].ini=i.value); $$('[data-ko]',el).forEach(i=>K[+i.dataset.ko].fim=i.value); $$('[data-kl]',el).forEach(i=>K[+i.dataset.kl].lider=i.value); K.forEach((k,i)=>{ const ss=$$(`[data-kst="${i}"]`,el); if(ss.length){ k.escalas=ss.map(x=>{ const q=a=>el.querySelector(`[data-${a}="${i}"][data-j="${x.dataset.j}"]`), d=q('ksd').value, par=x.value==='12x36'?(q('ksp')?.value||''):''; return par?{desde:d,tipo:x.value,base:baseParidade(d,par),par}:{desde:d,tipo:x.value,base:q('ksb').value} }); k.escala='' } }); K.forEach((k,i)=>{ if(el.querySelector(`[data-klx="${i}"]`)) k.lideres=$$(`[data-klx="${i}"]`,el).filter(x=>x.checked).map(x=>x.value) }); $$('[data-ka]',el).forEach(i=>K[+i.dataset.ka].ativo=i.checked); $$('[data-ke]',el).forEach(i=>K[+i.dataset.ke].escala=i.value); $$('[data-kmc]',el).forEach(i=>K[+i.dataset.kmc].metaComb=numBR(i.value)); $$('[data-kmm]',el).forEach(i=>K[+i.dataset.kmm].metaMix=numBR(i.value));
   $$('[data-leq]',el).forEach(i=>ED.lideres[+i.dataset.leq].equipe=i.value.trim());
   ED.lideres.forEach((l,li)=>{ if(el.querySelector(`[data-lob="${li}"]`)) l.obrig=$$(`[data-lob="${li}"]`,el).filter(x=>x.checked).map(x=>x.value) });
   $$('[data-on]',el).forEach(i=>ED.obrigacoes[+i.dataset.on].nome=i.value.trim());
   if(el.querySelector('[data-an]')){ const A0=ED.atalhos||ATALHOS_PADRAO; ED.atalhos=$$('[data-an]',el).map(i=>{ const n=i.dataset.an, q=$$(`[data-aq="${n}"]`,el).filter(x=>x.checked).map(x=>x.value); return {id:A0[+n]?.id||uid(),nome:i.value.trim(),url:el.querySelector(`[data-au="${n}"]`).value.trim(),quem:q.length?q:['todos'],tipo:el.querySelector(`[data-at="${n}"]`)?.value||'opc'} }) }
   if(el.querySelector('[data-de]')){ ED.destinos={}; $$('[data-de]',el).forEach(i=>ED.destinos[i.dataset.de]={email:i.value.trim()}) }
+  if(el.querySelector('[data-bv]')){ const O={}; PERFIS_VIS.forEach(([p])=>O[p]=[]); $$('[data-bv]',el).forEach(i=>{ const [p,id]=i.dataset.bv.split('|'); if(!i.checked) O[p].push(id) }); ED.blocosOcultos=O }
   if(el.querySelector('[data-lv]')){ ED.liderVe={}; $$('[data-lv]',el).forEach(i=>ED.liderVe[i.dataset.lv]=i.checked) }
   $$('[data-oh]',el).forEach(i=>ED.obrigacoes[+i.dataset.oh].hora=i.value);
   (ED.obrigacoes||[]).forEach((o,oi)=>{ if(el.querySelector(`[data-od="${oi}"]`)) o.dias=$$(`[data-od="${oi}"]`,el).filter(x=>x.checked).map(x=>+x.value) });
@@ -1682,6 +1779,14 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
   $$('[data-lr]',el).forEach(b=>b.onclick=async()=>{lerCampos(el);const l=ED.lideres[+b.dataset.lr]; if(await confirmar(`Remover ${l.nome}? O histórico dele continua nos relatórios.`,'Remover')){ED.lideres.splice(+b.dataset.lr,1);vAjustes()}});
   $$('[data-foto]',el).forEach(inp=>inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; lerCampos(el); const l=ED.lideres[+inp.dataset.foto];
     try{ const img=await reduzirFoto(f); await Store.salvarFoto(ED.codigo,l.id,img); S.fotos[ED.codigo+'-'+l.id]=img; toast('Foto salva'); vAjustes() }catch{ toast('Não consegui salvar a foto') } });
+  $$('[data-fr]',el).forEach(x=>x.onclick=()=>{ lerCampos(el); const n=x.dataset.fr; if((ED.colaboradores||[]).some(k=>k.ativo!==false&&semAc(k.funcao||'')===semAc(n))) return toast('Tem colaborador ativo com essa função: troque a função dele antes.'); ED.funcoes=(ED.funcoes||[]).filter(f=>semAc(f.nome)!==semAc(n)); vAjustes() });
+  on('#fMais',async()=>{ lerCampos(el); const r=await dialogo(`<h3>Nova função</h3><label class="f">Nome<input id="fnN" maxlength="40" placeholder="Ex.: Auxiliar administrativo"></label><label class="f">Tipo<select id="fnV"><option value="0">Sem venda (administrativo/apoio)</option><option value="1">Vendedor</option></select></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Criar',ler:d=>({nome:$('#fnN',d).value.trim(),vende:$('#fnV',d).value==='1'})}]);
+    if(!r||!r.nome) return; if(funcoesCfg(ED).some(f=>semAc(f.nome)===semAc(r.nome))) return toast('Essa função já existe'); ED.funcoes=(ED.funcoes||[]).concat([{nome:r.nome,vende:r.vende}]); vAjustes(); toast('Função criada. Toque em Salvar alterações.') });
+  on('#kNovo',async()=>{ lerCampos(el); const r=await dialogo(`<h3>Incluir colaborador</h3><label class="f">Código (B2Click ou matrícula)<input id="ncC" maxlength="12"></label><label class="f">Nome<input id="ncN"></label><label class="f">Função<select id="ncF">${funcoesCfg(ED).filter(f=>!f.oculta).map(f=>`<option value="${esc(f.nome)}">${esc(f.nome)}${f.vende===false?' (sem venda)':''}</option>`).join('')}</select></label><div class="grid2"><label class="f">Entrada<input type="time" id="ncI"></label><label class="f">Saída<input type="time" id="ncO"></label></div><p class="small muted">Depois abra o colaborador na lista para definir a escala.</p>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'Incluir',ler:d=>({cod:$('#ncC',d).value.trim(),nome:$('#ncN',d).value.trim().toUpperCase(),funcao:$('#ncF',d).value,ini:$('#ncI',d).value,fim:$('#ncO',d).value})}]);
+    if(!r) return; if(!/^[A-Za-z0-9-]+$/.test(r.cod)||!r.nome) return toast('Informe o código (letras/números) e o nome'); ED.colaboradores=ED.colaboradores||[]; if(ED.colaboradores.some(k=>String(k.cod)===r.cod)) return toast('Este código já está cadastrado');
+    ED.colaboradores.push({cod:r.cod,nome:r.nome,funcao:r.funcao,ini:r.ini,fim:r.fim,ativo:true,lider:'',lideres:[],escalas:[{desde:hojeReal().slice(0,8)+'01',tipo:'diario',base:''}]}); S.ajAberto=ED.colaboradores.length-1; vAjustes(); toast('Incluído. Defina a escala e toque em Salvar alterações.') });
+  on('#bvTudo',()=>{ $$('[data-bv]',el).forEach(i=>i.checked=true) });
   on('#kPuxar',async()=>{ lerCampos(el); try{ await carregarDias([ED.codigo],addDias(hoje(),-31),hoje()) }catch{} ED.colaboradores=ED.colaboradores||[]; let n=0;
     for(const dv of Object.values(S.vend)) if(dv.posto===ED.codigo) for(const [vd,nm] of Object.entries(dv.nomes||{})) if(!ED.colaboradores.some(k=>String(k.cod)===vd)){ ED.colaboradores.push({cod:vd,nome:nm,funcao:'',ini:'',fim:'',lider:'',ativo:true}); n++ }
     if(S.lidoV&&S.lidoV.posto===ED.codigo) for(const [vd,x] of Object.entries(S.lidoV.vend)) if(!ED.colaboradores.some(k=>String(k.cod)===vd)){ ED.colaboradores.push({cod:vd,nome:x.nome,funcao:'',ini:'',fim:'',lider:'',ativo:true}); n++ }
@@ -1757,7 +1862,7 @@ $('#selPosto').onchange=e=>{S.posto=e.target.value;lsSet('posto',S.posto);S.parc
 addEventListener('hashchange',rota);
 /* ---------- servidor (GitHub Pages + Apps Script) ---------- */
 let SESS=null;
-async function api(action,data={}){ const r=await fetch(window.API_URL,{method:'POST',body:JSON.stringify({action,...(SESS||{}),...data})}); const j=await r.json();
+async function api(action,data={}){ const anx=ANX_ACOES.includes(action); if(anx&&S.ultArq&&!data.arquivo) data={...data,arquivo:S.ultArq}; const r=await fetch(window.API_URL,{method:'POST',body:JSON.stringify({action,...(SESS||{}),...data})}); const j=await r.json(); if(j.ok&&anx) setTimeout(histAnexos,300);
   if(!j.ok){ const e=new Error(j.erro||'Erro no servidor'); e.code=j.code==='perm'?'invalid_argument':j.code; e.msg=j.erro; throw e } return j.r }
 function usarServidor(){ Object.assign(Store,{
   cfgs:()=>api('cfgs'),
@@ -1769,11 +1874,53 @@ function usarServidor(){ Object.assign(Store,{
 async function telaLogin(msg){ $('.tabs').style.display='none'; $('#selPosto').style.display='none'; $('#btApps').style.display='none'; $('#subttl').textContent='Entrar';
   $$('section.v').forEach(x=>x.classList.remove('on')); const el=$('#v-inicio'); el.classList.add('on'); el.innerHTML='<p class="muted" style="text-align:center;margin-top:40px">Entre com o seu código de colaborador.</p>';
   const ses=msg?await LU.expirou(msg):await LU.entrar(); SESS={tok:ses.tok}; $('.tabs').style.display=''; iniciar() }
-async function cardSenhas(){ const box=$('#senhasBox'); if(!box) return; box.innerHTML='<p class="small muted">Carregando…</p>';
-  try{ const j=await LU.chamar('luSituacao',{tok:SESS.tok,posto:S.posto}); const l=j.lista||[];
-    box.innerHTML=`<p class="small">${l.filter(x=>x.temSenha).length} de ${l.length} já têm senha.</p><div class="scroll"><table class="t small"><thead><tr><th>Código</th><th>Nome</th><th>Tipo</th><th>Situação</th><th></th></tr></thead><tbody>${l.map(x=>`<tr><td>${esc(x.codigo)}</td><td>${esc(x.nome)}</td><td>${x.tipo==='pin'?'PIN 4 núm.':'Senha 6+'}</td><td>${x.bloqueado?'<span class="pill bad">bloqueado</span>':x.provisoria?'provisória':x.temSenha?'<span class="pill ok">tem</span>':'<span class="pill">falta 1º acesso</span>'}</td><td><button class="btn alt sm" data-sd="${esc(x.codigo)}">Definir provisória</button></td></tr>`).join('')}</tbody></table></div>`;
-    $$('[data-sd]',box).forEach(bt=>bt.onclick=async()=>{ const x=l.find(y=>y.codigo===bt.dataset.sd); const r=await dialogo(`<h3>${x.tipo==='pin'?'PIN':'Senha'} provisório de ${esc(x.nome)}</h3><p class="small">Ele vai trocar no próximo acesso. Entregue só para a própria pessoa.</p><label class="f">${x.tipo==='pin'?'PIN (4 números)':'Senha (6 ou mais)'}<input id="sdN" type="text" ${x.tipo==='pin'?'inputmode="numeric" maxlength="4"':''}></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>$('#sdN',d).value}]);
-      if(r==null) return; try{ const k=await LU.chamar('luDefinir',{tok:SESS.tok,codigo:x.codigo,nova:r}); toast(k.msg||'Salvo'); cardSenhas() }catch(e){ toast(e.message) } }) }catch(e){ box.innerHTML=`<p class="small muted">${esc(e.message)}</p>` } }
+/* ---------- 2.19.0: logins por perfil ---------- */
+const PERFIS_LOGIN=[['gerente','👔 Gerente'],['lider','⭐ Líder'],['triagem','📦 Triagem'],['caixa','💰 Caixa'],['trocador','🛢️ Trocador'],['frentista','⛽ Frentista'],['outro','Outros']];
+function perfilLogin(x){ if(x.papel==='gerente'||/gerente/i.test(x.funcao)) return 'gerente'; if(x.papel==='lider'||/l[ií]der|chefe|supervis/i.test(x.funcao)) return 'lider'; if(x.papel==='triagem'||/triagem/i.test(x.funcao)) return 'triagem';
+  if(/caixa/i.test(x.funcao)) return 'caixa'; if(/troca|lubrif/i.test(x.funcao)) return 'trocador'; if(/frentista|pista/i.test(x.funcao)) return 'frentista'; return 'outro' }
+async function cardSenhas(){ const box=$('#senhasBox'); if(!box) return; box.innerHTML='<p class="small muted">Carregando…</p>'; const cfg=cfgDe(S.posto);
+  let L=[]; try{ L=await api('logins',{posto:S.posto}) }catch(e){ box.innerHTML=`<p class="small muted">${esc(e.msg||e.message)}</p>`; return }
+  const filtro=(S.lgBusca||'').toLowerCase(), gr={}; L.filter(x=>!filtro||(x.codigo+' '+x.nome).toLowerCase().includes(filtro)).forEach(x=>{ (gr[perfilLogin(x)]=gr[perfilLogin(x)]||[]).push(x) });
+  const sit=x=>!x.colAtivo?'<span class="pill">inativo no cadastro</span>':x.bloqueado?'<span class="pill bad">desativado</span>':x.provisoria?'<span class="pill">senha provisória</span>':x.temSenha?'<span class="pill ok">ativo</span>':'<span class="pill">falta 1º acesso</span>';
+  box.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><input id="lgBusca" placeholder="Buscar código ou nome" value="${esc(S.lgBusca||'')}" style="max-width:220px"><button class="btn sm" id="lgNovo">+ Cadastrar login</button></div>
+   <p class="small">${L.filter(x=>x.temSenha&&!x.bloqueado).length} de ${L.length} com acesso ativo.</p>
+   ${PERFIS_LOGIN.filter(([k])=>gr[k]).map(([k,t])=>`<details ${filtro||['gerente','lider','triagem'].includes(k)?'open':''} style="margin:6px 0"><summary><b>${t}</b> <span class="small muted">(${gr[k].length})</span></summary>
+     <div class="scroll"><table class="t small"><thead><tr><th>Código</th><th>Nome</th><th>Situação</th><th>Último acesso</th><th></th></tr></thead><tbody>${gr[k].sort((a,b)=>a.nome<b.nome?-1:1).map(x=>`<tr><td><b>${esc(x.codigo)}</b></td><td>${esc(x.nome)}<span class="p muted">${esc(x.funcao||PAPEL_N[x.papel]||'')} · ${x.tipo==='pin'?'PIN 4 núm.':'senha 6+'}</span></td><td>${sit(x)}</td><td>${x.ultimoUso?esc(dataBR(x.ultimoUso.slice(0,10))):'–'}</td>
+       <td style="white-space:nowrap"><button class="btn alt sm" data-lg="ed" data-c="${esc(x.codigo)}">Editar</button> <button class="btn alt sm" data-lg="pv" data-c="${esc(x.codigo)}">Senha provisória</button> <button class="btn alt sm" data-lg="${x.bloqueado?'at':'de'}" data-c="${esc(x.codigo)}">${x.bloqueado?'Ativar':'Desativar'}</button> <button class="btn alt sm" data-lg="ex" data-c="${esc(x.codigo)}">Excluir</button></td></tr>`).join('')}</tbody></table></div></details>`).join('')||'<p class="small muted">Nenhum login encontrado.</p>'}`;
+  $('#lgBusca',box).onchange=e=>{ S.lgBusca=e.target.value.trim(); cardSenhas() };
+  $('#lgNovo',box).onclick=()=>formLogin(cfg,null,L);
+  $$('[data-lg]',box).forEach(bt=>bt.onclick=async()=>{ const x=L.find(y=>y.codigo===bt.dataset.c), op=bt.dataset.lg;
+    try{
+      if(op==='ed') return formLogin(cfg,x,L);
+      if(op==='pv'){ const r=await dialogo(`<h3>${x.tipo==='pin'?'PIN':'Senha'} provisório de ${esc(x.nome)}</h3><p class="small">Ele troca no próximo acesso. Entregue só para a própria pessoa.</p><label class="f">${x.tipo==='pin'?'PIN (4 números)':'Senha (6 ou mais)'}<input id="sdN" type="text" ${x.tipo==='pin'?'inputmode="numeric" maxlength="4"':''}></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>$('#sdN',d).value}]);
+        if(r==null) return; const k=await LU.chamar('luDefinir',{tok:SESS.tok,codigo:x.codigo,nova:r}); toast(k.msg||'Salvo') }
+      if(op==='de'||op==='at'){ if(op==='de'&&!(await confirmar(`Desativar o login de ${x.nome}? Ele sai de todos os apps e não entra até ser ativado de novo.`,'Desativar'))) return;
+        await LU.chamar('luDefinir',{tok:SESS.tok,codigo:x.codigo,bloquear:op==='de'}); toast(op==='de'?'Login desativado':'Login ativado') }
+      if(op==='ex'){ if(!(await confirmar(`Excluir o login de ${x.nome} (${x.codigo})? A senha é apagada e ele sai de todos os apps. O colaborador continua no cadastro e na escala; para voltar, defina uma senha provisória.`,'Excluir'))) return;
+        await api('loginExcluir',{posto:S.posto,codigo:x.codigo}); if(x.usuario) await api('usuarioDel',{posto:S.posto,usuario:x.usuario}); toast('Login excluído') }
+      cardSenhas() }catch(e){ toast(e.msg||e.message) } }) }
+/** Cadastrar ou editar login: código, nome, função, perfil especial (líder/gerente/triagem) e senha provisória. */
+async function formLogin(cfg,x,L){ const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false), FUN=['Frentista','Caixa','Trocador de óleo','Triagem','Líder','Gerente','Outro'];
+  const r=await dialogo(`<h3>${x?'Editar login':'Cadastrar login'}</h3>
+    <label class="f">Código do colaborador (é o login)<input id="lfC" inputmode="numeric" value="${esc(x?.codigo||'')}" ${x?'disabled':''}></label>
+    <label class="f">Nome<input id="lfN" value="${esc(x?.nome||'')}"></label>
+    <label class="f">Função<select id="lfF">${[...new Set([...(x?.funcao?[x.funcao]:[]),...FUN])].map(f=>`<option ${f===(x?.funcao||'Frentista')?'selected':''}>${esc(f)}</option>`).join('')}</select></label>
+    <label class="f">Perfil no Parciais<select id="lfP"><option value="">Colaborador (vê o painel dele)</option>${['lider','gerente','triagem'].map(p=>`<option value="${p}" ${x?.papel===p?'selected':''}>${PAPEL_N[p]}</option>`).join('')}</select></label>
+    <label class="f">Líder que ele representa (perfil Líder)<select id="lfL"><option value="">—</option>${ls.map(l=>`<option value="${l.id}" ${x?.lider===l.id?'selected':''}>${esc(l.nome)}</option>`).join('')}</select></label>
+    <label class="f">${x?'Nova senha provisória (opcional)':'Senha provisória (opcional; sem ela, a pessoa faz o 1º acesso por código no e-mail)'}<input id="lfS" type="text" autocomplete="off"></label>
+    <p class="small muted">Frentista, caixa e trocador: PIN de 4 números. Líder, gerente e triagem: 6 ou mais.</p>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>({c:(x?.codigo||$('#lfC',d).value).trim(),n:$('#lfN',d).value.trim(),f:$('#lfF',d).value,p:$('#lfP',d).value,l:$('#lfL',d).value,s:$('#lfS',d).value})}]);
+  if(!r) return; if(!r.c||!r.n) return toast('Preencha código e nome.'); if(!x&&L.some(y=>y.codigo.toLowerCase()===r.c.toLowerCase())) return toast('Esse código já tem login. Use Editar.');
+  try{
+    const c=JSON.parse(JSON.stringify(cfg)); c.colaboradores=c.colaboradores||[]; let k=c.colaboradores.find(y=>String(y.cod)===r.c), mudou=false;
+    if(k){ if(k.nome!==r.n||k.funcao!==r.f||k.ativo===false){ k.nome=r.n; k.funcao=r.f; k.ativo=true; mudou=true } }
+    else if(!r.p||r.p==='lider'){ c.colaboradores.push({cod:r.c,nome:r.n,funcao:r.f,ativo:true}); mudou=true }
+    if(mudou){ await Store.salvarCfg(c); S.cfgs[S.posto]=c; _cm.clear(); ED=null }
+    const usr=x?.usuario||(r.p?r.c:'');
+    if(r.p) await api('usuarioSave',{posto:S.posto,usuario:usr,nome:r.n,papel:r.p,lider:r.p==='lider'?r.l:'',codigo:r.c,ativo:true});
+    else if(x?.usuario) await api('usuarioDel',{posto:S.posto,usuario:x.usuario});
+    if(r.s){ const k2=await LU.chamar('luDefinir',{tok:SESS.tok,codigo:r.c,nova:r.s}); toast(k2.msg||'Salvo') } else toast('Login salvo');
+    cardSenhas() }catch(e){ toast(e.msg||e.message) } }
 function sair(){ location.hash=''; LU.sair() }
 async function iniciar(){
   try{ if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js' }catch{}
@@ -2454,21 +2601,52 @@ async function contatos(){ if(S.mode!=='api') return toast('Contatos funcionam n
 function ocultos(){ try{ return JSON.parse(lsGet('iniOcultos_'+meuQuem())||'[]') }catch{ return [] } }
 function blocoEscala(box,cfg){ if(!box) return; const mes=S.escMes||hoje().slice(0,7), m0=mes+'-01', fim=fimMes(m0), n=+fim.slice(8);
   const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&naEquipe(cfg,String(k.cod)));
-  const grupos={}; K.forEach(k=>{ const l=ehLiderK(cfg,k)?'Líderes':(liderPrincipal(cfg,k,m0)[0]||'Sem líder'); (grupos[l]=grupos[l]||[]).push(k) });
+  const grupos={}; K.forEach(k=>{ const l=ehLiderK(cfg,k)?'Líderes':!vendeK(cfg,k)&&!k.lider?'Administrativo e apoio (sem venda)':(liderPrincipal(cfg,k,m0)[0]||'Sem líder'); (grupos[l]=grupos[l]||[]).push(k) });
   const dias=[...Array(n)].map((_,i)=>addDias(m0,i));
   box.innerHTML=`<div class="row" style="justify-content:space-between"><label class="f" style="max-width:180px;margin:0">Mês<input type="month" id="escM" value="${mes}"></label><button class="btn alt sm" id="escImp">🖨 Imprimir escala (A4)</button></div>
   <div class="scroll" style="margin-top:6px"><table class="t escala"><thead><tr><th>Colaborador</th>${dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join('')}<th>Dias</th></tr></thead><tbody>
   ${Object.entries(grupos).map(([g,ks])=>`<tr class="sub"><td colspan="${n+2}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; return `<tr><td>${esc(k.nome.split(' ').slice(0,2).join(' '))}<span class="p muted">${esc(k.funcao||'')} ${esc(k.ini?k.ini+'–'+k.fim:'')}</span></td>${dias.map(d=>{ const tr=trabalha(k,d); if(tr) c++; return `<td class="${tr?'tr':'fo'}">${tr?'T':'F'}</td>` }).join('')}<td><b>${c}</b></td></tr>` }).join('')}`).join('')}</tbody></table></div>
   <p class="small muted">T = trabalha · F = folga (pela escala de cada um em Ajustes › Colaboradores e escala).</p>`;
   $('#escM',box).onchange=e=>{ S.escMes=e.target.value; blocoEscala(box,cfg) }; $('#escImp',box).onclick=()=>imprimirEscala(cfg,mes) }
+/* ---------- 2.19.0: metas do dia da equipe do líder, folha A4 ---------- */
+async function pedirMetasEquipe(cfg){ if(!cfg) return; const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false); let id=souLider()?S.eu.lider:'';
+  const r=await dialogo(`<h3>Metas do dia da equipe</h3><label class="f">Data<input type="date" id="meD" value="${hoje()}"></label>${souLider()?'':`<label class="f">Líder<select id="meL">${ls.map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select></label>`}
+    <p class="small muted">Uma folha A4 deitada: código e nome de cada colaborador da equipe no dia, com realizado (último relatório de vendedores), meta do dia, diferença e %.</p>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'🖨 Imprimir',ler:d=>({d:$('#meD',d).value,l:souLider()?id:$('#meL',d).value})}]);
+  if(!r||!r.d||!r.l) return; imprimirMetasEquipe(cfg,r.d,r.l) }
+function equipeDoDia(cfg,d,lid){ const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv), cm=cfgMes(cfg,d), pv=u?porVend(cm,u.itens):{}, out=[], vistos={};
+  const ph=porHorario(cfg), ca=ph?colabAgg(cfg,d,d):null;
+  for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false&&!ehLiderK(cfg,k))){ const cod=String(k.cod), r=ph?ca[cod]?.v:pv[cod]; if(!trabalha(k,d)&&!r) continue; if(ph&&noturno(k)&&!trabalha(k,d)) continue;
+    if((porHorario(cfg)?liderDoColabHorario(cfg,k,d):liderDoColab(cfg,k,d,null))!==lid) continue; vistos[cod]=1; out.push({k,r:r||zeros(cfg),m:metaDiaColab(cfg,k,d)||zeros(cfg),folga:!trabalha(k,d)}) }
+  return {lista:out.sort((a,b)=>a.k.nome<b.k.nome?-1:1),hora:u?u.h:''} }
+function imprimirMetasEquipe(cfg,d,lid){ const cm=cfgMes(cfg,d), l=(cfg.lideres||[]).find(x=>x.id===lid), E=equipeDoDia(cfg,d,lid);
+  const cols=[...grupo(cm,'comb').map(c=>({n:c.nome,f:v=>v[c.id]||0,un:'L'})),{n:'Combustíveis',f:v=>somaG(cm,v,'comb'),un:'L',t:1},...grupo(cm,'mix').map(c=>({n:c.nome,f:v=>v[c.id]||0,un:'R$'})),{n:'Mix produtos',f:v=>somaG(cm,v,'mix'),un:'R$',t:1}];
+  const fv=(x,un)=>un==='L'?fmtN(x,0):fmtN(x,2), pc=(r,m)=>m?Math.round(r/m*100)+'%':'–', cor=(r,m)=>!m?'':r>=m?'ok':r>=.9*m?'qs':'ruim';
+  const tot={r:zeros(cfg),m:zeros(cfg)}; E.lista.forEach(x=>cfg.categorias.forEach(c=>{ tot.r[c.id]+=x.r[c.id]||0; tot.m[c.id]+=x.m[c.id]||0 }));
+  const bloco=(cod,nome,r,m,cls)=>`<tr class="${cls||''}"><td rowspan="4" class="n"><b>${esc(cod)}</b><br>${esc(nome)}</td><td class="l">Realizado</td>${cols.map(c=>`<td class="${c.t?'t':''}">${fv(c.f(r),c.un)}</td>`).join('')}</tr>
+    <tr class="${cls||''}"><td class="l">Meta dia</td>${cols.map(c=>`<td class="${c.t?'t':''}">${fv(c.f(m),c.un)}</td>`).join('')}</tr>
+    <tr class="${cls||''}"><td class="l">Diferença</td>${cols.map(c=>{ const df=c.f(r)-c.f(m); return `<td class="${c.t?'t ':''}${df<0?'neg':'pos'}">${df<0?'−':'+'}${fv(Math.abs(df),c.un)}</td>` }).join('')}</tr>
+    <tr class="${cls||''} fim"><td class="l">%</td>${cols.map(c=>`<td class="${cor(c.f(r),c.f(m))}">${pc(c.f(r),c.f(m))}</td>`).join('')}</tr>`;
+  const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Metas do dia ${dataBR(d)} – ${esc(l?.nome||'')}</title><style>@page{size:A4 landscape;margin:7mm}body{font:9.5px Arial,sans-serif;margin:0}h1{font-size:15px;margin:0}p{margin:2px 0 6px}
+  table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #888;padding:1px 3px;text-align:right;white-space:nowrap;overflow:hidden}th{background:#3A6FD8;color:#fff;text-align:center;white-space:normal;font-size:9px}th.t{background:#1C7A33}
+  td.n{text-align:left;width:120px;white-space:normal;vertical-align:middle;background:#F3F6FA}td.l{text-align:left;width:52px;color:#444}td.t{background:#EEF7EC;font-weight:bold}td.neg{color:#C01712}td.pos{color:#0B7A24}
+  td.ok{background:#C9EFC6;color:#0B7A24;font-weight:bold}td.qs{background:#FFE2A8;color:#9A5B00;font-weight:bold}td.ruim{background:#FFD0CC;color:#C01712;font-weight:bold}tr.fim td{border-bottom:2px solid #333}tr.tot td{background:#FFF2D8!important;font-weight:bold}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
+  <h1>METAS DO DIA – ${dataBR(d)} (${DS_C[diaSemana(d)]}) – POSTO ${esc(String(cfg.nome).toUpperCase())} – LÍDER: ${esc(String(l?.nome||'').toUpperCase())}</h1>
+  <p>Realizado = último relatório de vendedores${E.hora?' ('+E.hora+')':' (ainda não enviado)'} · meta do dia = meta do mês ÷ dias na escala · % = realizado ÷ meta do dia inteiro · Combustíveis em litros, produtos em R$</p>
+  <table><thead><tr><th style="width:120px">Cód · Colaborador</th><th style="width:52px"></th>${cols.map(c=>`<th class="${c.t?'t':''}">${esc(c.n)}</th>`).join('')}</tr></thead><tbody>
+  ${E.lista.length?E.lista.map(x=>bloco(x.k.cod,x.k.nome.split(' ').slice(0,3).join(' ')+(x.folga?' (folga)':''),x.r,x.m)).join(''):`<tr><td colspan="${cols.length+2}" style="text-align:center">Ninguém da equipe neste dia.</td></tr>`}
+  ${E.lista.length?bloco('','TOTAL DA EQUIPE',tot.r,tot.m,'tot'):''}</tbody></table>
+  <p style="margin-top:8px">Visto do líder: ______________________________</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
 function imprimirEscala(cfg,mes){ const m0=mes+'-01', fim=fimMes(m0), n=+fim.slice(8), dias=[...Array(n)].map((_,i)=>addDias(m0,i)); const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false);
-  const grupos={}; K.forEach(k=>{ const l=ehLiderK(cfg,k)?'LÍDERES':(liderPrincipal(cfg,k,m0)[0]||'SEM LÍDER').toUpperCase(); (grupos[l]=grupos[l]||[]).push(k) });
+  const grupos={}; K.forEach(k=>{ const l=ehLiderK(cfg,k)?'LÍDERES':!vendeK(cfg,k)&&!k.lider?'ADMINISTRATIVO E APOIO (SEM VENDA)':(liderPrincipal(cfg,k,m0)[0]||'SEM LÍDER').toUpperCase(); (grupos[l]=grupos[l]||[]).push(k) });
   const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.');
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Escala ${esc(MESES_PT[+mes.slice(5)-1])} ${mes.slice(0,4)} – ${esc(cfg.nome)}</title><style>@page{size:A4 landscape;margin:8mm}body{font:10px Arial,sans-serif;margin:0}h1{font-size:15px;margin:0 0 2px}p{margin:0 0 6px;font-size:10px}
-  table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #777;padding:2px 1px;text-align:center}th.n,td.n{width:24%;text-align:left;padding-left:4px}th{background:#13509B;color:#fff}th.fds{background:#C8561B}td.tr{background:#E4F1E2;font-weight:bold}td.fo{background:#FFE3D6;color:#B33}tr.g td{background:#FFF2D8;font-weight:bold;text-align:left}
-  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><h1>ESCALA DE TRABALHO – ${esc(MESES_PT[+mes.slice(5)-1])} ${mes.slice(0,4)} – POSTO ${esc(String(cfg.nome).toUpperCase())}</h1><p>T = trabalha · F = folga · Gerado pelo app Parciais em ${dataBR(hojeReal())}</p>
-  <table><thead><tr><th class="n">COLABORADOR (horário)</th>${dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join('')}<th>DIAS</th></tr></thead><tbody>
-  ${Object.entries(grupos).map(([g,ks])=>`<tr class="g"><td colspan="${n+2}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; return `<tr><td class="n">${esc(k.nome)}${k.ini?' ('+esc(k.ini+'–'+k.fim)+')':''}</td>${dias.map(d=>{ const t=trabalha(k,d); if(t) c++; return `<td class="${t?'tr':'fo'}">${t?'T':'F'}</td>` }).join('')}<td><b>${c}</b></td></tr>` }).join('')}`).join('')}</tbody></table>
+  table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #777;padding:2px 1px;text-align:center}th.n,td.n{width:24%;text-align:left;padding-left:4px}th{background:#13509B;color:#fff}th.fds{background:#C8561B}td.tr{background:#E4F1E2;font-weight:bold}td.fo{background:#FFE3D6;color:#B33}tr.g td{background:#FFF2D8;font-weight:bold;text-align:left}th.al,td.al{width:6.5%;font-size:9px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><h1>ESCALA DE TRABALHO – ${esc(MESES_PT[+mes.slice(5)-1])} ${mes.slice(0,4)} – POSTO ${esc(String(cfg.nome).toUpperCase())}</h1><p>T = trabalha · F = folga · Almoço = horário de almoço do colaborador · Gerado pelo app Parciais em ${dataBR(hojeReal())}</p>
+  <table><thead><tr><th class="n">COLABORADOR (horário)</th><th class="al">ALMOÇO</th>${dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join('')}<th>DIAS</th></tr></thead><tbody>
+  ${Object.entries(grupos).map(([g,ks])=>`<tr class="g"><td colspan="${n+3}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; return `<tr><td class="n">${esc(k.nome)}${k.ini?' ('+esc(k.ini+'–'+k.fim)+')':''}</td><td class="al">${k.almIni?esc(k.almIni+'–'+(k.almFim||'')):'—'}</td>${dias.map(d=>{ const t=trabalha(k,d); if(t) c++; return `<td class="${t?'tr':'fo'}">${t?'T':'F'}</td>` }).join('')}<td><b>${c}</b></td></tr>` }).join('')}`).join('')}</tbody></table>
   <p style="margin-top:8px">Visto do gerente: ______________________________ &nbsp; Data: ____/____/______</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
 
 /* ---------- planilha de metas colorida + aba ESCALA (A4) ---------- */
@@ -2490,16 +2668,16 @@ async function baixarAbaMetas(cfg,mes,cat,col){ if(!(await garantirLib('xlsx')))
   const buf=await wb.xlsx.writeBuffer(); const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); const a=document.createElement('a'); a.href=url; a.download=nome; a.click(); setTimeout(()=>URL.revokeObjectURL(url),30000); toast('Planilha com cores e aba ESCALA (A4)') }
 function escalaSheet(wb,cfg,mes){ const m0=mes+'-01', fim=fimMes(m0), n=+fim.slice(8), dias=[...Array(n)].map((_,i)=>addDias(m0,i)); const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false);
   const sh=wb.addWorksheet('ESCALA',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:.2,right:.2,top:.3,bottom:.3,header:.1,footer:.1}}});
-  const azul='FF13509B', lar='FFC8561B'; sh.mergeCells(1,1,1,n+4); sh.getCell(1,1).value=`ESCALA DE TRABALHO – ${MESES_PT[+mes.slice(5)-1]} ${mes.slice(0,4)} – POSTO ${String(cfg.nome).toUpperCase()}`; sh.getCell(1,1).font={bold:true,size:14,color:{argb:azul}};
-  sh.mergeCells(2,1,2,n+4); sh.getCell(2,1).value='T = trabalha · F = folga · FE = férias · AT = atestado (escreva por cima no quadro)'; sh.getCell(2,1).font={size:9,italic:true};
-  const hd=['COD','COLABORADOR','HORÁRIO',...dias.map(d=>DS_C[diaSemana(d)][0]+'\n'+d.slice(8)),'DIAS']; hd.forEach((h,i)=>{ const c=sh.getCell(3,i+1); c.value=h; const fds=i>=3&&i<3+n&&[0,6].includes(diaSemana(dias[i-3])); c.fill={type:'pattern',pattern:'solid',fgColor:{argb:fds?lar:azul}}; c.font={bold:true,color:{argb:'FFFFFFFF'},size:9}; c.alignment={horizontal:'center',vertical:'middle',wrapText:true} }); sh.getRow(3).height=26;
-  sh.getColumn(1).width=6; sh.getColumn(2).width=28; sh.getColumn(3).width=12; for(let i=0;i<n;i++) sh.getColumn(4+i).width=3.6; sh.getColumn(4+n).width=6;
-  const grupos={}; K.forEach(k=>{ const l=ehLiderK(cfg,k)?'LÍDERES':(liderPrincipal(cfg,k,m0)[0]||'SEM LÍDER').toUpperCase(); (grupos[l]=grupos[l]||[]).push(k) }); let r=4;
+  const azul='FF13509B', lar='FFC8561B'; sh.mergeCells(1,1,1,n+5); sh.getCell(1,1).value=`ESCALA DE TRABALHO – ${MESES_PT[+mes.slice(5)-1]} ${mes.slice(0,4)} – POSTO ${String(cfg.nome).toUpperCase()}`; sh.getCell(1,1).font={bold:true,size:14,color:{argb:azul}};
+  sh.mergeCells(2,1,2,n+5); sh.getCell(2,1).value='T = trabalha · F = folga · FE = férias · AT = atestado (escreva por cima no quadro)'; sh.getCell(2,1).font={size:9,italic:true};
+  const hd=['COD','COLABORADOR','HORÁRIO','ALMOÇO',...dias.map(d=>DS_C[diaSemana(d)][0]+'\n'+d.slice(8)),'DIAS']; hd.forEach((h,i)=>{ const c=sh.getCell(3,i+1); c.value=h; const fds=i>=4&&i<4+n&&[0,6].includes(diaSemana(dias[i-4])); c.fill={type:'pattern',pattern:'solid',fgColor:{argb:fds?lar:azul}}; c.font={bold:true,color:{argb:'FFFFFFFF'},size:9}; c.alignment={horizontal:'center',vertical:'middle',wrapText:true} }); sh.getRow(3).height=26;
+  sh.getColumn(1).width=6; sh.getColumn(2).width=28; sh.getColumn(3).width=12; sh.getColumn(4).width=11; for(let i=0;i<n;i++) sh.getColumn(5+i).width=3.6; sh.getColumn(5+n).width=6;
+  const grupos={}; K.forEach(k=>{ const l=ehLiderK(cfg,k)?'LÍDERES':!vendeK(cfg,k)&&!k.lider?'ADMINISTRATIVO E APOIO (SEM VENDA)':(liderPrincipal(cfg,k,m0)[0]||'SEM LÍDER').toUpperCase(); (grupos[l]=grupos[l]||[]).push(k) }); let r=4;
   const bd={top:{style:'thin',color:{argb:'FF999999'}},left:{style:'thin',color:{argb:'FF999999'}},bottom:{style:'thin',color:{argb:'FF999999'}},right:{style:'thin',color:{argb:'FF999999'}}};
-  Object.entries(grupos).forEach(([g,ks])=>{ sh.mergeCells(r,1,r,n+4); const c=sh.getCell(r,1); c.value='LÍDER: '+g; if(g==='LÍDERES') c.value='LÍDERES'; c.font={bold:true}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2D8'}}; r++;
-    ks.forEach(k=>{ let tot=0; sh.getCell(r,1).value=+k.cod||k.cod; sh.getCell(r,2).value=k.nome; sh.getCell(r,3).value=k.ini?k.ini+'–'+k.fim:''; dias.forEach((d,i)=>{ const t=trabalha(k,d); if(t) tot++; const c=sh.getCell(r,4+i); c.value=t?'T':'F'; c.alignment={horizontal:'center'}; c.font={bold:t,size:9,color:{argb:t?'FF1B5E20':'FFB33A3A'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:t?'FFE4F1E2':'FFFFE3D6'}} });
-      sh.getCell(r,4+n).value=tot; sh.getCell(r,4+n).font={bold:true}; for(let c=1;c<=n+4;c++) sh.getCell(r,c).border=bd; sh.getCell(r,2).font={size:9}; r++ }) });
-  r++; sh.mergeCells(r,1,r,n+4); sh.getCell(r,1).value='Visto do gerente: ______________________________     Data: ____/____/______'; sh.pageSetup.printArea=`A1:${sh.getColumn(n+4).letter}${r}` }
+  Object.entries(grupos).forEach(([g,ks])=>{ sh.mergeCells(r,1,r,n+5); const c=sh.getCell(r,1); c.value='LÍDER: '+g; if(g==='LÍDERES') c.value='LÍDERES'; c.font={bold:true}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2D8'}}; r++;
+    ks.forEach(k=>{ let tot=0; sh.getCell(r,1).value=+k.cod||k.cod; sh.getCell(r,2).value=k.nome; sh.getCell(r,3).value=k.ini?k.ini+'–'+k.fim:''; sh.getCell(r,4).value=k.almIni?k.almIni+'–'+(k.almFim||''):''; sh.getCell(r,4).font={size:9}; dias.forEach((d,i)=>{ const t=trabalha(k,d); if(t) tot++; const c=sh.getCell(r,5+i); c.value=t?'T':'F'; c.alignment={horizontal:'center'}; c.font={bold:t,size:9,color:{argb:t?'FF1B5E20':'FFB33A3A'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:t?'FFE4F1E2':'FFFFE3D6'}} });
+      sh.getCell(r,5+n).value=tot; sh.getCell(r,5+n).font={bold:true}; for(let c=1;c<=n+5;c++) sh.getCell(r,c).border=bd; sh.getCell(r,2).font={size:9}; r++ }) });
+  r++; sh.mergeCells(r,1,r,n+5); sh.getCell(r,1).value='Visto do gerente: ______________________________     Data: ____/____/______'; sh.pageSetup.printArea=`A1:${sh.getColumn(n+5).letter}${r}` }
 
 /* ---------- menu Parciais: cada parcial gerada ---------- */
 async function vParciais(){ const el=$('#v-parciais'), cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE'){ el.innerHTML='<div class="card vazio">Escolha um posto.</div>'; return }
@@ -2529,19 +2707,25 @@ function vEnviar(){ const el=$('#v-enviar');
   el.innerHTML=`<h2>Anexar arquivo</h2><div class="anx">
   <aside class="anx-lado card">${SETORES_ANX.map(([s,ops])=>`<div class="anx-set"><div class="anx-st">${s}</div>${ops.map(([k,t])=>`<button class="anx-op" data-ax="${k}">${esc(t)}</button>`).join('')}</div>`).join('')}</aside>
   <div class="anx-main"><label class="drop" tabindex="0" id="dropArq">📎 Anexar qualquer arquivo<span class="small" style="font-weight:500">Solte aqui ou toque para escolher. O app reconhece o tipo; se preferir, escolha ao lado o que é.</span><input type="file" id="arq" multiple></label>
-  <div class="row" style="margin-top:8px"><button class="btn alt sm" id="anxCam">📷 Ler código de barras</button></div><input type="file" id="arqT" hidden><div id="lido"></div></div></div>`;
-  $('#arq').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length) await anexarArquivos(fs) };
-  const dz=$('#dropArq'); dz.ondragover=e=>{ e.preventDefault(); dz.style.outline='3px dashed var(--orange)' }; dz.ondragleave=()=>dz.style.outline=''; dz.ondrop=e=>{ e.preventDefault(); dz.style.outline=''; const fs=[...(e.dataTransfer?.files||[])]; if(fs.length) anexarArquivos(fs) };
+  <div class="row" style="margin-top:8px"><button class="btn alt sm" id="anxCam">📷 Ler código de barras</button></div><input type="file" id="arqT" hidden><div id="anxHist"></div><div id="lido"></div></div></div>`;
+  histAnexos();
+  $('#arq').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; S.ultArq=fs.map(f=>f.name).join(', '); if(fs.length) await anexarArquivos(fs) };
+  const dz=$('#dropArq'); dz.ondragover=e=>{ e.preventDefault(); dz.style.outline='3px dashed var(--orange)' }; dz.ondragleave=()=>dz.style.outline=''; dz.ondrop=e=>{ e.preventDefault(); dz.style.outline=''; const fs=[...(e.dataTransfer?.files||[])]; S.ultArq=fs.map(f=>f.name).join(', '); if(fs.length) anexarArquivos(fs) };
   $('#anxCam').onclick=()=>{ cbCarregar(); cbTela().then(cbCamera) };
   $$('[data-ax]',el).forEach(b=>b.onclick=()=>{ const k=b.dataset.ax;
     if(k==='nfComb'||k==='encerr'){ S.estAba=k==='nfComb'?'comb':'encerr'; location.hash='#estoque'; return }
     if(k==='fotos'){ const i=$('#arqT'); i.accept='image/*'; i.multiple=true; i.onchange=e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length) cbFotos(fs) }; i.click(); return }
-    const i=$('#arqT'); i.accept=''; i.multiple=false; i.onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; $('#lido').innerHTML='<p class="muted">Lendo…</p>';
+    const i=$('#arqT'); i.accept=''; i.multiple=false; i.onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; S.ultArq=f.name; $('#lido').innerHTML='<p class="muted">Lendo…</p>';
       try{ if(k==='nfe'){ const nf=lerXmlNFe(await f.text()); if(!nf) throw new Error('Não é um XML de NF-e.'); return mostrarNFe(f,nf) } await tratarArquivo({t:k==='b2v'?'b2':k},f) }catch(err){ $('#lido').innerHTML=`<div class="aviso bad">${esc(err.message||'Não consegui ler.')}</div>` } }; i.click() });
   cbCarregar(); if(Object.keys(S.cb.itens||{}).length) cbTela() }
 
+/* 2.22.0: histórico simples do Anexar (servidor 1.11.0, aba Anexos) */
+const ANX_ACOES=['parcialSave','vendSave','estoqueImportar','comprasAnexar','regSalvar'];
+async function histAnexos(){ const b=$('#anxHist'); if(!b||S.mode!=='api') return; try{ const L=await api('anexos',{posto:S.posto,max:15});
+  b.innerHTML=`<div class="card" style="margin-top:10px;padding:8px 10px"><b>Últimos anexos</b>${L.length?`<div class="scroll"><table class="t small"><thead><tr><th>Data/hora</th><th>Quem</th><th>Relatório</th><th>Arquivo / detalhe</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(String(x.em).slice(8,10)+'/'+String(x.em).slice(5,7)+' '+String(x.em).slice(11,16))}</td><td>${esc(String(x.quem).split(' ').slice(0,2).join(' '))}</td><td>${esc(x.tipo)}</td><td>${esc([x.resumo,x.arquivo].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted" style="margin:4px 0 0">Nenhum anexo registrado ainda.</p>'}</div>` }catch{ b.innerHTML='' } }
+
 /* ---------- menu Estoque ---------- */
-const EST_ABAS=[['saldo','📦 Saldo e relatórios'],['nfe','🧾 NF-e e recebimento'],['receb','📷 Conferência (triagem)'],['contagem','🔢 Contagem pista / setor 1'],['comb','⛽ Recebimento de combustível'],['encerr','🕛 Encerrante 00h'],['tanques','🛢 Tanques e bicos']];
+const EST_ABAS=[['saldo','📦 Saldo e relatórios'],['nfe','🧾 NF-e e recebimento'],['receb','📷 Conferência (triagem)'],['contagem','🔢 Contagem pista / setor 1'],['comb','⛽ Recebimento de combustível'],['encerr','🕛 Encerrante 00h'],['tanques','🛢 Tanques e bicos'],['precos','💲 Preços (totem)']];
 async function vEstoque(){ const el=$('#v-estoque'), cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE'){ el.innerHTML='<div class="card vazio">Escolha um posto.</div>'; return }
   if(S.mode!=='api'){ el.innerHTML='<h2>Estoque</h2><div class="card vazio">O estoque funciona na versão online do app.</div>'; return }
   const aba=S.estAba||'saldo'; el.innerHTML=`<h2>Estoque</h2>${S.eu?.papel==='triagem'?comoFazCard('triagem'):''}<div class="chips" role="tablist">${EST_ABAS.map(([k,t])=>`<button class="chip" data-ea="${k}" aria-pressed="${aba===k}">${t}</button>`).join('')}</div><div id="estOut" style="margin-top:8px"></div>`;
@@ -2553,7 +2737,61 @@ async function vEstoque(){ const el=$('#v-estoque'), cfg=cfgDe(S.posto); if(!cfg
   if(aba==='contagem') return estContagem(out,cfg);
   if(aba==='comb') return estComb(out,cfg);
   if(aba==='encerr') return estEncerr(out,cfg);
-  if(aba==='tanques') return estTanques(out,cfg) }
+  if(aba==='tanques') return estTanques(out,cfg);
+  if(aba==='precos') return estPrecos(out,cfg) }
+/* ---------- 2.19.0: preços tipo totem (à vista, a prazo, formas de pagamento com desconto por período) ---------- */
+const PRECO_PADRAO={itens:[{nome:'Gasolina Comum',vista:6.89,prazo:7.04},{nome:'Gasolina Dura Mais',vista:7.09,prazo:7.24},{nome:'Etanol Comum',vista:5.04,prazo:5.19},{nome:'Diesel S10',vista:6.59,prazo:8.63},{nome:'ARLA',vista:4.05,prazo:4.05}],formas:[]};
+const DSEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'], agoraISO=()=>hojeReal()+'T'+agoraHM();
+const fmtPr=n=>(+n||0).toFixed(2).replace('.',','), centavos=n=>Math.round((+n||0)*100);
+function formaAtiva(f,d){ d=d||hoje(); if(f.de&&d<f.de) return false; if(f.ate&&d>f.ate) return false; if((f.dias||[]).length&&!f.dias.includes(diaSemana(d))) return false; return true }
+function validadeForma(f){ const p=[]; if((f.dias||[]).length&&f.dias.length<7) p.push(f.dias.slice().sort().map(i=>DSEM[i]).join(', ')); if(f.de&&f.ate) p.push(`${dataBR(f.de).slice(0,5)} a ${dataBR(f.ate).slice(0,5)}`); else if(f.ate) p.push('até '+dataBR(f.ate).slice(0,5)); else if(f.de) p.push('a partir de '+dataBR(f.de).slice(0,5)); return p.join(' · ')||'todos os dias' }
+function totemHtml(cfg,P){ const it=(P.itens||[]).filter(x=>x.ativo!==false), fs=(P.formas||[]);
+  const col=(t,k)=>`<div class="tt-col"><div class="tt-top">${t}</div>${it.map(x=>`<div class="tt-lin"><span class="tt-nome">${esc(x.nome)}</span><span class="tt-led">${fmtPr(x[k])}</span></div>`).join('')}<div class="tt-pe">${esc(String(cfg.nome||'').toUpperCase())}</div></div>`;
+  return `<div class="totem">${col('À VISTA','vista')}${col('A PRAZO','prazo')}<div class="tt-col tt-fp"><div class="tt-top">FORMAS DE PAGAMENTO</div>
+   ${fs.length?fs.map(f=>{ const on=formaAtiva(f); return `<div class="tt-fpl ${on?'':'off'}"><b>${esc(f.nome)}</b>${+f.desc?`<span class="tt-desc">− ${centavos(f.desc)} centavos/L</span>`:''}<span class="tt-val">${on?'':'fora do período · '}${esc(validadeForma(f))}${f.aplica==='vista'?' · sobre o preço à vista':f.aplica==='prazo'?' · sobre o preço a prazo':''}</span></div>` }).join(''):'<div class="tt-fpl"><span class="tt-val">Cadastre as formas de pagamento abaixo.</span></div>'}
+   <div class="tt-pe">Atualizado ${P.em?esc(dataBR(P.em.slice(0,10))+' '+P.em.slice(11,16)):'–'}</div></div></div>` }
+function textoPrecos(cfg,P){ const L=[`*Preços – ${cfg.nome}* (${P.em?dataBR(P.em.slice(0,10)):dataBR(hoje())})`,'','Produto: à vista / a prazo'];
+  (P.itens||[]).filter(x=>x.ativo!==false).forEach(x=>L.push(`${x.nome}: R$ ${fmtPr(x.vista)} / R$ ${fmtPr(x.prazo)}`));
+  const fa=(P.formas||[]).filter(f=>formaAtiva(f)); if(fa.length){ L.push('','*Formas de pagamento com desconto (hoje)*'); fa.forEach(f=>L.push(`${f.nome}: −${centavos(f.desc)} centavos/L (${validadeForma(f)})`)) }
+  return L.join('\n') }
+function estPrecos(out,cfg){ const P=JSON.parse(JSON.stringify(cfg.precos||PRECO_PADRAO)); P.itens=P.itens||[]; P.formas=P.formas||[]; const ed=S.canEdit;
+  const pinta=()=>{ out.innerHTML=`<div class="card"><h3 style="margin-top:0">💲 Preços de combustível e Arla</h3>${cfg.precos?'':'<p class="aviso small">Preços iniciais copiados da placa (foto de 06/12). Confira e salve.</p>'}
+    <div id="ttBox">${totemHtml(cfg,P)}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn alt sm" id="ttCheia">⛶ Tela cheia (TV/totem)</button><button class="btn alt sm" id="ttTxt">📋 Copiar texto (WhatsApp)</button><button class="btn alt sm" id="ttImp">🖨 Imprimir</button></div></div>
+    ${ed?`<div class="card"><h3 style="margin-top:0">Atualizar preços</h3><div class="scroll"><table class="t small"><thead><tr><th>Produto</th><th>À vista (R$)</th><th>A prazo (R$)</th><th>Mostrar</th><th></th></tr></thead><tbody>
+      ${P.itens.map((x,i)=>`<tr><td><input data-pi="${i}" data-pc="nome" value="${esc(x.nome)}"></td><td><input data-pi="${i}" data-pc="vista" inputmode="decimal" value="${fmtPr(x.vista)}" style="max-width:90px"></td><td><input data-pi="${i}" data-pc="prazo" inputmode="decimal" value="${fmtPr(x.prazo)}" style="max-width:90px"></td><td><input type="checkbox" data-pi="${i}" data-pc="ativo" ${x.ativo!==false?'checked':''}></td><td><button class="btn alt sm" data-pdel="${i}">✕</button></td></tr>`).join('')}</tbody></table></div>
+      <button class="btn alt sm" id="ppNovo">+ produto</button>
+      <h3>Formas de pagamento com desconto</h3><p class="small muted">Desconto em centavos por litro, com período (datas) e dias da semana. Fora do período a forma aparece apagada.</p>
+      ${P.formas.map((f,i)=>`<div class="cat" style="margin-bottom:6px"><div class="grid3"><label class="f">Forma<input data-fi="${i}" data-fc="nome" value="${esc(f.nome)}" placeholder="Débito, PIX, dinheiro…"></label><label class="f">Desconto (centavos/L)<input data-fi="${i}" data-fc="desc" inputmode="numeric" value="${centavos(f.desc)||''}"></label>
+        <label class="f">Sobre o preço<select data-fi="${i}" data-fc="aplica">${[['vista','À vista'],['prazo','A prazo'],['','Os dois']].map(([v,t])=>`<option value="${v}" ${(f.aplica||'vista')===v?'selected':''}>${t}</option>`).join('')}</select></label>
+        <label class="f">De<input type="date" data-fi="${i}" data-fc="de" value="${esc(f.de||'')}"></label><label class="f">Até<input type="date" data-fi="${i}" data-fc="ate" value="${esc(f.ate||'')}"></label><div></div></div>
+        <div class="row" style="gap:4px;flex-wrap:wrap">${DSEM.map((d,j)=>`<label class="ck small"><input type="checkbox" data-fi="${i}" data-fd="${j}" ${(f.dias||[]).includes(j)?'checked':''}> ${d}</label>`).join('')}<span class="small muted">(nenhum marcado = todos os dias)</span><button class="btn alt sm" data-fdel="${i}" style="margin-left:auto">Remover</button></div></div>`).join('')}
+      <button class="btn alt sm" id="fpNovo">+ forma de pagamento</button>
+      <div class="row" style="margin-top:10px"><button class="btn" id="ppSalvar">💾 Salvar preços</button></div></div>`:'<p class="small muted">Só o gerente atualiza os preços.</p>'}`;
+    $('#ttCheia',out).onclick=()=>{ const b=$('#ttBox',out); (b.requestFullscreen||b.webkitRequestFullscreen||(()=>{})).call(b) };
+    $('#ttTxt',out).onclick=async()=>{ try{ await navigator.clipboard.writeText(textoPrecos(cfg,P)); toast('Texto copiado') }catch{ toast('Não deu para copiar') } };
+    $('#ttImp',out).onclick=()=>{ const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.'); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Preços ${esc(cfg.nome)}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0;font-family:Arial}${TOTEM_CSS}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${totemHtml(cfg,P)}<scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() };
+    if(!ed) return;
+    const num=v=>{ const n=parseFloat(String(v).replace(/\./g,'').replace(',','.')); return isFinite(n)?n:0 };
+    $$('[data-pi]',out).forEach(i=>i.onchange=()=>{ const x=P.itens[+i.dataset.pi], c=i.dataset.pc; x[c]=c==='ativo'?i.checked:c==='nome'?i.value.trim():num(i.value); $('#ttBox',out).innerHTML=totemHtml(cfg,P) });
+    $$('[data-fi]',out).forEach(i=>i.onchange=()=>{ const f=P.formas[+i.dataset.fi]; if(i.dataset.fd!=null){ const j=+i.dataset.fd; f.dias=(f.dias||[]).filter(x=>x!==j); if(i.checked) f.dias.push(j) } else { const c=i.dataset.fc; f[c]=c==='desc'?(parseInt(i.value,10)||0)/100:i.value } $('#ttBox',out).innerHTML=totemHtml(cfg,P) });
+    $$('[data-pdel]',out).forEach(b=>b.onclick=()=>{ P.itens.splice(+b.dataset.pdel,1); pinta() }); $$('[data-fdel]',out).forEach(b=>b.onclick=()=>{ P.formas.splice(+b.dataset.fdel,1); pinta() });
+    $('#ppNovo',out).onclick=()=>{ P.itens.push({nome:'Novo produto',vista:0,prazo:0}); pinta() }; $('#fpNovo',out).onclick=()=>{ P.formas.push({nome:'',desc:0.05,aplica:'vista',dias:[]}); pinta() };
+    $('#ppSalvar',out).onclick=async()=>{ const bt=$('#ppSalvar',out); bt.disabled=true; try{ const c=JSON.parse(JSON.stringify(cfg)); P.em=agoraISO(); P.por=S.eu?.nome||'admin';
+      c.precosHist=(c.precosHist||[]).concat([{em:P.em,por:P.por,itens:P.itens}]).slice(-30); c.precos=P; await Store.salvarCfg(c); S.cfgs[S.posto]=c; cfg=c; _cm.clear(); ED=null; toast('Preços salvos'); pinta() }catch(e){ bt.disabled=false; toast('Não salvou. Confira a internet.') } } };
+  pinta() }
+document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent=TOTEM_CSS; document.head.appendChild(st) });
+const TOTEM_CSS=`.totem{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;background:#cfd5db;padding:10px;border-radius:12px}
+.tt-col{background:linear-gradient(#4b525a,#33393f);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.tt-top{background:#e4e7ea;color:#9aa0a6;font:700 20px Arial,sans-serif;text-align:center;padding:8px 4px;letter-spacing:1px}
+.tt-lin{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 10px;border-bottom:2px solid #2a2f34}
+.tt-nome{color:#eef1f4;font:700 17px Arial,sans-serif;line-height:1.1}
+.tt-led{background:#0d0f10;border:3px solid #22262a;border-radius:3px;color:#e9f2ff;font:700 30px 'Courier New',monospace;letter-spacing:2px;padding:2px 8px;text-shadow:0 0 6px #9fc4ff,0 0 2px #fff;min-width:92px;text-align:right}
+.tt-pe{margin-top:auto;background:#e9ecef;color:#555;font:700 13px Arial,sans-serif;text-align:center;padding:8px 4px}
+.tt-fpl{padding:9px 12px;border-bottom:2px solid #2a2f34;color:#fff;display:flex;flex-direction:column;gap:2px}.tt-fpl b{font:700 17px Arial,sans-serif}
+.tt-desc{color:#7CFFA6;font:700 18px 'Courier New',monospace}.tt-val{color:#cdd3d8;font:12px Arial,sans-serif}.tt-fpl.off{opacity:.45}
+@media(max-width:700px){.totem{grid-template-columns:1fr 1fr}.tt-fp{grid-column:1/3}.tt-led{font-size:22px;min-width:70px}.tt-nome{font-size:14px}}
+.totem:fullscreen{grid-template-columns:1fr 1fr 1fr;align-content:center;padding:3vw}.totem:fullscreen .tt-led{font-size:4.5vw}.totem:fullscreen .tt-nome{font-size:2.4vw}.totem:fullscreen .tt-top{font-size:2.2vw}`;
 /* "como você faz?" – triagem e gerente descrevem o processo, com fotos, vídeos e arquivos */
 const COMO_FAZ={triagem:{t:'Triagem: como você confere o recebimento de produtos?',p:'Descreva passo a passo como você confere hoje (o que olha na nota, como conta, onde anota, para quem avisa) e anexe fotos, vídeos e os arquivos que usa. A TI vai montar esta tela do seu jeito.'},
   gerente:{t:'Gerente: como é o recebimento de combustível?',p:'Descreva como faz hoje o recebimento e a distribuição nos tanques (medição antes/depois, régua, quem acompanha) e do que precisa no app. Diga quais bicos pertencem a quais tanques e anexe foto da fita do encerrante ou da planilha que o líder faz às 00h.'}};
