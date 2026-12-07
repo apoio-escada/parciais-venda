@@ -40,13 +40,14 @@ dialog{border:0;border-radius:12px;max-width:420px;width:92%;padding:16px}dialog
 dialog input{width:100%;padding:8px;border:1px solid var(--linha);border-radius:8px;margin:6px 0}
 .pes{max-height:55vh;overflow:auto}.pes .it{padding:7px 4px}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9}#zoom img{max-width:96%;max-height:96%}
+html.embed header{display:none}html.embed body{height:100%}
 @media (max-width:760px){#lado{width:100%;border-right:0}#conv{display:none}body.aberta #lado{display:none}body.aberta #conv{display:flex}#cTop .vol{display:block}#msgs{padding:8px 3%}}
 </style>
 <script src="config.js"></script>
 <script src="login-unico.js?v=1.0.2"></script>
 </head>
 <body>
-<header><h1 id="ttl">💬 Chat</h1><select id="postoSel" style="display:none"></select><button id="apps" type="button" onclick="LU.menuApps()">▦ Apps</button></header>
+<header><button id="volta" type="button" title="Voltar" aria-label="Voltar" style="font-size:18px">←</button><h1 id="ttl">💬 Chat</h1><select id="postoSel" style="display:none"></select><button id="apps" type="button" onclick="LU.menuApps()">▦ Apps</button></header>
 <main>
   <section id="lado"><input id="busca" placeholder="Pesquisar conversa ou pessoa" autocomplete="off"><div id="lista"></div><button id="novo" type="button">+ Nova conversa</button></section>
   <section id="conv"><div id="vazio"><div><div style="font-size:48px">💬</div><b>Chat dos Postos Pichilau</b><br>Um chat só para todos os apps: Comanda, Troca de Óleo, Parciais e Encerrante.<br>Escolha uma conversa ao lado.</div></div></section>
@@ -55,7 +56,10 @@ dialog input{width:100%;padding:8px;border:1px solid var(--linha);border-radius:
 <dialog id="dlg"></dialog>
 <script>
 /* Chat único 1.0.0 – servidor do Parciais (ações chatLer/chatEnviar, aba Chat). Sessão do login único (vale para todos os apps). */
-const VERSAO_CHAT='1.0.0';
+const VERSAO_CHAT='1.0.1';
+/* 1.0.1: dentro do Parciais (menu Chat) some o topo; fora dele o botão ← volta para o app de onde veio */
+const EMBED=new URLSearchParams(location.search).get('embed')==='1'; if(EMBED) document.documentElement.classList.add('embed');
+document.getElementById('volta').onclick=()=>{ if(history.length>1&&document.referrer) history.back(); else location.href='./' };
 const $=(s,e=document)=>e.querySelector(s), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GRUPOS=[['g:geral','Geral do posto','📢','#13509B'],['g:comanda','Comanda','🧾','#C8561B'],['g:troca','Troca de Óleo','🛢️','#6B4E16'],['g:lideres','Líderes','⭐','#7B3FA0'],['g:frentistas','Frentistas','⛽','#1C7A33'],['g:rh','RH','👥','#B4235A']];
 const S={tok:'',eu:null,posto:'',cfg:null,msgs:[],ult:'',aberta:'',podeRH:false,podeLid:false,timer:0,pend:[]};

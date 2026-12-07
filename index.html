@@ -197,6 +197,12 @@ table.escala th,table.escala td{padding:3px 4px;text-align:center;font-size:12px
 table.t.mini{font-size:13px}table.t.mini td,table.t.mini th{padding:4px 5px;text-align:right;white-space:nowrap}table.t.mini td:first-child{text-align:left}
 @media (min-width:1100px){.veqgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
 .tabs a.dragalvo{background:#FFF2D8;outline:2px dashed var(--orange)}
+
+.tabs a .bdg{position:absolute;top:3px;right:calc(50% - 22px);background:#25D366;color:#fff;border-radius:10px;font:700 11px/1 var(--fb);padding:3px 6px;min-width:18px;text-align:center}
+#btChat[data-n]:not([data-n=""])::after{content:attr(data-n);background:#25D366;color:#fff;border-radius:10px;font:700 11px/1 sans-serif;padding:2px 5px;margin-left:4px}
+body.emChat main{padding-bottom:0}body.emChat #notasAba{display:none}
+.arrastando{opacity:.85;outline:2px dashed var(--orange);background:#FFF8EC}
+.alca{cursor:grab;touch-action:none;user-select:none;padding:0 6px;font-size:18px;color:var(--muted)}
 /* 2.24.0: celular sem nada cortado (cada bloco rola dentro dele), topo compacto, telefone vermelho */
 .tel{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:2.5px solid #E02424;background:#fff;color:#E02424;cursor:pointer;padding:0;flex:0 0 36px}
 .tel svg{width:19px;height:19px}
@@ -226,10 +232,11 @@ dialog{max-width:min(96vw,1100px)}
   <h1 id="ttl">Parciais de venda<small id="subttl">Carregando…</small></h1>
   <select id="selPosto" aria-label="Posto"></select>
   <button id="btApps" type="button" title="Apps, trocar senha e sair" style="display:none;margin-left:6px;border:1px solid rgba(255,255,255,.5);background:transparent;color:inherit;border-radius:8px;padding:6px 10px;font-size:15px;cursor:pointer" onclick="LU.menuApps()">▦ Apps</button>
-  <a id="btChat" href="chat.html" title="Chat de todos os apps" style="margin-left:6px;border:1px solid rgba(255,255,255,.5);color:inherit;border-radius:8px;padding:6px 10px;font-size:15px;text-decoration:none">💬</a>
+  <a id="btChat" href="#chat" title="Chat de todos os apps" style="margin-left:6px;border:1px solid rgba(255,255,255,.5);color:inherit;border-radius:8px;padding:6px 10px;font-size:15px;text-decoration:none">💬</a>
 </header>
 <main>
   <section class="v" id="v-mural"></section>
+  <section class="v" id="v-chat" style="margin:0 -14px"></section>
   <section class="v" id="v-tarefas"></section>
   <section class="v" id="v-menu"></section>
   <section class="v" id="v-parciais"></section>
@@ -242,6 +249,7 @@ dialog{max-width:min(96vw,1100px)}
   <section class="v" id="v-mensagens"></section>
 </main>
 <nav class="tabs" aria-label="Menu">
+  <a href="#chat" data-v="chat" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Chat</a>
   <a href="#mural" data-v="mural"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>Mural</a>
   <a href="#parciais" data-v="parciais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Parciais</a>
   <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Início</a>
@@ -340,7 +348,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.24.0';
+const VERSAO='2.25.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -484,6 +492,7 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
   el.innerHTML='<p class="muted">Carregando…</p>';
   try{ await garantirRecentes() }catch(e){ el.innerHTML=`<div class="aviso bad">Não consegui ler os dados agora. Confira a internet e abra de novo.</div>`; return }
   if(S.posto==='REDE') return inicioRede(el);
+  try{ await carregarEquipesMes(cfgDe(S.posto),hoje().slice(0,7)) }catch{}
   const cfg=cfgMes(cfgDe(S.posto),hoje()), d=S.dias[S.posto+'_'+hoje()];
   const parc=parciaisOrd(d); const sel=(S.parcSel&&d?.parciais[S.parcSel])||parc[parc.length-1];
   let h=htmlAtalhos(cfg)+`<div class="row" style="margin:2px 2px 10px;align-items:flex-end"><label class="f" style="margin:0;max-width:190px">Ver o dia<input type="date" id="iniData" value="${hoje()}" max="${hojeReal()}"></label>${S.dataRef?'<button class="btn alt sm" id="iniHoje">Voltar para hoje</button>':''}<button class="btn alt sm noprint" id="iniPrint">Imprimir</button><button class="btn alt sm noprint" id="iniOrg">${S.organizar?'✓ Pronto':'↕ Organizar tela'}</button><a class="btn orange sm noprint" href="#enviar">📎 Anexar arquivo</a></div>`; const topo=h; h='';
@@ -507,7 +516,7 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
     equipe:{t:'Dia e mês da equipe',html:'<h2>Dia e mês da equipe</h2><div id="painelEquipe"></div>'},escala:{t:'Escala do mês',html:'<h2>Escala do mês</h2><div id="blocoEscala"></div>'}};
   let ordem=ordemLayout(cfg,Object.keys(B)).filter(id=>podeVer(cfg,id)&&menuDoBloco(cfg,id)===alvo);
   const LG=largCheia(), OC=ocultos();
-  h=(alvo==='inicio'?'<div id="lembIni"></div>'+topo:alvo==='mural'?'':'<h2 style="margin-top:14px">'+esc((menusTodos(cfg).find(m=>m[0]===alvo)||[,''])[1])+'</h2>'+(S.canEdit&&alvo.startsWith('m-')?'<button class="btn alt sm" id="iniOrg">⚙ Organizar</button>':''))+'<div class="blkgrid">'+ordem.filter(id=>B[id].html).map((id,i,a)=>`<section class="blk ${LG.includes(id)?'full':''} ${OC.includes(id)?(S.organizar?'oculto':'escondido'):''}" data-blk="${id}" ${S.organizar?'draggable="true"':''}>${S.organizar?`<div class="blkbar"><span>☰ ${esc(B[id].t)}</span><span>${S.canEdit?`<select data-mvm="${id}" title="Mudar de menu" style="max-width:130px">${menusTodos(cfg).map(([v,n])=>`<option value="${v}" ${v===alvo?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}<button class="btn alt sm" data-oc="${id}">${OC.includes(id)?'👁 mostrar':'🙈 ocultar'}</button><button class="btn alt sm lgbt" data-lg="${id}" title="Largura no computador">${LG.includes(id)?'⇤⇥ inteira':'½ metade'}</button><button class="btn alt sm" data-up="${id}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn alt sm" data-dn="${id}" ${i<a.length-1?'':'disabled'} aria-label="Descer">↓</button></span></div>`:''}${B[id].html}</section>`).join('')+'</div>'+`<p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
+  h=(alvo==='inicio'?'<div id="eqAviso"></div><div id="lembIni"></div>'+topo:alvo==='mural'?'':'<h2 style="margin-top:14px">'+esc((menusTodos(cfg).find(m=>m[0]===alvo)||[,''])[1])+'</h2>'+(S.canEdit&&alvo.startsWith('m-')?'<button class="btn alt sm" id="iniOrg">⚙ Organizar</button>':''))+'<div class="blkgrid">'+ordem.filter(id=>B[id].html).map((id,i,a)=>`<section class="blk ${LG.includes(id)?'full':''} ${OC.includes(id)?(S.organizar?'oculto':'escondido'):''}" data-blk="${id}" ${S.organizar?'draggable="true"':''}>${S.organizar?`<div class="blkbar"><span>☰ ${esc(B[id].t)}</span><span>${S.canEdit?`<select data-mvm="${id}" title="Mudar de menu" style="max-width:130px">${menusTodos(cfg).map(([v,n])=>`<option value="${v}" ${v===alvo?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}<button class="btn alt sm" data-oc="${id}">${OC.includes(id)?'👁 mostrar':'🙈 ocultar'}</button><button class="btn alt sm lgbt" data-lg="${id}" title="Largura no computador">${LG.includes(id)?'⇤⇥ inteira':'½ metade'}</button><button class="btn alt sm" data-up="${id}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn alt sm" data-dn="${id}" ${i<a.length-1?'':'disabled'} aria-label="Descer">↓</button></span></div>`:''}${B[id].html}</section>`).join('')+'</div>'+`<p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
   el.innerHTML=h;
   const mudaData=v=>{ S.dataRef=(!v||v>=hojeReal())?null:v; DATA_REF=S.dataRef; S.parcSel=null; carregadoRecente={}; vInicio() };
   if($('#iniData')) $('#iniData').onchange=e=>mudaData(e.target.value); if($('#iniHoje')) $('#iniHoje').onclick=()=>mudaData(null); if($('#iniUlt')) $('#iniUlt').onclick=e=>mudaData(e.currentTarget.dataset.d); if($('#iniPrint')) $('#iniPrint').onclick=()=>window.print(); $$('[data-atid]',el).forEach(x=>x.addEventListener('click',()=>{ const a=atalhosDe(cfg).find(y=>(y.id||y.nome)===x.dataset.atid); if(a) clicarAtalho(cfg,a); setTimeout(()=>marcarAtalhos(el,cfg),400) })); marcarAtalhos(el,cfg);
@@ -515,7 +524,7 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
   if($('#iniOrg',el)) $('#iniOrg',el).onclick=()=>{ S.organizar=!S.organizar; vInicio(alvoEl,alvo) }; if(S.organizar){ $$('[data-oc]',el).forEach(b=>b.onclick=()=>{ const O=ocultos(), id=b.dataset.oc; lsSet('iniOcultos_'+meuQuem(),JSON.stringify(O.includes(id)?O.filter(x=>x!==id):[...O,id])); vInicio() }); ligarOrganizar(el); $$('[data-lg]',el).forEach(b=>b.onclick=()=>{ const L=largCheia(), id=b.dataset.lg; lsSet('iniLarg_'+meuQuem(),JSON.stringify(L.includes(id)?L.filter(x=>x!==id):[...L,id])); vInicio() }) }
   const cfgP=cfgDe(S.posto), F=(id,fn)=>{ const b=$('#'+id,el)||$('#'+id); if(!b) return; try{ const r=fn(b); if(r&&r.catch) r.catch(e=>console.error(e)) }catch(e){ console.error(e); b.innerHTML='' } };
   if(S.organizar&&S.canEdit){ $$('[data-mvm]',el).forEach(x=>x.onchange=()=>moverBlocoMenu(x.dataset.mvm,x.value)); $$('[data-blk]',el).forEach(x=>x.addEventListener('dragstart',()=>{ S.dragBlk=x.dataset.blk })); montarNav() }
-  F('lembIni',b=>lembretesInicio(b,cfgP)); F('precosIni',b=>{ b.innerHTML=totemHtml(cfgP,cfgP.precos||PRECO_PADRAO)+(S.canEdit?'<p class="small"><a href="#estoque" onclick="S.estAba=\'precos\'">Mudar preços</a></p>':'') });
+  F('lembIni',b=>lembretesInicio(b,cfgP)); F('eqAviso',b=>avisoEquipe(b,cfgP)); F('precosIni',b=>{ b.innerHTML=totemHtml(cfgP,cfgP.precos||PRECO_PADRAO)+(S.canEdit?'<p class="small"><a href="#estoque" onclick="S.estAba=\'precos\'">Mudar preços</a></p>':'') });
   F('blocoEscala',b=>blocoEscala(b,cfgP)); F('destaques',b=>destaques(b,cfgP)); F('bombas',b=>blocoBombas(b,cfgP)); F('grafPosto',b=>grafPosto(b,cfgP)); F('mural',b=>mural(b,cfgP)); F('vendasEquipe',b=>blocoVendasEquipe(b,cfgP));
   $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio(alvoEl,alvo)}); if($('#btMetasEq')) $('#btMetasEq').onclick=()=>pedirMetasEquipe(cfgP);
   if(sel&&$('#btImgHoje')) $('#btImgHoje').onclick=async()=>{await fontes();mostrarImagem($('#imgHoje'),imgParcial(cfg,S.posto,d.data,sel),`parcial_${S.posto}_${d.data}_${sel.h.replace(':','')}.png`,textoParcial(cfg,d.data,sel),emailDe(cfg))};
@@ -599,13 +608,13 @@ function agregarLideresHorario(posto,de,ate,cfg){ const o={}, nomeL=id=>(cfg.lid
   const A=id=>o[id||'_']=o[id||'_']||{nome:nomeL(id),v:zeros(cfg),m:zeros(cfg),n:0,dias:{},equipe:{},modelo:'horario'};
   const E=(a,vd)=>a.equipe[vd]=a.equipe[vd]||{v:zeros(cfg),m:zeros(cfg)};
   const dentro=dia=>dia>=de&&dia<=ate;
-  const pVend=vd=>(id,dia,p)=>{ if(!dentro(dia)) return; if(!id){ const k=colab(cfg,vd)||{cod:vd}; id=liderDoColab(cfg,k,dia,null) } const a=A(id); a.dias[dia]=1; const e=E(a,vd); cfg.categorias.forEach(c=>{ a.v[c.id]+=p[c.id]||0; e.v[c.id]+=p[c.id]||0 }) };
+  const pVend=(vd,dCal)=>(id,dia,p)=>{ if(!dentro(dia)) return; if(!id){ const k=colab(cfg,vd)||{cod:vd}; id=liderDoColab(cfg,k,dia,null) } const a=A(id); a.dias[dia]=1; const e=E(a,vd); if(dCal){ const x=(a.vDia=a.vDia||{})[dCal]=(a.vDia[dCal]||zeros(cfg)); cfg.categorias.forEach(c=>x[c.id]+=p[c.id]||0) } cfg.categorias.forEach(c=>{ a.v[c.id]+=p[c.id]||0; e.v[c.id]+=p[c.id]||0 }) };
   const pMeta=vd=>(id,dia,p)=>{ if(!dentro(dia)) return; if(!id){ const k=colab(cfg,vd)||{cod:vd}; id=liderDoColab(cfg,k,dia,null) } const a=A(id); a.dias[dia]=1; const e=E(a,vd); cfg.categorias.forEach(c=>{ a.m[c.id]+=p[c.id]||0; e.m[c.id]+=p[c.id]||0 }) };
   for(let d=de;d<=addDias(ate,1);d=addDias(d,1)){ const dv=S.vend[posto+'_'+d], u=ultimo(dv); if(!u) continue; const cm=cfgMes(cfg,d);
     const pv=porVend(cm,u.itens), tv=vendTurnos(dv,cm), acum={}; let a0=0;
-    tv.forEach(t=>{ const b=fimFech(cm,t.t); for(const vd in t.porVd){ repartirHorario(cm,posto,d,a0,b,t.porVd[vd],pVend(vd)); const x=acum[vd]=acum[vd]||zeros(cfg); cfg.categorias.forEach(c=>x[c.id]+=t.porVd[vd][c.id]||0) } a0=b });
+    tv.forEach(t=>{ const b=fimFech(cm,t.t); for(const vd in t.porVd){ repartirHorario(cm,posto,d,a0,b,t.porVd[vd],pVend(vd,d)); const x=acum[vd]=acum[vd]||zeros(cfg); cfg.categorias.forEach(c=>x[c.id]+=t.porVd[vd][c.id]||0) } a0=b });
     const bU=Math.max(a0+1,u.tipo==='fech'&&u.turno===cm.fechamentos.length-1?1440:hmin(u.h));
-    for(const vd in pv){ const r={}; let tem=false; cfg.categorias.forEach(c=>{ r[c.id]=(pv[vd][c.id]||0)-(acum[vd]?.[c.id]||0); if(Math.abs(r[c.id])>0.001) tem=true }); if(tem) repartirHorario(cm,posto,d,Math.min(a0,1439),Math.min(bU,1440),r,pVend(vd)) } }
+    for(const vd in pv){ const r={}; let tem=false; cfg.categorias.forEach(c=>{ r[c.id]=(pv[vd][c.id]||0)-(acum[vd]?.[c.id]||0); if(Math.abs(r[c.id])>0.001) tem=true }); if(tem) repartirHorario(cm,posto,d,Math.min(a0,1439),Math.min(bU,1440),r,pVend(vd,d)) } }
   for(let d=de;d<=ate;d=addDias(d,1)){ const cm=cfgMes(cfg,d);
     for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false)){ if(!trabalha(k,d)) continue; const md=metaDiaColab(cfg,k,d); if(!md) continue; const vd=String(k.cod);
       if(!k.ini||!k.fim||k.ini===k.fim){ pMeta(vd)(null,d,md); continue }
@@ -621,7 +630,7 @@ function liderDoColabHorario(cfg,k,d){ if(!k.ini) return liderDoColab(cfg,k,d,nu
 function agregarLideres(posto,de,ate){ const cfg=cfgDe(posto); if(!cfg) return {}; if(porHorario(cfg)){ const A=agregarLideresHorario(posto,de,ate,cfg);
     /* 2.24.0: "hoje" mostra também o plantão da noite que começou ontem e terminou hoje de manhã */
     if(de===ate&&de===hojeReal()){ const B=agregarLideresHorario(posto,addDias(de,-1),addDias(de,-1),cfg);
-      for(const l of (cfg.lideres||[])){ if(!l.ini||!l.fim||hmin(l.ini)<=hmin(l.fim)||!B[l.id]) continue; const a=A[l.id]; if(a&&somaG(cfg,a.v,'comb')+somaG(cfg,a.v,'mix')>0.5) continue; A[l.id]={...B[l.id],nome:B[l.id].nome+' (noite de ontem)',noiteOntem:true} } }
+      for(const l of (cfg.lideres||[])){ if(!l.ini||!l.fim||hmin(l.ini)<=hmin(l.fim)||!B[l.id]) continue; const a=A[l.id]; if(a&&somaG(cfg,a.v,'comb')+somaG(cfg,a.v,'mix')>0.5) continue; A[l.id]={...B[l.id],noiteOntem:true,ontem:addDias(de,-1),hoje:de} } }
     return A } if(!usaEquipe(cfg)) return agregarLideresTurno(posto,de,ate);
   const o={}, nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||'Sem líder';
   const A=id=>o[id||'_']=o[id||'_']||{nome:nomeL(id),v:zeros(cfg),m:zeros(cfg),n:0,dias:{},equipe:{},modelo:'equipe'};
@@ -885,7 +894,7 @@ function dashCat(box,cfg){ const per=S.dashPer||'mes', t=ateDash(per), de=deDash
   S._imgLid={titulo:'Por líder – '+cfg.nome,sub:rotP+' · '+nomePer(de,t),cols:[{t:'Líder',w:300},...sel.map(o=>({t:o.n+(o.un==='%'?'':' ('+o.un+')'),w:230}))],
     linhas:[...linhas.map(x=>({cel:[x.n,...sel.map(o=>cel(x.a,o))]})),{tipo:'tot',cel:['Posto',...sel.map(o=>cel(tot,o)[0])]}]};
   box.innerHTML=`<div class="card" style="padding:8px 6px"><h3 style="margin:2px 6px 6px">Totais por líder · ${rotP}</h3>${sel.length?`<div class="scroll"><table class="t"><thead><tr><th>Líder</th>${sel.map(o=>`<th>${esc(o.n)}${o.un==='%'?'':' ('+o.un+')'}</th>`).join('')}</tr></thead><tbody>
-    ${linhas.map(x=>`<tr><td>${esc(x.n)}<span class="p muted">${x.a?[x.a.n?x.a.n+(x.a.modelo?(x.a.n>1?' dias':' dia'):(x.a.n>1?' turnos fechados':' turno fechado')):'',x.a.and?'em andamento até '+x.a.and:''].filter(Boolean).join(' + '):'sem turno'}</span></td>${sel.map(o=>{const c=cel(x.a,o);return `<td>${c[0]}${c[1]?`<span class="p" style="color:${c[2]}">${c[1]}</span>`:''}</td>`}).join('')}</tr>`).join('')}
+    ${linhas.map(x=>`<tr><td>${esc(x.n)}${x.a?.noiteOntem?`<span class="p">${fmtUc(somaG(cfg,x.a.vDia?.[x.a.ontem]||zeros(cfg),'comb'),'L')} de 18:00 às 23:59 de ontem<br>${fmtUc(somaG(cfg,x.a.vDia?.[x.a.hoje]||zeros(cfg),'comb'),'L')} de 00:00 às 06:00 de hoje<br><b>${fmtUc(somaG(cfg,x.a.v,'comb'),'L')} total do líder</b></span>`:''}<span class="p muted">${x.a?[x.a.n?x.a.n+(x.a.modelo?(x.a.n>1?' dias':' dia'):(x.a.n>1?' turnos fechados':' turno fechado')):'',x.a.and?'em andamento até '+x.a.and:''].filter(Boolean).join(' + '):'sem turno'}</span></td>${sel.map(o=>{const c=cel(x.a,o);return `<td>${c[0]}${c[1]?`<span class="p" style="color:${c[2]}">${c[1]}</span>`:''}</td>`}).join('')}</tr>`).join('')}
     ${liderVe(cfg,'posto')?`<tr><td><b>Posto</b></td>${sel.map(o=>`<td><b>${cel(tot,o)[0]}</b></td>`).join('')}</tr>`:''}</tbody></table></div>`:'<p class="small muted" style="margin:6px">Escolha ao menos uma categoria.</p>'}
     <details class="noprint" style="margin:6px"><summary class="small">Incluir ou tirar categorias deste painel</summary><div class="cks">${opc.map(o=>`<label class="ck"><input type="checkbox" data-dc="${o.k}" ${ks.includes(o.k)?'checked':''}>${esc(o.n)}</label>`).join('')}</div></details>
     <div class="row noprint" style="margin:6px"><button class="btn alt sm" id="dcImg">Salvar imagem</button><button class="btn alt sm" id="dcPrint">Imprimir</button></div><div id="dcImgBox"></div>
@@ -1733,6 +1742,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
    <div class="row" style="margin-top:6px"><button class="btn alt sm" id="bvTudo" ${dis}>Marcar tudo</button></div>
    <h4 style="margin:10px 0 4px">Dados do líder</h4><label class="ck"><input type="checkbox" data-lv="posto" ${ED.liderVe?.posto?'checked':''}> o líder vê o geral do posto (realizado × meta, equipe do dia)</label> <label class="ck"><input type="checkbox" data-lv="comparativo" ${ED.liderVe?.comparativo?'checked':''}> o líder vê os outros líderes e o ranking do posto</label><p class="small muted">Desmarcado: o líder vê só os turnos dele e a equipe dele.</p></div>`;
   h+=cardLayout(dis)+cardAppsPerfil(dis)+cardTabela(dis);
+  h+=S.canEdit?`<div class="card" id="cardEqMes"><h3>👥 Equipes do mês (confirmação dos líderes)</h3><p class="small muted">No começo de cada mês o líder confirma quem trabalha com ele e avisa mudanças de horário ou escala com a data. Confira e toque em "Aplicar no cadastro".</p><div id="eqMesBox"></div></div>`:"";
   h+=`<div class="card" id="cardMuChat"><h3>Mural e chat</h3><p class="small muted">Gerente e administrador sempre podem. Funções <b>Promotor</b> e <b>RH</b> publicam no mural sozinhas. Marque aqui outras pessoas.</p>
    <details><summary><b>Quem mais publica no mural</b> (${(ED.feedQuem||[]).length})</summary><div style="max-height:220px;overflow:auto">${(ED.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>`<label class="ck" style="display:block"><input type="checkbox" data-fq="${esc(k.cod)}" ${(ED.feedQuem||[]).map(String).includes(String(k.cod))?'checked':''} ${dis}> ${esc(k.nome.split(' ').slice(0,3).join(' '))} <span class="small muted">${esc(k.funcao||'')}</span></label>`).join('')}</div></details>
    <details><summary><b>Quem fala no grupo RH do chat</b> (${(ED.chatRH||[]).length})</summary><p class="small muted">No grupo RH só falam o gerente, quem tem a função RH e quem você marcar.</p><div style="max-height:220px;overflow:auto">${(ED.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>`<label class="ck" style="display:block"><input type="checkbox" data-crh="${esc(k.cod)}" ${(ED.chatRH||[]).map(String).includes(String(k.cod))?'checked':''} ${dis}> ${esc(k.nome.split(' ').slice(0,3).join(' '))} <span class="small muted">${esc(k.funcao||'')}</span></label>`).join('')}</div></details>
@@ -1780,7 +1790,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
   ${ro?'':'<button class="btn alt sm" id="atMais">+ atalho</button>'}</div>`;
   h+=`<div class="card"><h3>Parciais de hoje</h3><div id="ajParc"></div></div>`;
   if(!ro) h+=`<div style="position:sticky;bottom:78px;z-index:4;padding:8px 0"><button class="btn orange" id="btSalvarAj" style="width:100%">Salvar alterações</button></div>`;
-  el.innerHTML=h; ligarAjustes(el,ro);
+  el.innerHTML=h; ligarAjustes(el,ro); if($('#eqMesBox',el)) cardEquipesMes($('#eqMesBox',el)).catch(e=>console.error(e));
   for(const l of ED.lideres){ const src=await fotoDe(ED.codigo,l.id); const s=el.querySelector(`[data-lf="${l.id}"]`); if(s&&src) s.innerHTML=htmlFoto(src,l.nome) }
   listaParciaisAj(ro);
 }
@@ -1907,9 +1917,9 @@ function preencherPostos(){ const s=$('#selPosto'); const cods=Object.keys(S.cfg
   s.innerHTML=cods.map(c=>`<option value="${esc(c)}">${esc(c+' - '+S.cfgs[c].nome)}</option>`).join('')+(cods.length>1?'<option value="REDE">Toda a rede</option>':'');
   s.value=S.posto||''; s.style.display=cods.length?'':'none';
   $('#subttl').textContent=(S.posto==='REDE'?'Toda a rede Pichilau':S.posto?`${S.posto} - ${S.cfgs[S.posto].nome}`:'Postos Pichilau')+(S.eu?.nome?' · '+S.eu.nome:'') }
-const VIEWS={mural:()=>vInicio($('#v-mural'),'mural'),tarefas:vTarefas,parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
+const VIEWS={chat:vChat,mural:()=>vInicio($('#v-mural'),'mural'),tarefas:vTarefas,parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
 function rota(){ let v=(location.hash||'#inicio').slice(1); const cust=v.startsWith('m-')&&(cfgDe(S.posto)?.layout?.menus||[]).some(m=>'m-'+m.id===v); if(!VIEWS[v]&&!cust) v='inicio';
-  montarNav(); $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+(cust?'menu':v))); $$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)); $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page')});
+  montarNav(); chatBadge(); document.body.classList.toggle('emChat',v==='chat'); $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+(cust?'menu':v))); $$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)); $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page')});
   window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null;
   if(cust) return vInicio($('#v-menu'),v);
   /* 2.24.0: blocos que o gerente pôs neste menu aparecem embaixo da tela dele */
@@ -1987,7 +1997,7 @@ async function iniciar(){
   if(window.API_URL){ S.mode='api'; S.eu=await api('login').catch(()=>new Promise(r=>setTimeout(r,2500)).then(()=>api('login'))).catch(e=>({erro:e}));
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
-  try{ S.cfgs=await comTempo(Store.cfgs(),20000) }catch(e){ if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
+  try{ S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); setTimeout(()=>{ chatPuxar(); chatCiclo() },3000) }catch(e){ if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
   S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
@@ -2437,6 +2447,7 @@ function blocoBombas(box,cfg){ if(!box) return; if(S.bombPer==='hora') S.bombPer
    <h3 style="margin:12px 2px 4px">🧴 Lubrificantes, Arla, Car Care, filtros e peças (R$)</h3><div class="bombas">${mix.map((x,i)=>it(x,i+50)).join('')}</div>
    <p class="small muted">Toque numa bomba ou num frasco para ver por hora, dia, semana, mês, colaborador, caixa, produto e líder.</p>`;
   $$('[data-bp]',box).forEach(b=>b.onclick=()=>{ S.bombPer=b.dataset.bp; blocoBombas(box,cfg) });
+  try{ box.insertAdjacentHTML('beforeend',htmlPorJanela(cfg,R.de,R.ate)) }catch(e){ console.error(e) }
   $$('[data-bk]',box).forEach(b=>{ b.onclick=()=>detalheCat(cfg,b.dataset.bk); b.onkeydown=e=>{ if(e.key==='Enter') detalheCat(cfg,b.dataset.bk) } }) }
 
 /* ---------- barras verticais com valores e meta grossa ---------- */
@@ -2608,12 +2619,12 @@ async function mural(box,cfg){ if(!box) return; if(S.mode!=='api'){ box.innerHTM
   if(!L.length){ lista.innerHTML=`<p class="small muted">Nada no mural agora.${pode?' Toque em "Publicar no mural" para colocar uma campanha, aviso ou ranking.':''}</p>`; return }
   lista.innerHTML=L.map(p=>`<div class="card mural ${muralAgora(p)?'agora':''}" data-mu="${esc(p.id)}" style="padding:10px;margin:0 0 8px;${muralAgora(p)?'border:2px solid var(--orange)':''}">
     <div class="row" style="justify-content:space-between"><b style="font-size:16px">${muralAgora(p)?'🔔 ':''}${esc(p.titulo||'Aviso')}</b><span class="small muted">${esc(p.por||'')} · ${esc(dataBR(String(p.em).slice(0,10)))}</span></div>
-    ${p.texto?`<p style="white-space:pre-wrap;margin:6px 0">${esc(p.texto)}</p>`:''}
+    ${p.texto?`<p style="white-space:pre-wrap;margin:6px 0">${esc(p.texto)}</p>`:''}${(p.arquivos||[]).some(a=>/^image/.test(a.mime))?'<p class="small muted" style="margin:0">💬 Toque na imagem para perguntar.</p>':''}
     <div class="muImgs">${(p.arquivos||[]).filter(a=>/^image/.test(a.mime)).map(a=>`<img data-mimg="${esc(p.id)}|${esc(a.id)}" alt="${esc(a.nome)}" style="max-width:100%;border-radius:8px;margin:4px 0;display:block;background:#eee;min-height:40px">`).join('')}</div>
     ${p.ranking?`<div class="muRank" data-mr="${esc(p.id)}"><p class="small muted">Montando o ranking pelos relatórios anexados…</p></div>`:''}
     <p class="small muted" style="margin:4px 0 0">${(p.horarios||[]).length?'Destaque às '+esc(p.horarios.join(', '))+' · ':''}até ${esc(dataBR(p.ate||addDias(p.de||String(p.em).slice(0,10),6)))}</p>
     ${(p.usuario&&pode&&(S.canEdit||p.por===S.eu?.nome))?`<div class="row" style="gap:6px;margin-top:4px"><button class="btn alt sm" data-mued="${esc(p.id)}">Editar</button><button class="btn danger sm" data-mudel="${esc(p.id)}">Tirar do mural</button></div>`:''}</div>`).join('');
-  $$('[data-mimg]',lista).forEach(async im=>{ const [id,arq]=im.dataset.mimg.split('|'); try{ im.src=await imgMural(id,arq) }catch{ im.replaceWith(document.createTextNode('(imagem não abriu)')) } });
+  $$('[data-mimg]',lista).forEach(async im=>{ const [id,arq]=im.dataset.mimg.split('|'); try{ im.src=await imgMural(id,arq); im.style.cursor='pointer'; im.title='Toque para perguntar sobre esta imagem'; im.onclick=()=>perguntarImagem(cfg,L.find(p=>p.id===id)||{},im.src) }catch{ im.replaceWith(document.createTextNode('(imagem não abriu)')) } });
   for(const p of L.filter(p=>p.ranking)){ const el=lista.querySelector(`[data-mr="${CSS.escape(p.id)}"]`); if(!el) continue; const R=p.ranking, Rk=await rankingCampanha(cfg,R);
     const itens=[...(R.cats||[]).map(id=>cfg.categorias.find(c=>c.id===id)?.nome).filter(Boolean),...(R.prods||[])];
     el.innerHTML=`<div style="background:#FFF6E8;border-radius:8px;padding:6px 8px"><b>🏆 Ranking ${esc(dataBR(R.de||''))} a ${esc(dataBR(R.ate||hojeReal()))}</b><div class="small muted">Conta: ${esc(itens.join(', ')||'—')} · por ${R.por==='q'?'quantidade':'valor (R$)'}</div>
@@ -2653,7 +2664,7 @@ function colunasTabela(cfg){ const C=cfg.tabColunas; return C&&C.length?C.filter
 const rotLinha=(cfg,k)=>k==='comb'?'Combustível':k==='mix'?'Mix (total)':cfg.categorias.find(c=>c.id===k)?.nome||k;
 /** Números de uma linha: venda, meta do período, falta, projeção (pelo ritmo até agora) e % (venda ÷ meta até agora). */
 function numLinha(cfg,o,k){ const v=valDe(cfg,o.v,k), m=valDe(cfg,o.m,k), ma=valDe(cfg,o.ma||o.m,k), p=ma>0.001?v/ma*m:v; return {v,m,f:Math.max(0,m-v),p,pct:ma>0.001?v/ma:null,un:unDe(cfg,k)} }
-function miniTabela(cfg,o){ const L=linhasTabela(cfg), C=colunasTabela(cfg), nome=Object.fromEntries(COLS_TAB);
+function miniTabela(cfg,o,cols){ const L=linhasTabela(cfg), C=cols&&cols.length?cols:colunasTabela(cfg), nome=Object.fromEntries(COLS_TAB);
   const cel=(x,c)=>c==='pct'?`<td style="color:${x.pct==null?'var(--muted)':corP(x.pct)};font-weight:700">${x.pct==null?'–':fmtP(x.pct)}</td>`:c==='f'?`<td class="${x.f>0?'neg':'pos'}">${x.f>0?fmtUc(x.f,x.un):'✓'}</td>`:c==='p'?`<td style="color:${x.m?corP(x.p/x.m):'inherit'}">${fmtUc(x.p,x.un)}</td>`:`<td>${fmtUc(x[c],x.un)}</td>`;
   return `<table class="t mini"><thead><tr><th></th>${C.map(c=>`<th>${nome[c]}</th>`).join('')}</tr></thead><tbody>${L.map(k=>{ const x=numLinha(cfg,o,k); return `<tr class="${k==='comb'||k==='mix'?'sub':''}"><td>${esc(rotLinha(cfg,k))}</td>${C.map(c=>cel(x,c)).join('')}</tr>` }).join('')}</tbody></table>` }
 /** Imagem (PNG) da mini tabela, para mandar no WhatsApp. */
@@ -2679,16 +2690,32 @@ function htmlConferencia(cfg,d){ const c=conferenciaVend(cfg,d); if(!c) return '
 async function blocoVendasEquipe(box,cfg){ if(!box) return; const k=S.veqPer||'dia', P=perDatas(k), ls=(cfg.lideres||[]).filter(l=>l.ativo!==false);
   let lid=souLider()?S.eu.lider:(S.veqLid??'*'); if(k!=='dia'){ try{ await carregarDias([cfg.codigo],P.de,P.ate) }catch{} }
   const ca=colabAgg(cfg,P.de,P.ate); let K=(cfg.colaboradores||[]).filter(x=>x.ativo!==false&&vendeK(cfg,x)&&!ehLiderK(cfg,x));
-  if(lid&&lid!=='*'){ const ag=agregarLideres(cfg.codigo,P.de,P.ate), dono={}; for(const id in ag){ for(const vd in ag[id].equipe||{}){ const e=ag[id].equipe[vd], w=somaG(cfg,e.v,'comb')+somaG(cfg,e.m,'comb')+somaG(cfg,e.v,'mix')/10; if(!dono[vd]||w>dono[vd].w) dono[vd]={id,w} } }
+  const mes=P.ate.slice(0,7); try{ await carregarEquipesMes(cfg,mes) }catch{} const conf=lid&&lid!=='*'?equipeConfirmada(cfg,lid,mes):null;
+  if(conf) K=K.filter(x=>conf.includes(String(x.cod)));
+  else if(lid&&lid!=='*'){ const ag=agregarLideres(cfg.codigo,P.de,P.ate), dono={}; for(const id in ag){ for(const vd in ag[id].equipe||{}){ const e=ag[id].equipe[vd], w=somaG(cfg,e.v,'comb')+somaG(cfg,e.m,'comb')+somaG(cfg,e.v,'mix')/10; if(!dono[vd]||w>dono[vd].w) dono[vd]={id,w} } }
     K=K.filter(x=>dono[String(x.cod)]?.id===lid||(!dono[String(x.cod)]&&(x.lider===lid||(x.lideres||[]).includes(lid)))) }
-  const L=K.map(x=>({k:x,o:numColab(cfg,x,P,ca)})).filter(x=>somaG(cfg,x.o.v,'comb')+somaG(cfg,x.o.v,'mix')+somaG(cfg,x.o.m,'comb')>0).sort((a,b)=>somaG(cfg,b.o.v,'comb')-somaG(cfg,a.o.v,'comb'));
+  let L=K.map(x=>({k:x,o:numColab(cfg,x,P,ca)})).filter(x=>conf||somaG(cfg,x.o.v,'comb')+somaG(cfg,x.o.v,'mix')+somaG(cfg,x.o.m,'comb')>0);
+  /* 2.25.0: ordem escolhida (venda, nome, horário, equipe, a minha ou a do gerente) e colunas que cada um quer ver */
+  const chO='veq'+(lid||'*'), oG=(cfg.ordVeq||{})[lid||'*'], oM=ordemPessoal(chO); let ordK=S.veqOrd||(oM?'minha':oG?'gerente':'venda');
+  const nomeLid=x=>{ const id=liderConfirmadoDe(cfg,x.k.cod,mes)||x.k.lider; return (cfg.lideres||[]).find(l=>l.id===id)?.nome||'zz' };
+  if(ordK==='nome') L.sort((a,b)=>a.k.nome.localeCompare(b.k.nome)); else if(ordK==='horario') L.sort((a,b)=>String(a.k.ini||'99').localeCompare(String(b.k.ini||'99'))||a.k.nome.localeCompare(b.k.nome)); else if(ordK==='equipe') L.sort((a,b)=>nomeLid(a).localeCompare(nomeLid(b))||String(a.k.ini||'99').localeCompare(String(b.k.ini||'99')));
+  else L.sort((a,b)=>somaG(cfg,b.o.v,'comb')-somaG(cfg,a.o.v,'comb'));
+  if(ordK==='minha') L=aplicarOrdem(L,oM,x=>String(x.k.cod)); if(ordK==='gerente') L=aplicarOrdem(L,oG,x=>String(x.k.cod));
+  let colsV=null; try{ colsV=JSON.parse(lsGet('veqCols_'+meuQuem())||'null') }catch{} const colsT=colunasTabela(cfg), cols=colsV?colsT.filter(c=>colsV.includes(c)):colsT;
   const tot=somaO(cfg,L.map(x=>x.o)), nomeL=lid==='*'?'Todos os colaboradores':(ls.find(l=>l.id===lid)?.nome||''), per=k==='dia'?dataBR(P.de):nomePer(P.de,P.fim);
   box.innerHTML=`${chipsHtml([['dia','Dia'],['mes','Mês'],['ano','Ano'],['faixa','📅 De/até']],k,'data-veq')}${souLider()?'':`<label class="f" style="max-width:280px;margin:6px 0">Equipe<select id="veqL"><option value="*">Todos os colaboradores</option>${ls.map(l=>`<option value="${l.id}" ${l.id===lid?'selected':''}>${esc(l.nome)}</option>`).join('')}</select></label>`}
+   <div class="row" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin:4px 0"><label class="f" style="margin:0;max-width:200px">Ordem<select id="veqO">${[['venda','Por venda'],['nome','Alfabética'],['horario','Por horário'],['equipe','Por equipe'],['minha','A minha ordem'],['gerente','Padrão do gerente']].map(([v,n])=>`<option value="${v}" ${v===ordK?'selected':''}>${n}</option>`).join('')}</select></label>
+     <span class="small">Colunas: ${colsT.map(c=>`<label class="ck" style="display:inline-block;margin-right:6px"><input type="checkbox" data-veqc="${c}" ${cols.includes(c)?'checked':''}> ${Object.fromEntries(COLS_TAB)[c]}</label>`).join('')}</span>
+     ${lid&&lid!=='*'&&(souLider()||S.canEdit)?`<button class="btn alt sm" id="veqEq">👥 ${conf?'Equipe confirmada · mudar':'Confirmar equipe do mês'}</button>`:''}</div>
    ${htmlConferencia(cfg,P.ate)}
-   <div class="card" style="padding:8px;margin:6px 0"><div class="row" style="justify-content:space-between"><b>${esc(nomeL)} · ${esc(per)}</b><button class="btn alt sm" data-veqimg="*">🖼 Imagem do total</button></div>${miniTabela(cfg,tot)}</div>
-   <div class="veqgrid">${L.map((x,i)=>`<div class="card" style="padding:8px;margin:6px 0"><div class="row" style="justify-content:space-between"><span><b>${esc(x.k.nome.split(' ').slice(0,3).join(' '))}</b> <span class="small muted">${esc(x.k.funcao||'')} ${esc(x.k.ini?x.k.ini+'–'+x.k.fim:'')}</span></span><button class="btn alt sm" data-veqimg="${i}">🖼 Imagem</button></div>${miniTabela(cfg,x.o)}</div>`).join('')||'<p class="small muted">Sem vendas nem metas no período.</p>'}</div>
+   <div class="card" style="padding:8px;margin:6px 0"><div class="row" style="justify-content:space-between"><b>${esc(nomeL)} · ${esc(per)}</b><button class="btn alt sm" data-veqimg="*">🖼 Imagem do total</button></div>${miniTabela(cfg,tot,cols)}</div>
+   <p class="small muted" style="margin:2px">Segure ☰ e arraste para mudar a ordem${S.canEdit?' (com "Padrão do gerente" escolhido, vira o padrão de todos)':' (fica só no seu login; "Padrão do gerente" volta a ordem dele)'}.</p>
+   <div class="veqgrid">${L.map((x,i)=>`<div class="card" data-ord="${esc(x.k.cod)}" style="padding:8px;margin:6px 0"><div class="row" style="justify-content:space-between"><span><span class="alca" title="Segure e arraste">☰</span><b>${esc(x.k.nome.split(' ').slice(0,3).join(' '))}</b> <span class="small muted">${esc(x.k.funcao||'')} ${esc(x.k.ini?x.k.ini+'–'+x.k.fim:'')}</span></span><button class="btn alt sm" data-veqimg="${i}">🖼 Imagem</button></div>${miniTabela(cfg,x.o,cols)}</div>`).join('')||'<p class="small muted">Sem vendas nem metas no período.</p>'}</div>
    <div id="veqOut"></div><p class="small muted">Projeção = ritmo até agora levado até o fim do período. % = venda ÷ meta até agora. Linhas e colunas: Ajustes › Tabela da parcial e tiras.</p>`;
-  $$('[data-veq]',box).forEach(b=>b.onclick=()=>{ S.veqPer=b.dataset.veq; blocoVendasEquipe(box,cfg) }); if($('#veqL',box)) $('#veqL',box).onchange=e=>{ S.veqLid=e.target.value; blocoVendasEquipe(box,cfg) };
+  $$('[data-veq]',box).forEach(b=>b.onclick=()=>{ S.veqPer=b.dataset.veq; blocoVendasEquipe(box,cfg) });
+  $('#veqO',box).onchange=e=>{ S.veqOrd=e.target.value; blocoVendasEquipe(box,cfg) }; if($('#veqEq',box)) $('#veqEq',box).onclick=()=>confirmarEquipe(cfg,lid,mes);
+  $$('[data-veqc]',box).forEach(c=>c.onchange=()=>{ lsSet('veqCols_'+meuQuem(),JSON.stringify($$('[data-veqc]',box).filter(i=>i.checked).map(i=>i.dataset.veqc))); blocoVendasEquipe(box,cfg) });
+  const gd=$('.veqgrid',box); if(gd) arrastaLista(gd,'[data-ord]',async ord=>{ if(S.canEdit&&ordK==='gerente'){ try{ await salvarCfgParte(c=>{ c.ordVeq={...(c.ordVeq||{}),[lid||'*']:ord} }); toast('Ordem padrão salva para todos') }catch(e){ toast(e.msg||e.message) } } else { lsSet('ord_'+chO+'_'+meuQuem(),JSON.stringify(ord)); S.veqOrd='minha'; toast('Sua ordem foi guardada') } }); if($('#veqL',box)) $('#veqL',box).onchange=e=>{ S.veqLid=e.target.value; blocoVendasEquipe(box,cfg) };
   $$('[data-veqimg]',box).forEach(b=>b.onclick=async()=>{ await fontes(); const i=b.dataset.veqimg, x=i==='*'?{k:{nome:nomeL},o:tot}:L[+i]; const t=x.k.nome.split(' ').slice(0,3).join(' ');
     mostrarImagem($('#veqOut',box),imgMini(cfg,t,per+(i==='*'?'':' · '+(x.k.funcao||'')),x.o),'vendas_'+semAc(t).replace(/\W+/g,'_')+'.png','',emailDe(cfg)); $('#veqOut',box).scrollIntoView({behavior:'smooth'}) }) }
 
@@ -2761,6 +2788,103 @@ function cardAppsPerfil(dis){ const P=S.apP&&perfisVis(ED).some(([p])=>p===S.apP
    <label class="f" style="max-width:340px">Perfil<select id="apP">${perfisVis(ED).map(([p,n])=>`<option value="${esc(p)}" ${p===P?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
    <div data-aplist="${esc(P)}">${APPS_LU.map(([id,n])=>`<label class="ck" style="display:block;padding:3px 0"><input type="checkbox" data-ap="${id}" ${oc.includes(id)?'':'checked'} ${dis}> ${esc(n)}</label>`).join('')}</div></div>` }
 function lerApps(el){ const b=el.querySelector('[data-aplist]'); if(!b) return; const O={...(ED.appsOcultos||{})}; O[b.dataset.aplist]=$$('[data-ap]',el).filter(i=>!i.checked).map(i=>i.dataset.ap); ED.appsOcultos=O }
+
+/* ---------- 2.25.0: horários com data (mudança agendada pelo gerente) ---------- */
+function aplicarHorariosDatados(cfgs){ const h=hojeReal(); for(const c of Object.values(cfgs||{})) for(const k of (c.colaboradores||[])){ const L=(k.horarios||[]).filter(x=>x.desde&&x.desde<=h).sort((a,b)=>a.desde<b.desde?-1:1); const u=L[L.length-1]; if(u){ if(u.ini) k.ini=u.ini; if(u.fim) k.fim=u.fim } } }
+
+/* ---------- 2.25.0: equipe do mês confirmada pelo líder ---------- */
+S.eqMes=S.eqMes||{};
+async function carregarEquipesMes(cfg,mes){ if(S.mode!=='api') return {}; const ch=cfg.codigo+'_'+mes; if(S.eqMes[ch]) return S.eqMes[ch];
+  const L=await regLer('equipeMes',{de:mes+'-01',ate:mes+'-31'}), o={}; L.sort((a,b)=>String(a.em).localeCompare(String(b.em))).forEach(r=>{ if(r.lid) o[r.lid]=r }); return S.eqMes[ch]=o }
+const equipeConfirmada=(cfg,lid,mes)=>{ const r=S.eqMes[cfg.codigo+'_'+mes]?.[lid]; return r&&Array.isArray(r.cods)?r.cods.map(String):null };
+function liderConfirmadoDe(cfg,cod,mes){ const o=S.eqMes[cfg.codigo+'_'+mes]||{}; for(const lid in o) if((o[lid].cods||[]).map(String).includes(String(cod))) return lid; return null }
+/** Líder confirma a equipe do mês (marca quem é dele) e pede mudança de horário/escala com data. O gerente aplica. */
+async function confirmarEquipe(cfg,lid,mes){ mes=mes||hoje().slice(0,7); await carregarEquipesMes(cfg,mes); const ant=S.eqMes[cfg.codigo+'_'+mes]?.[lid], l=(cfg.lideres||[]).find(x=>x.id===lid);
+  const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&!ehLiderK(cfg,k)), meu=k=>ant?(ant.cods||[]).map(String).includes(String(k.cod)):(k.lider===lid||(k.lideres||[]).includes(lid)||liderDoColabHorario(cfg,k,mes+'-01')===lid);
+  const ord=K.slice().sort((a,b)=>(meu(b)-meu(a))||String(a.ini||'99').localeCompare(String(b.ini||'99'))||a.nome.localeCompare(b.nome)), mud=JSON.parse(JSON.stringify(ant?.mudancas||[]));
+  const esc1=k=>{ const e=escalaDe(k,mes+'-01'); return nomeEscala(e,mes) };
+  const d=dlgLargo(`<h3 style="margin-top:0">Minha equipe de ${MESES_PT[+mes.slice(5)-1]} · ${esc(l?.nome||'')}</h3><p class="small muted">Marque quem trabalha com você neste mês. Horário e escala são os que o gerente cadastrou; se algo estiver diferente, toque em "Mudou?" e diga a partir de quando. O gerente confere e o app atualiza na data.</p>
+    <div class="scroll"><table class="t small"><thead><tr><th></th><th>Colaborador</th><th>Horário</th><th>Escala</th><th></th></tr></thead><tbody>${ord.map(k=>`<tr><td><input type="checkbox" data-eqc="${esc(k.cod)}" ${meu(k)?'checked':''}></td><td>${esc(k.nome.split(' ').slice(0,3).join(' '))}<span class="p muted">${esc(k.funcao||'')}</span></td><td>${esc(k.ini?k.ini+'–'+k.fim:'—')}</td><td>${esc(esc1(k))}</td><td><button class="btn alt sm" data-eqm="${esc(k.cod)}">Mudou?</button></td></tr>`).join('')}</tbody></table></div>
+    <div id="eqMud"></div><label class="f">Observação para o gerente<textarea id="eqObs" rows="2">${esc(ant?.obs||'')}</textarea></label>
+    <div class="row" style="gap:6px"><button class="btn" id="eqOk">✓ Confirmar minha equipe</button><button class="btn alt" data-fechar>Fechar</button></div>`);
+  const pinta=()=>{ $('#eqMud',d).innerHTML=mud.length?`<div class="aviso" style="margin:8px 0"><b>Mudanças pedidas</b>${mud.map((m,i)=>`<div class="small">${esc((colab(cfg,m.cod)?.nome||m.cod).split(' ').slice(0,2).join(' '))}: a partir de ${esc(dataBR(m.desde))}${m.ini?' · horário '+esc(m.ini+'–'+m.fim):''}${m.tipo?' · escala '+esc(m.tipo+(m.par?' '+m.par:'')):''}${m.obs?' · '+esc(m.obs):''} <a href="#" data-eqx="${i}">tirar</a></div>`).join('')}</div>`:''; $$('[data-eqx]',d).forEach(a=>a.onclick=e=>{ e.preventDefault(); mud.splice(+a.dataset.eqx,1); pinta() }) };
+  pinta();
+  $$('[data-eqm]',d).forEach(b=>b.onclick=async()=>{ const k=colab(cfg,b.dataset.eqm); const r=await dialogo(`<h3>${esc(k.nome.split(' ').slice(0,3).join(' '))}</h3><label class="f">A partir de<input type="date" id="mdD" value="${hoje()}"></label><div class="grid2"><label class="f">Entrada<input type="time" id="mdI" value="${esc(k.ini||'')}"></label><label class="f">Saída<input type="time" id="mdF" value="${esc(k.fim||'')}"></label></div>
+      <div class="grid2"><label class="f">Escala<select id="mdT"><option value="">(não mudou)</option><option value="12x36">12x36</option><option value="diario">Todos os dias</option><option value="6x1">6x1</option><option value="5x2">5x2</option></select></label><label class="f">Dias<select id="mdP"><option value="">—</option><option value="impar">Ímpares</option><option value="par">Pares</option></select></label></div><label class="f">Observação<input id="mdO" maxlength="200"></label>`,
+      [{t:'Cancelar',cls:'alt',v:null},{t:'Anotar',ler:x=>({cod:String(k.cod),desde:$('#mdD',x).value,ini:$('#mdI',x).value!==(k.ini||'')||$('#mdF',x).value!==(k.fim||'')?$('#mdI',x).value:'',fim:$('#mdI',x).value!==(k.ini||'')||$('#mdF',x).value!==(k.fim||'')?$('#mdF',x).value:'',tipo:$('#mdT',x).value,par:$('#mdP',x).value,obs:$('#mdO',x).value.trim()})}]);
+    if(!r||!r.desde) return; if(!r.ini&&!r.tipo&&!r.obs) return toast('Nada mudou.'); mud.push(r); pinta() });
+  $('#eqOk',d).onclick=async()=>{ const cods=$$('[data-eqc]',d).filter(i=>i.checked).map(i=>i.dataset.eqc); try{ await regSalvar('equipeMes',{id:ant?.id||'',data:mes+'-01',mes,lid,cods,mudancas:mud,obs:$('#eqObs',d).value.trim(),aplicado:false},[]); delete S.eqMes[cfg.codigo+'_'+mes]; toast('Equipe confirmada. Obrigado!'); d.close(); rota() }catch(e){ toast(e.msg||e.message) } } }
+/** Aviso no Início do líder: confirmar a equipe do mês. */
+function avisoEquipe(box,cfg){ if(!box||!souLider()||!S.eu?.lider) return; const mes=hoje().slice(0,7); if(equipeConfirmada(cfg,S.eu.lider,mes)) { box.innerHTML=`<p class="small muted" style="margin:0 0 8px">Equipe de ${MESES_PT[+mes.slice(5)-1]} confirmada. <a href="#" id="eqAbr">Ver ou mudar</a></p>` } else box.innerHTML=`<div class="aviso" style="margin:0 0 10px">👥 <b>Confirme sua equipe de ${MESES_PT[+mes.slice(5)-1]}</b> (quem trabalha com você e os horários). <button class="btn sm" id="eqAbr">Confirmar agora</button></div>`;
+  $('#eqAbr',box).onclick=e=>{ e.preventDefault(); confirmarEquipe(cfg,S.eu.lider,mes) } }
+/** Gerente: equipes confirmadas, diferenças e mudanças pedidas (Aplicar). */
+async function cardEquipesMes(box){ const cfg=cfgDe(S.posto), mes=S.eqMesSel||hoje().slice(0,7); if(!box||!cfg) return; box.innerHTML='<p class="small muted">Carregando…</p>'; delete S.eqMes[cfg.codigo+'_'+mes]; const o=await carregarEquipesMes(cfg,mes), ls=(cfg.lideres||[]).filter(l=>l.ativo!==false);
+  box.innerHTML=`<label class="f" style="max-width:180px">Mês<input type="month" id="eqmM" value="${mes}"></label>${ls.map(l=>{ const r=o[l.id]; if(!r) return `<div class="small" style="margin:6px 0">⏳ <b>${esc(l.nome)}</b>: ainda não confirmou. ${S.canEdit?`<a href="#" data-eqg="${l.id}">Marcar por ele</a>`:''}</div>`;
+    const cad=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&(k.lider===l.id)).map(k=>String(k.cod)), ent=r.cods.filter(c=>!cad.includes(c)), sai=cad.filter(c=>!r.cods.includes(c)), nm=c=>(colab(cfg,c)?.nome||c).split(' ').slice(0,2).join(' ');
+    return `<div class="card" style="padding:8px;margin:6px 0"><b>${esc(l.nome)}</b> <span class="small muted">confirmou em ${esc(dataBR(String(r.em).slice(0,10)))} · ${r.cods.length} pessoa(s)</span>${ent.length?`<div class="small">➕ ${esc(ent.map(nm).join(', '))}</div>`:''}${sai.length?`<div class="small">➖ ${esc(sai.map(nm).join(', '))}</div>`:''}
+      ${(r.mudancas||[]).map(m=>`<div class="small">🔁 ${esc(nm(m.cod))}: a partir de ${esc(dataBR(m.desde))}${m.ini?' · '+esc(m.ini+'–'+m.fim):''}${m.tipo?' · '+esc(m.tipo+(m.par?' '+m.par:'')):''}${m.obs?' · '+esc(m.obs):''}</div>`).join('')}${r.obs?`<div class="small">💬 ${esc(r.obs)}</div>`:''}
+      ${S.canEdit&&!r.aplicado&&(ent.length||sai.length||(r.mudancas||[]).length)?`<button class="btn sm" data-eqap="${l.id}" style="margin-top:4px">Aplicar no cadastro</button>`:r.aplicado?'<div class="small" style="color:#1C7A33">✓ aplicado</div>':''}</div>` }).join('')}`;
+  $('#eqmM',box).onchange=e=>{ S.eqMesSel=e.target.value; cardEquipesMes(box) };
+  $$('[data-eqg]',box).forEach(a=>a.onclick=e=>{ e.preventDefault(); confirmarEquipe(cfg,a.dataset.eqg,mes) });
+  $$('[data-eqap]',box).forEach(b=>b.onclick=async()=>{ const r=o[b.dataset.eqap]; if(!await confirmar('Aplicar a equipe e as mudanças no cadastro dos colaboradores?','Aplicar')) return;
+    try{ await salvarCfgParte(c=>{ (c.colaboradores||[]).forEach(k=>{ const cod=String(k.cod); if(r.cods.includes(cod)) k.lider=r.lid; else if(k.lider===r.lid) k.lider=''; });
+        for(const m of (r.mudancas||[])){ const k=(c.colaboradores||[]).find(x=>String(x.cod)===String(m.cod)); if(!k) continue;
+          if(m.ini){ k.horarios=(k.horarios||[]).filter(h=>h.desde!==m.desde).concat([{desde:m.desde,ini:m.ini,fim:m.fim}]); if(m.desde<=hojeReal()){ k.ini=m.ini; k.fim=m.fim } }
+          if(m.tipo){ let base=m.desde; if(m.par){ const dia=+base.slice(8); if((m.par==='par')!==(dia%2===0)) base=addDias(base,1) } k.escalas=(k.escalas||[]).filter(e=>(e.desde||'')<m.desde).concat([{desde:m.desde,tipo:m.tipo,base,par:m.par||undefined}]); k.escala='' } } });
+      await regSalvar('equipeMes',{...r,aplicado:true},[]); toast('Aplicado'); cardEquipesMes(box) }catch(e){ toast(e.msg||e.message) } }) }
+
+/* ---------- 2.25.0: escala em ordem: diários, depois cada líder (dia 1 ímpar 06h, 18h, depois os pares) ---------- */
+function gruposEscala(cfg,K,m0,maius){ const mes=m0.slice(0,7), ls=(cfg.lideres||[]).filter(l=>l.ativo!==false), U=t=>maius?t.toUpperCase():t;
+  const lk=l=>{ const k=colabDoLider(cfg,l); return {l,k,d1:k?trabalha(k,m0)?0:1:1,h:hmin(l.ini||k?.ini||'12:00')} }, LS=ls.map(lk).sort((a,b)=>a.d1-b.d1||a.h-b.h);
+  const G=[], dia=[], apoio=[], sem=[], por={}; LS.forEach(x=>por[x.l.id]=[]);
+  for(const k of K){ const lk1=LS.find(x=>x.k&&String(x.k.cod)===String(k.cod)); if(lk1){ por[lk1.l.id].unshift(k); continue }
+    const lc=liderConfirmadoDe(cfg,k.cod,mes); if(lc&&por[lc]){ por[lc].push(k); continue }
+    if(escalaDe(k,m0).tipo==='diario'&&!k.lider){ (vendeK(cfg,k)?dia:apoio).push(k); continue }
+    const nm=liderPrincipal(cfg,k,m0)[0], l=nm&&ls.find(x=>x.nome===nm); if(l&&por[l.id]){ por[l.id].push(k); continue } if(!vendeK(cfg,k)) apoio.push(k); else if(escalaDe(k,m0).tipo==='diario') dia.push(k); else sem.push(k) }
+  const ordK=a=>a.sort((x,y)=>(LS.some(z=>z.k&&String(z.k.cod)===String(x.cod))?-1:0)-(LS.some(z=>z.k&&String(z.k.cod)===String(y.cod))?-1:0)||String(x.ini||'99').localeCompare(String(y.ini||'99'))||x.nome.localeCompare(y.nome));
+  if(dia.length) G.push([U('Diários (todos os dias)'),ordK(dia)]);
+  LS.forEach(x=>{ if(por[x.l.id].length) G.push([U(x.l.nome+' · '+(x.d1?'dias pares':'dias ímpares')+(x.l.ini?' · '+x.l.ini+'–'+x.l.fim:'')),ordK(por[x.l.id])]) });
+  if(sem.length) G.push([U('Sem líder'),ordK(sem)]); if(apoio.length) G.push([U('Administrativo e apoio (sem venda)'),ordK(apoio)]); return G }
+
+/* ---------- 2.25.0: venda por horário e líder (00–06, 06–18, 18–24) no período ---------- */
+function vendasPorJanela(cfg,de,ate){ const o={}; for(let d=de;d<=ate;d=addDias(d,1)){ const dd=S.dias[cfg.codigo+'_'+d], ps=parciaisOrd(dd); if(!ps.length) continue; const cm=cfgMes(cfg,d); let a0=0, vAnt=zeros(cfg);
+    const fes=ps.filter(p=>p.tipo==='fech'); const pts=[...fes]; const u=ps[ps.length-1]; if(!pts.includes(u)) pts.push(u);
+    for(const p of pts){ const b=p.tipo==='fech'?fimFech(cm,p.turno):hmin(p.h); if(b<=a0) continue; const v=calc(cm,p.itens).v, dv={}; cfg.categorias.forEach(c=>dv[c.id]=(v[c.id]||0)-(vAnt[c.id]||0));
+      const mid=Math.floor((a0+Math.min(b,1439))/2), L=porHorario(cfg)?lideresNoHorario(cfg,d,mid):[]; const nome=L.length?L.map(x=>(cfg.lideres||[]).find(l=>l.id===x.id)?.nome.split(' ')[0]).join(' / '):(p.lider?.nome||'').split(' ')[0];
+      const jan=hm(a0)+'–'+(b>=1440?'24:00':hm(b)), ch=jan+'|'+nome, x=o[ch]=o[ch]||{jan,nome,v:zeros(cfg),n:0,a0}; cfg.categorias.forEach(c=>x.v[c.id]+=dv[c.id]); x.n++; a0=b; vAnt=v } }
+  return Object.values(o).filter(x=>Math.abs(somaG(cfg,x.v,'comb'))+Math.abs(somaG(cfg,x.v,'mix'))>0.5).sort((a,b)=>a.a0-b.a0||a.nome.localeCompare(b.nome)) }
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+function htmlPorJanela(cfg,de,ate){ const L=vendasPorJanela(cfg,de,ate); if(!L.length) return ''; return `<div class="card" style="padding:8px;margin:8px 0"><b>Por horário e líder</b> <span class="small muted">${de===ate?dataBR(de):nomePer(de,ate)}</span><div class="scroll"><table class="t small"><thead><tr><th>Horário</th><th>Líder</th><th>Combustível</th><th>Mix</th>${de===ate?'':'<th>Dias</th>'}</tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.jan)}</td><td>${esc(x.nome||'—')}</td><td>${fmtUc(somaG(cfg,x.v,'comb'),'L')}</td><td>${fmtUc(somaG(cfg,x.v,'mix'),'R$')}</td>${de===ate?'':`<td>${x.n}</td>`}</tr>`).join('')}</tbody></table></div><p class="small muted" style="margin:4px 0 0">Pelos relatórios de fechamento (00–06, 06–18, 18–24) e o líder de serviço em cada horário.</p></div>` }
+
+/* ---------- 2.25.0: ordem das listas (arrastar), padrão do gerente × a minha ---------- */
+function arrastaLista(box,sel,fim){ let el=null, t=0, y0=0;
+  const comeca=(it,y)=>{ el=it; y0=y; it.classList.add('arrastando') }, move=y=>{ if(!el) return; const irm=[...box.querySelectorAll(sel)].filter(x=>x!==el); for(const x of irm){ const r=x.getBoundingClientRect(); if(y<r.top+r.height/2){ x.before(el); return } } irm.length&&irm[irm.length-1].after(el) }, acaba=()=>{ if(!el) return; el.classList.remove('arrastando'); el=null; fim([...box.querySelectorAll(sel)].map(x=>x.dataset.ord)) };
+  box.querySelectorAll(sel).forEach(it=>{ const h=it.querySelector('.alca')||it;
+    h.addEventListener('touchstart',e=>{ const y=e.touches[0].clientY; t=setTimeout(()=>{ comeca(it,y); try{navigator.vibrate&&navigator.vibrate(30)}catch{} },350) },{passive:true});
+    h.addEventListener('touchmove',e=>{ if(el){ e.preventDefault(); move(e.touches[0].clientY) } else clearTimeout(t) },{passive:false});
+    h.addEventListener('touchend',()=>{ clearTimeout(t); acaba() });
+    h.addEventListener('mousedown',e=>{ if(e.button) return; comeca(it,e.clientY); const mv=ev=>move(ev.clientY), up=()=>{ removeEventListener('mousemove',mv); removeEventListener('mouseup',up); acaba() }; addEventListener('mousemove',mv); addEventListener('mouseup',up); e.preventDefault() }) }) }
+const ordemPessoal=ch=>{ try{ return JSON.parse(lsGet('ord_'+ch+'_'+meuQuem())||'null') }catch{ return null } };
+function aplicarOrdem(L,ord,chave){ if(!ord||!ord.length) return L; const p=new Map(ord.map((x,i)=>[String(x),i])); return L.slice().sort((a,b)=>(p.has(chave(a))?p.get(chave(a)):999)-(p.has(chave(b))?p.get(chave(b)):999)) }
+
+/* ---------- 2.25.0: chat no menu de baixo, com nº de não lidas ---------- */
+const CHAT={msgs:[],ult:'',timer:0};
+function chatNaoLidas(){ const eu=String(S.eu?.codigo||'').toLowerCase(), lido=c=>{ try{ return localStorage.getItem('chatLido_'+S.posto+'_'+c)||'' }catch{ return '' } }; return CHAT.msgs.filter(m=>m.de!==eu&&m.em>lido(m.c)).length }
+function chatBadge(){ const a=$('.tabs a[data-v="chat"]'); if(!a) return; let b=a.querySelector('.bdg'); const n=chatNaoLidas(); if(!b){ b=document.createElement('span'); b.className='bdg'; a.appendChild(b) } b.textContent=n>99?'99+':n; b.style.display=n?'':'none'; const t=$('#btChat'); if(t) t.dataset.n=n||'' }
+async function chatPuxar(){ if(S.mode!=='api'||!S.posto||S.posto==='REDE'||!S.eu) return; try{ if(!CHAT.ult){ const c=JSON.parse(lsGet('chatMsgs_'+S.posto+'_'+String(S.eu.codigo||'').toLowerCase())||'null'); if(c){ CHAT.msgs=c.msgs||[]; CHAT.ult=c.ult||'' } }
+    const r=await api('chatLer',{posto:S.posto,desde:CHAT.ult}); if(r.msgs?.length){ const ids=new Set(CHAT.msgs.map(m=>m.id)); r.msgs.forEach(m=>{ if(!ids.has(m.id)) CHAT.msgs.push(m) }); CHAT.msgs=CHAT.msgs.slice(-800) } if(r.ult&&r.ult>CHAT.ult) CHAT.ult=r.ult; chatBadge() }catch{} }
+function chatCiclo(){ clearTimeout(CHAT.timer); CHAT.timer=setTimeout(async()=>{ if(location.hash!=='#chat') await chatPuxar(); chatBadge(); chatCiclo() },document.visibilityState==='visible'?20000:60000) }
+function vChat(){ const el=$('#v-chat'); if(!el.querySelector('iframe')) el.innerHTML='<iframe src="chat.html?embed=1" title="Chat" style="width:100%;border:0;display:block;height:calc(100dvh - var(--topH,64px) - var(--navH,64px))"></iframe>';
+  const top=$('.top')?.offsetHeight||64, nav=$('.tabs')?.offsetHeight||64; el.style.setProperty('--topH',top+'px'); el.style.setProperty('--navH',nav+'px'); setTimeout(chatBadge,1500) }
+
+/* ---------- 2.25.0: pergunta sobre a imagem do mural (vai para o chat com a imagem) ---------- */
+async function perguntarImagem(cfg,p,src){ const eu=String(S.eu?.codigo||'').toLowerCase(), autor=(String(p.usuario||'').match(/^col:(.+)$/)||[])[1];
+  const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&String(k.cod).toLowerCase()!==eu).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const r=await dialogo(`<h3>Perguntar sobre esta imagem</h3><img src="${src}" style="max-width:100%;max-height:200px;border-radius:8px"><label class="f">Para<select id="piP">${autor&&autor.toLowerCase()!==eu?`<option value="d:${esc(autor)}">${esc(p.por||'Quem publicou')} (quem publicou)</option>`:''}<option value="g:geral">Grupo Geral do posto</option><option value="g:lideres">Grupo Líderes</option>${K.map(k=>`<option value="d:${esc(k.cod)}">${esc(k.nome.split(' ').slice(0,3).join(' '))}</option>`).join('')}</select></label><label class="f">Mensagem<textarea id="piT" rows="3" placeholder="Escreva sua pergunta"></textarea></label>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'Enviar no chat',ler:d=>({para:$('#piP',d).value,t:$('#piT',d).value.trim()})}]);
+  if(!r||!r.t) return; const conv=r.para.startsWith('d:')?'d:'+[eu,r.para.slice(2).toLowerCase()].sort().join('|'):r.para;
+  try{ const img=await miniDataUrl(src); await api('chatEnviar',{posto:S.posto,c:conv,t:'📣 Sobre "'+(p.titulo||'post do mural')+'": '+r.t,img}); toast('Enviado no chat') }catch(e){ toast(e.msg||e.message||'Não enviou') } }
+function miniDataUrl(src){ return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ let lado=640,q=.6,u=''; for(let i=0;i<6;i++){ const s=Math.min(1,lado/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s); c.getContext('2d').drawImage(im,0,0,c.width,c.height); u=c.toDataURL('image/jpeg',q); if(u.length<46000) break; lado*=.8; q=Math.max(.35,q-.07) } ok(u.length<48000?u:'') }; im.onerror=()=>ok(''); im.src=src }) }
 
 /* ---------- anotações: botão (gaveta), minhas e compartilhadas por tela/bloco ---------- */
 function notasIniciar(){ if($('#notas')) return;
@@ -2842,7 +2966,7 @@ async function contatos(){ if(S.mode!=='api') return toast('Contatos funcionam n
 function ocultos(){ try{ return JSON.parse(lsGet('iniOcultos_'+meuQuem())||'[]') }catch{ return [] } }
 function blocoEscala(box,cfg){ if(!box) return; const mes=S.escMes||hoje().slice(0,7), m0=mes+'-01', fim=fimMes(m0), n=+fim.slice(8);
   const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&naEquipe(cfg,String(k.cod)));
-  const grupos={}; K.forEach(k=>{ const l=ehLiderK(cfg,k)?'Líderes':!vendeK(cfg,k)&&!k.lider?'Administrativo e apoio (sem venda)':(liderPrincipal(cfg,k,m0)[0]||'Sem líder'); (grupos[l]=grupos[l]||[]).push(k) });
+  const grupos=Object.fromEntries(gruposEscala(cfg,K,m0,false));
   const dias=[...Array(n)].map((_,i)=>addDias(m0,i));
   box.innerHTML=`<div class="row" style="justify-content:space-between"><label class="f" style="max-width:180px;margin:0">Mês<input type="month" id="escM" value="${mes}"></label><button class="btn alt sm" id="escImp">🖨 Imprimir escala (A4)</button></div>
   <div class="scroll" style="margin-top:6px"><table class="t escala"><thead><tr><th>Colaborador</th>${dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join('')}<th>Dias</th></tr></thead><tbody>
@@ -2900,7 +3024,7 @@ function imprimirMetasEquipe(cfg,d,lid){ const cm=cfgMes(cfg,d), l=(cfg.lideres|
   ${E.lista.length?bloco('','TOTAL DA EQUIPE',tot.r,tot.m,'tot'):''}</tbody></table>
   <p style="margin-top:8px">Visto do líder: ______________________________</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
 function imprimirEscala(cfg,mes){ const m0=mes+'-01', fim=fimMes(m0), n=+fim.slice(8), dias=[...Array(n)].map((_,i)=>addDias(m0,i)); const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false);
-  const grupos={}; K.forEach(k=>{ const l=ehLiderK(cfg,k)?'LÍDERES':!vendeK(cfg,k)&&!k.lider?'ADMINISTRATIVO E APOIO (SEM VENDA)':(liderPrincipal(cfg,k,m0)[0]||'SEM LÍDER').toUpperCase(); (grupos[l]=grupos[l]||[]).push(k) });
+  const grupos=Object.fromEntries(gruposEscala(cfg,K,m0,true));
   const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.');
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Escala ${esc(MESES_PT[+mes.slice(5)-1])} ${mes.slice(0,4)} – ${esc(cfg.nome)}</title><style>@page{size:A4 landscape;margin:8mm}body{font:10px Arial,sans-serif;margin:0}h1{font-size:15px;margin:0 0 2px}p{margin:0 0 6px;font-size:10px}
   table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #777;padding:2px 1px;text-align:center}th.n,td.n{width:24%;text-align:left;padding-left:4px}th{background:#13509B;color:#fff}th.fds{background:#C8561B}td.tr{background:#E4F1E2;font-weight:bold}td.fo{background:#FFE3D6;color:#B33}tr.g td{background:#FFF2D8;font-weight:bold;text-align:left}th.al,td.al{width:6.5%;font-size:9px}
@@ -2932,7 +3056,7 @@ function escalaSheet(wb,cfg,mes){ const m0=mes+'-01', fim=fimMes(m0), n=+fim.sli
   sh.mergeCells(2,1,2,n+5); sh.getCell(2,1).value='T = trabalha · F = folga · FE = férias · AT = atestado (escreva por cima no quadro)'; sh.getCell(2,1).font={size:9,italic:true};
   const hd=['COD','COLABORADOR','HORÁRIO','ALMOÇO',...dias.map(d=>DS_C[diaSemana(d)][0]+'\n'+d.slice(8)),'DIAS']; hd.forEach((h,i)=>{ const c=sh.getCell(3,i+1); c.value=h; const fds=i>=4&&i<4+n&&[0,6].includes(diaSemana(dias[i-4])); c.fill={type:'pattern',pattern:'solid',fgColor:{argb:fds?lar:azul}}; c.font={bold:true,color:{argb:'FFFFFFFF'},size:9}; c.alignment={horizontal:'center',vertical:'middle',wrapText:true} }); sh.getRow(3).height=26;
   sh.getColumn(1).width=6; sh.getColumn(2).width=28; sh.getColumn(3).width=12; sh.getColumn(4).width=11; for(let i=0;i<n;i++) sh.getColumn(5+i).width=3.6; sh.getColumn(5+n).width=6;
-  const grupos={}; K.forEach(k=>{ const l=ehLiderK(cfg,k)?'LÍDERES':!vendeK(cfg,k)&&!k.lider?'ADMINISTRATIVO E APOIO (SEM VENDA)':(liderPrincipal(cfg,k,m0)[0]||'SEM LÍDER').toUpperCase(); (grupos[l]=grupos[l]||[]).push(k) }); let r=4;
+  const grupos=Object.fromEntries(gruposEscala(cfg,K,m0,true)); let r=4;
   const bd={top:{style:'thin',color:{argb:'FF999999'}},left:{style:'thin',color:{argb:'FF999999'}},bottom:{style:'thin',color:{argb:'FF999999'}},right:{style:'thin',color:{argb:'FF999999'}}};
   Object.entries(grupos).forEach(([g,ks])=>{ sh.mergeCells(r,1,r,n+5); const c=sh.getCell(r,1); c.value='LÍDER: '+g; if(g==='LÍDERES') c.value='LÍDERES'; c.font={bold:true}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2D8'}}; r++;
     ks.forEach(k=>{ let tot=0; sh.getCell(r,1).value=+k.cod||k.cod; sh.getCell(r,2).value=k.nome; sh.getCell(r,3).value=k.ini?k.ini+'–'+k.fim:''; sh.getCell(r,4).value=k.almIni?k.almIni+'–'+(k.almFim||''):''; sh.getCell(r,4).font={size:9}; dias.forEach((d,i)=>{ const t=trabalha(k,d); if(t) tot++; const c=sh.getCell(r,5+i); c.value=t?'T':'F'; c.alignment={horizontal:'center'}; c.font={bold:t,size:9,color:{argb:t?'FF1B5E20':'FFB33A3A'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:t?'FFE4F1E2':'FFFFE3D6'}} });
