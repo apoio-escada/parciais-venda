@@ -1,4 +1,4 @@
-/* Login único 1.0.1 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA)
+/* Login único 1.0.2 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA)
  * Uso: <script src="https://apoio-escada.github.io/parciais-venda/login-unico.js"></script>
  *   LU.config({ app:'comanda', nome:'Comanda', servidor:URL_DO_SERVIDOR_DO_APP });
  *   const s = LU.sessao() || await LU.entrar();   // s = { tok, pessoa }
@@ -13,6 +13,7 @@
     { id: 'comanda', nome: 'Comanda', ic: '🧾', url: BASE + 'comanda/', pode: p => !!(p.perfis && p.perfis.comanda) },
     { id: 'troca', nome: 'Troca de Óleo', ic: '🛢️', url: BASE + 'troca-oleo/', pode: p => !!(p.perfis && p.perfis.troca) },
     { id: 'encerrante', nome: 'Encerrante ARLA', ic: '💧', url: BASE + 'encerrante-arla/', pode: p => !!(p.perfis && p.perfis.encerrante) },
+    { id: 'chat', nome: 'Chat (todos os apps)', ic: '💬', url: BASE + 'parciais-venda/chat.html', pode: p => true },
     { id: 'banho', nome: 'Resgate Banho (login próprio)', ic: '🚿', url: BASE + 'resgate-banho/', pode: p => p.admin || /GERENTE|LIDER|CAIXA/.test((p.perfis || {}).comanda || '') }
   ];
   let CFG = { app: '', nome: 'App', servidor: '' };
@@ -171,7 +172,7 @@
   }
 
   window.LU = {
-    versao: '1.0.1',
+    versao: '1.0.2',
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },

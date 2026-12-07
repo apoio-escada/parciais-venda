@@ -11,7 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.0.0"></script>
+<script src="login-unico.js?v=1.0.2"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -200,6 +200,7 @@ table.escala th,table.escala td{padding:3px 4px;text-align:center;font-size:12px
   <h1 id="ttl">Parciais de venda<small id="subttl">Carregando…</small></h1>
   <select id="selPosto" aria-label="Posto"></select>
   <button id="btApps" type="button" title="Apps, trocar senha e sair" style="display:none;margin-left:6px;border:1px solid rgba(255,255,255,.5);background:transparent;color:inherit;border-radius:8px;padding:6px 10px;font-size:15px;cursor:pointer" onclick="LU.menuApps()">▦ Apps</button>
+  <a id="btChat" href="chat.html" title="Chat de todos os apps" style="margin-left:6px;border:1px solid rgba(255,255,255,.5);color:inherit;border-radius:8px;padding:6px 10px;font-size:15px;text-decoration:none">💬</a>
 </header>
 <main>
   <section class="v" id="v-parciais"></section>
@@ -308,7 +309,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.22.0';
+const VERSAO='2.23.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -333,8 +334,8 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),3200)}
 function lsGet(k){try{return localStorage.getItem('parc-'+k)}catch{return null}}
 function lsSet(k,v){try{localStorage.setItem('parc-'+k,v)}catch{}}
-function dialogo(html,botoes){return new Promise(res=>{const d=$('#dlg');d.innerHTML=html+`<div class="row" style="justify-content:flex-end;margin-top:14px">${botoes.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div>`;
-  d.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const v=botoes[+b.dataset.i].v;const extra=botoes[+b.dataset.i].ler?botoes[+b.dataset.i].ler(d):null;d.close();res(extra??v)});d.onclose=()=>res(null);d.showModal();})}
+function dialogo(html,botoes,init){return new Promise(res=>{const d=$('#dlg');d.innerHTML=html+`<div class="row" style="justify-content:flex-end;margin-top:14px">${botoes.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div>`;
+  d.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const v=botoes[+b.dataset.i].v;const extra=botoes[+b.dataset.i].ler?botoes[+b.dataset.i].ler(d):null;d.close();res(extra??v)});d.onclose=()=>res(null);d.showModal();if(init)try{init(d)}catch{}})}
 const confirmar=(t,ok='Confirmar')=>dialogo(`<h3>${esc(t)}</h3>`,[{t:'Cancelar',cls:'alt',v:false},{t:ok,v:true}]);
 
 /* ---------- configuração padrão (modelo do Escada BR) ---------- */
@@ -428,7 +429,7 @@ async function fotoDe(p,id){ const k=p+'-'+id; if(!(k in S.fotos)){ S.fotos[k]=n
 function htmlFoto(src,nome,cls='foto'){return src?`<img class="${cls}" src="${src}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc(iniciais(nome))}</div>`}
 function corP(p){return p>=1?'var(--ok)':p>=.9?'var(--orange)':'var(--bad)'}
 /* ---------- v2.14: ordem dos blocos do Início (por aparelho e login) e gráfico do posto ---------- */
-const ORDEM_PADRAO=['destaques','parcial','bombas','lider','grafico','rank','colParc','listaMV','posto','equipe'];
+const ORDEM_PADRAO=['mural','destaques','parcial','bombas','lider','grafico','rank','colParc','listaMV','posto','equipe'];
 function ordemInicio(ids){ let o=[]; try{ o=JSON.parse(lsGet('ordemIni_'+meuQuem())||'[]') }catch{} o=o.filter(x=>ids.includes(x)); const vazio=!o.length; ORDEM_PADRAO.concat(ids).forEach(x=>{ if(ids.includes(x)&&!o.includes(x)){ const i=ORDEM_PADRAO.indexOf(x); if(vazio||i<0) o.push(x); else o.splice(Math.min(o.length,i),0,x) } }); return o }
 function largCheia(){ try{ const a=JSON.parse(lsGet('iniLarg_'+meuQuem())||'null'); if(Array.isArray(a)) return a }catch{} return ['destaques','bombas'] }
 function salvarOrdem(o){ lsSet('ordemIni_'+meuQuem(),JSON.stringify(o)) }
@@ -465,7 +466,7 @@ async function vInicio(){ const el=$('#v-inicio');
     h+=`<div class="card" style="padding:6px 6px 2px"><div class="scroll">${tabelaParcial(cfg,v,fim,sel.h)}</div></div>`;
     h+=`<div class="row" style="margin-bottom:6px"><button class="btn alt sm" id="btImgHoje">Imagem para o WhatsApp</button></div><div id="imgHoje"></div>`;
   }
-  const B={destaques:{t:'Destaques',html:'<h2>Destaques</h2><div id="destaques"></div>'},bombas:{t:'Bombas: vendas × metas',html:'<h2>Bombas: vendas × metas</h2><div id="bombas"></div>'},parcial:{t:'Parcial do dia',html:h},
+  const B={mural:{t:'📣 Mural do posto',html:'<h2>📣 Mural do posto</h2><div id="mural"></div>'},destaques:{t:'Destaques',html:'<h2>Destaques</h2><div id="destaques"></div>'},bombas:{t:'Bombas: vendas × metas',html:'<h2>Bombas: vendas × metas</h2><div id="bombas"></div>'},parcial:{t:'Parcial do dia',html:h},
     grafico:{t:'Posto: vendas × metas e projeção do mês',html:'<h2>Posto: vendas × metas e projeção do mês</h2><div id="grafPosto"></div>'},
     lider:{t:'Por líder',html:`<h2>Por líder</h2>${chipsHtml([['hoje','Hoje'],['7','7 dias'],['mes','Este mês'],['ano','Ano'],['faixa','📅 De/até']],S.dashPer,'data-dp')}<div id="dashCat"></div><div id="dashLid"></div><div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn alt sm" id="btMetasEq">🖨 Metas do dia da equipe (A4)</button></div>`},
     rank:{t:'Melhores vendedores por produto',html:'<h2>Melhores vendedores por produto</h2><div id="rankVend"></div>'},
@@ -484,6 +485,7 @@ async function vInicio(){ const el=$('#v-inicio');
   try{ blocoEscala($('#blocoEscala'),cfgDe(S.posto)) }catch(e){ console.error(e) }
   try{ destaques($('#destaques'),cfgDe(S.posto)) }catch(e){ console.error(e); $('#destaques').innerHTML='' } try{ blocoBombas($('#bombas'),cfgDe(S.posto)) }catch(e){ console.error(e); $('#bombas').innerHTML='' }
   try{ grafPosto($('#grafPosto'),cfgDe(S.posto)) }catch(e){ $('#grafPosto').innerHTML='' }
+  if($('#mural')) mural($('#mural'),cfgDe(S.posto)).catch(()=>{});
   $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio()}); if($('#btMetasEq')) $('#btMetasEq').onclick=()=>pedirMetasEquipe(cfgDe(S.posto));
   if(sel) $('#btImgHoje').onclick=async()=>{await fontes();mostrarImagem($('#imgHoje'),imgParcial(cfg,S.posto,d.data,sel),`parcial_${S.posto}_${d.data}_${sel.h.replace(':','')}.png`,textoParcial(cfg,d.data,sel),emailDe(cfg))};
   if(liderVe(cfg,'posto')){ painelPosto($('#painelPosto'),cfg); painelEquipe($('#painelEquipe'),cfg) } else { $('#painelPosto').innerHTML=$('#painelEquipe').innerHTML='<p class="small muted">O gerente liberou só os seus turnos e a sua equipe.</p>' }
@@ -1132,10 +1134,11 @@ function htmlAtalhos(cfg){ const L=atalhosDe(cfg).filter(a=>a.url&&urlOk(a.url)&
 const PAPEL_N={lider:'Líder',gerente:'Gerente',triagem:'Triagem',pista:'Pista'};
 const souLider=()=>S.eu?.papel==='lider';
 /* 2.22.0: o gerente escolhe os blocos que cada login vê (Ajustes › O que cada login vê) */
-const BLOCOS_VIS=[['parcial','Parcial do dia'],['destaques','Destaques'],['bombas','Bombas: vendas × metas'],['grafico','Posto: vendas × metas e projeção (dia, mês, ano)'],['posto','Posto: realizado × meta'],['lider','Por líder (comparativo entre líderes)'],['rank','Melhores vendedores por produto (ranking)'],['colParc','Colaboradores nesta parcial'],['listaMV','Colaboradores: meta × vendas'],['mvEquipes','Meta × vendas por líder, plantão/equipe, ilha e função'],['mvComparar','Comparar frentistas do mesmo horário entre equipes/plantões'],['equipe','Dia e mês da equipe'],['escala','Escala do mês']];
-const PERFIS_VIS=[['lider','⭐ Líder'],['triagem','📦 Triagem'],['pista','⛽ Pista (frentista, caixa, trocador e outros)']];
-const perfilVis=()=>S.eu?.admin||S.eu?.papel==='gerente'||S.mode!=='api'?'':S.eu?.papel==='lider'?'lider':S.eu?.papel==='triagem'?'triagem':'pista';
-const podeVer=(cfg,id)=>{ const p=perfilVis(); return !p||!(cfg?.blocosOcultos?.[p]||[]).includes(id) };
+const BLOCOS_VIS=[['mural','📣 Mural do posto (campanhas, avisos, rankings)'],['parcial','Parcial do dia'],['destaques','Destaques'],['bombas','Bombas: vendas × metas'],['grafico','Posto: vendas × metas e projeção (dia, mês, ano)'],['posto','Posto: realizado × meta'],['lider','Por líder (comparativo entre líderes)'],['rank','Melhores vendedores por produto (ranking)'],['colParc','Colaboradores nesta parcial'],['listaMV','Colaboradores: meta × vendas'],['mvEquipes','Meta × vendas por líder, plantão/equipe, ilha e função'],['mvComparar','Comparar frentistas do mesmo horário entre equipes/plantões'],['equipe','Dia e mês da equipe'],['escala','Escala do mês']];
+/* 2.23.0: cada perfil (líder, triagem e cada função cadastrada: frentista, caixa, promotor, RH…) tem a sua lista */
+const perfisVis=cfg=>[['lider','⭐ Líder'],['triagem','📦 Triagem'],...funcoesCfg(cfg).filter(f=>!/^(LIDER|TRIAGEM|GERENTE)$/.test(semAc(f.nome))).map(f=>['f:'+semAc(f.nome),f.nome])];
+const perfilVis=cfg=>{ if(S.eu?.admin||S.eu?.papel==='gerente'||S.mode!=='api') return ''; if(S.eu?.papel==='lider') return 'lider'; if(S.eu?.papel==='triagem') return 'triagem'; const fn=S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||''; return fn?'f:'+semAc(fn):'pista' };
+const podeVer=(cfg,id)=>{ const p=perfilVis(cfg); if(!p) return true; const O=cfg?.blocosOcultos||{}; return !((O[p]??O.pista)||[]).includes(id) };
 const meuQuem=()=>S.eu?.admin?'admin':S.eu?.usuario||('pista '+(S.eu?.posto||S.posto));
 const liderVe=(cfg,k)=>!souLider()||!!cfg?.liderVe?.[k];
 function naEquipe(cfg,vd){ if(!souLider()) return true; const id=S.eu.lider, k=colab(cfg,vd); if(!k) return false; if(k.lider===id||(k.lideres||[]).includes(id)) return true;
@@ -1688,10 +1691,15 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
    ${S.mode==='api'&&!ro?`<div class="grid2"><label class="f">PIN do posto ${ED.temPin?'(definido)':'(falta criar)'}<input id="ePin" type="password" inputmode="numeric" placeholder="${ED.temPin?'em branco = mantém':'crie o PIN'}"></label><label class="f">Webhook do Teams ${ED.temTeams?'(configurado)':''}<input id="eTeams" placeholder="${ED.temTeams?'em branco = mantém':'URL do fluxo do Teams'}"></label></div>`:''}</div>`;
   if(!ro){ h+=htmlPronto(ED);
   h+=`<div class="card" id="cardUsu"><h3>Usuários e senhas</h3><p class="small muted">Cada líder entra com o próprio usuário e vê só a equipe dele. Gerente vê tudo e configura. Triagem e pista enviam e recebem mensagens. A senha só aparece na hora de criar: passe para a pessoa e peça para trocar.</p><div id="usuBox"></div></div>`;
-  h+=`<div class="card" id="cardLv"><h3>O que cada login vê</h3><p class="small muted">Marcado = aparece no Início para aquele login. Gerente e administrador veem tudo. O líder só anexa, gera imagens e faz anotações; não altera dados.</p>
-   <div class="scroll"><table class="t small"><thead><tr><th>Bloco</th>${PERFIS_VIS.map(([p,n])=>`<th style="text-align:center">${n}</th>`).join('')}</tr></thead><tbody>${BLOCOS_VIS.map(([id,n])=>`<tr><td>${esc(n)}</td>${PERFIS_VIS.map(([p])=>`<td style="text-align:center"><input type="checkbox" data-bv="${p}|${id}" ${(ED.blocosOcultos?.[p]||[]).includes(id)?'':'checked'} ${dis}></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  h+=`<div class="card" id="cardLv"><h3>O que cada login vê</h3><p class="small muted">Escolha o perfil e marque o que aparece no Início dele. Cada função cadastrada (frentista, caixa, promotor, RH…) tem a sua lista. Gerente e administrador veem tudo. O líder só anexa, gera imagens e faz anotações; não altera dados.</p>
+   <label class="f" style="max-width:340px">Perfil<select id="bvP">${perfisVis(ED).map(([p,n])=>`<option value="${esc(p)}" ${S.bvP===p?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+   ${(()=>{ const P=S.bvP&&perfisVis(ED).some(([p])=>p===S.bvP)?S.bvP:'lider', O=ED.blocosOcultos||{}, oc=(O[P]??O.pista)||[]; return `<div data-bvlist="${esc(P)}">${BLOCOS_VIS.map(([id,n])=>`<label class="ck" style="display:block;padding:3px 0"><input type="checkbox" data-bv="${esc(P)}|${id}" ${oc.includes(id)?'':'checked'} ${dis}> ${esc(n)}</label>`).join('')}</div>` })()}
    <div class="row" style="margin-top:6px"><button class="btn alt sm" id="bvTudo" ${dis}>Marcar tudo</button></div>
    <h4 style="margin:10px 0 4px">Dados do líder</h4><label class="ck"><input type="checkbox" data-lv="posto" ${ED.liderVe?.posto?'checked':''}> o líder vê o geral do posto (realizado × meta, equipe do dia)</label> <label class="ck"><input type="checkbox" data-lv="comparativo" ${ED.liderVe?.comparativo?'checked':''}> o líder vê os outros líderes e o ranking do posto</label><p class="small muted">Desmarcado: o líder vê só os turnos dele e a equipe dele.</p></div>`;
+  h+=`<div class="card" id="cardMuChat"><h3>Mural e chat</h3><p class="small muted">Gerente e administrador sempre podem. Funções <b>Promotor</b> e <b>RH</b> publicam no mural sozinhas. Marque aqui outras pessoas.</p>
+   <details><summary><b>Quem mais publica no mural</b> (${(ED.feedQuem||[]).length})</summary><div style="max-height:220px;overflow:auto">${(ED.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>`<label class="ck" style="display:block"><input type="checkbox" data-fq="${esc(k.cod)}" ${(ED.feedQuem||[]).map(String).includes(String(k.cod))?'checked':''} ${dis}> ${esc(k.nome.split(' ').slice(0,3).join(' '))} <span class="small muted">${esc(k.funcao||'')}</span></label>`).join('')}</div></details>
+   <details><summary><b>Quem fala no grupo RH do chat</b> (${(ED.chatRH||[]).length})</summary><p class="small muted">No grupo RH só falam o gerente, quem tem a função RH e quem você marcar.</p><div style="max-height:220px;overflow:auto">${(ED.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>`<label class="ck" style="display:block"><input type="checkbox" data-crh="${esc(k.cod)}" ${(ED.chatRH||[]).map(String).includes(String(k.cod))?'checked':''} ${dis}> ${esc(k.nome.split(' ').slice(0,3).join(' '))} <span class="small muted">${esc(k.funcao||'')}</span></label>`).join('')}</div></details>
+   <p class="small"><a href="chat.html" target="_blank">💬 Abrir o chat</a></p></div>`;
   h+=`<div class="card" id="cardDest"><h3>Mensagens: para onde vão por e-mail</h3><div class="grid2">${Object.entries({gerente:'Gerente',pista:'Pista',triagem:'Triagem',lideres:'Líderes'}).map(([k,n])=>`<label class="f">${n} (e-mails separados por vírgula)<input data-de="${k}" value="${esc(ED.destinos?.[k]?.email??(k==='pista'?ED.emailPista||'':''))}"></label>`).join('')}</div><p class="small muted">Quem recebe no app: o usuário com aquele papel. O e-mail leva também as fotos.</p></div>`; }
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Horários de fechamento</h3>${aplicar('fechamentos')}</div><p class="small muted">Relatório nesses horários fecha o turno do líder. Os outros são acompanhamento.</p>
    <div class="row">${ED.fechamentos.map((f,i)=>`<input type="time" data-fe="${i}" value="${f}" ${dis} style="padding:9px;border:1.5px solid var(--line);border-radius:9px;background:var(--card)">`).join('')}${ro?'':'<button class="btn alt sm" id="feMais">+ horário</button>'+(ED.fechamentos.length>1?'<button class="btn alt sm" id="feMenos">− último</button>':'')}</div></div>`;
@@ -1766,7 +1774,9 @@ function lerCampos(el){ if(!ED) return; const v=s=>el.querySelector(s);
   $$('[data-on]',el).forEach(i=>ED.obrigacoes[+i.dataset.on].nome=i.value.trim());
   if(el.querySelector('[data-an]')){ const A0=ED.atalhos||ATALHOS_PADRAO; ED.atalhos=$$('[data-an]',el).map(i=>{ const n=i.dataset.an, q=$$(`[data-aq="${n}"]`,el).filter(x=>x.checked).map(x=>x.value); return {id:A0[+n]?.id||uid(),nome:i.value.trim(),url:el.querySelector(`[data-au="${n}"]`).value.trim(),quem:q.length?q:['todos'],tipo:el.querySelector(`[data-at="${n}"]`)?.value||'opc'} }) }
   if(el.querySelector('[data-de]')){ ED.destinos={}; $$('[data-de]',el).forEach(i=>ED.destinos[i.dataset.de]={email:i.value.trim()}) }
-  if(el.querySelector('[data-bv]')){ const O={}; PERFIS_VIS.forEach(([p])=>O[p]=[]); $$('[data-bv]',el).forEach(i=>{ const [p,id]=i.dataset.bv.split('|'); if(!i.checked) O[p].push(id) }); ED.blocosOcultos=O }
+  if(el.querySelector('[data-fq]')) ED.feedQuem=$$('[data-fq]',el).filter(i=>i.checked).map(i=>i.dataset.fq);
+  if(el.querySelector('[data-crh]')) ED.chatRH=$$('[data-crh]',el).filter(i=>i.checked).map(i=>i.dataset.crh);
+  if(el.querySelector('[data-bv]')){ const O={...(ED.blocosOcultos||{})}, P=el.querySelector('[data-bvlist]').dataset.bvlist; O[P]=[]; $$('[data-bv]',el).forEach(i=>{ const id=i.dataset.bv.split('|')[1]; if(!i.checked) O[P].push(id) }); ED.blocosOcultos=O }
   if(el.querySelector('[data-lv]')){ ED.liderVe={}; $$('[data-lv]',el).forEach(i=>ED.liderVe[i.dataset.lv]=i.checked) }
   $$('[data-oh]',el).forEach(i=>ED.obrigacoes[+i.dataset.oh].hora=i.value);
   (ED.obrigacoes||[]).forEach((o,oi)=>{ if(el.querySelector(`[data-od="${oi}"]`)) o.dias=$$(`[data-od="${oi}"]`,el).filter(x=>x.checked).map(x=>+x.value) });
@@ -1786,7 +1796,7 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
     [{t:'Cancelar',cls:'alt',v:null},{t:'Incluir',ler:d=>({cod:$('#ncC',d).value.trim(),nome:$('#ncN',d).value.trim().toUpperCase(),funcao:$('#ncF',d).value,ini:$('#ncI',d).value,fim:$('#ncO',d).value})}]);
     if(!r) return; if(!/^[A-Za-z0-9-]+$/.test(r.cod)||!r.nome) return toast('Informe o código (letras/números) e o nome'); ED.colaboradores=ED.colaboradores||[]; if(ED.colaboradores.some(k=>String(k.cod)===r.cod)) return toast('Este código já está cadastrado');
     ED.colaboradores.push({cod:r.cod,nome:r.nome,funcao:r.funcao,ini:r.ini,fim:r.fim,ativo:true,lider:'',lideres:[],escalas:[{desde:hojeReal().slice(0,8)+'01',tipo:'diario',base:''}]}); S.ajAberto=ED.colaboradores.length-1; vAjustes(); toast('Incluído. Defina a escala e toque em Salvar alterações.') });
-  on('#bvTudo',()=>{ $$('[data-bv]',el).forEach(i=>i.checked=true) });
+  on('#bvTudo',()=>{ $$('[data-bv]',el).forEach(i=>i.checked=true) }); if($('#bvP',el)) $('#bvP',el).onchange=e=>{ lerCampos(el); S.bvP=e.target.value; vAjustes() };
   on('#kPuxar',async()=>{ lerCampos(el); try{ await carregarDias([ED.codigo],addDias(hoje(),-31),hoje()) }catch{} ED.colaboradores=ED.colaboradores||[]; let n=0;
     for(const dv of Object.values(S.vend)) if(dv.posto===ED.codigo) for(const [vd,nm] of Object.entries(dv.nomes||{})) if(!ED.colaboradores.some(k=>String(k.cod)===vd)){ ED.colaboradores.push({cod:vd,nome:nm,funcao:'',ini:'',fim:'',lider:'',ativo:true}); n++ }
     if(S.lidoV&&S.lidoV.posto===ED.codigo) for(const [vd,x] of Object.entries(S.lidoV.vend)) if(!ED.colaboradores.some(k=>String(k.cod)===vd)){ ED.colaboradores.push({cod:vd,nome:x.nome,funcao:'',ini:'',fim:'',lider:'',ativo:true}); n++ }
@@ -2521,6 +2531,68 @@ const arqsHtml=r=>(r.arquivos||[]).map(a=>`<button class="btn alt sm" data-arq="
 const ligarArqs=el=>$$('[data-arq]',el).forEach(b=>b.onclick=()=>{ const [id,arq]=b.dataset.arq.split('|'); regAbrirArq(id,arq) });
 const porEm=r=>`<span class="small muted">salvo por <b>${esc(r.por)}</b> em ${esc(dataBR(r.em.slice(0,10))+' '+r.em.slice(11,16))}${r.altPor?' · alterado por '+esc(r.altPor)+' em '+esc(dataBR(String(r.altEm).slice(0,10))+' '+String(r.altEm).slice(11,16)):''}</span>`;
 
+/* ---------- 2.23.0: Mural do posto (campanhas, avisos e rankings) e pedidos ao app ---------- */
+const podeMural=cfg=>!!(S.eu?.admin||S.eu?.papel==='gerente'||/PROMOTOR|^RH|RECURSOS HUMANOS/.test(semAc(S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||''))||(cfg?.feedQuem||[]).map(String).includes(String(S.eu?.codigo||'')));
+const ehPromotor=cfg=>/PROMOTOR/.test(semAc(S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||''));
+const IMGF={};
+async function imgMural(id,arq){ const k=id+'|'+arq; if(IMGF[k]) return IMGF[k]; const j=await api('regArquivo',{posto:S.posto,id,arq}); const bin=atob(j.base64), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return IMGF[k]=URL.createObjectURL(new Blob([u8],{type:j.mime})) }
+/** Post "na hora": até 90 min depois de um dos horários que o autor escolheu. */
+function muralAgora(p){ const m=hmin(agoraHM()); return (p.horarios||[]).some(h=>{ const x=hmin(h); return m>=x&&m<x+90 }) }
+function muralAtivo(p){ const h=hojeReal(), de=p.de||String(p.em||'').slice(0,10), ate=p.ate||addDias(de,6); return de<=h&&h<=ate }
+/** Ranking da campanha: soma, por vendedor, as categorias e/ou produtos escolhidos no período (relatórios de vendedores anexados). */
+async function rankingCampanha(cfg,R){ const de=R.de||hojeReal().slice(0,8)+'01', ate=R.ate&&R.ate<hojeReal()?R.ate:hojeReal(); try{ await carregarDias([cfg.codigo],de,ate) }catch{}
+  const prods=new Set((R.prods||[]).map(x=>String(x).trim()).filter(Boolean)), cats=new Set(R.cats||[]), tot={};
+  for(let d=de;d<=ate;d=addDias(d,1)){ const u=ultimo(S.vend[cfg.codigo+'_'+d]); if(!u) continue; const cm=cfgMes(cfg,d);
+    const pm={}; cm.categorias.forEach(c=>(c.produtos||[]).forEach(x=>pm[x]=pm[x]||c));
+    for(const it of u.itens||[]){ const c=pm[it.c]; const ok=prods.has(String(it.c))||(c&&cats.has(c.id)); if(!ok) continue; const x=tot[it.vd]=tot[it.vd]||{q:0,v:0}; x.q+=+it.q||0; x.v+=+it.v||0 } }
+  return Object.entries(tot).map(([vd,x])=>({vd,nome:(colab(cfg,vd)?.nome||vd).split(' ').slice(0,2).join(' '),...x})).sort((a,b)=>R.por==='q'?b.q-a.q:b.v-a.v).slice(0,R.top||10) }
+async function mural(box,cfg){ if(!box) return; if(S.mode!=='api'){ box.innerHTML='<p class="small muted">O mural precisa do servidor.</p>'; return }
+  const pode=podeMural(cfg);
+  box.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">${pode?'<button class="btn sm" id="muNovo">+ Publicar no mural</button>':''}<button class="btn alt sm" id="muPed">💡 Pedir algo no app</button>${S.canEdit?'<button class="btn alt sm" id="muVerPed">Ver pedidos</button>':''}</div><div id="muLista"><p class="muted small">Carregando…</p></div>`;
+  if($('#muNovo',box)) $('#muNovo',box).onclick=()=>muralForm(cfg,null,()=>mural(box,cfg));
+  $('#muPed',box).onclick=()=>pedidoApp(cfg); if($('#muVerPed',box)) $('#muVerPed',box).onclick=()=>verPedidos(cfg);
+  const L=(await regLer('feed',{de:addDias(hojeReal(),-90)})).filter(muralAtivo).sort((a,b)=>(muralAgora(b)-muralAgora(a))||String(b.em).localeCompare(String(a.em)));
+  const lista=$('#muLista',box); if(!lista) return;
+  if(!L.length){ lista.innerHTML=`<p class="small muted">Nada no mural agora.${pode?' Toque em "Publicar no mural" para colocar uma campanha, aviso ou ranking.':''}</p>`; return }
+  lista.innerHTML=L.map(p=>`<div class="card mural ${muralAgora(p)?'agora':''}" data-mu="${esc(p.id)}" style="padding:10px;margin:0 0 8px;${muralAgora(p)?'border:2px solid var(--orange)':''}">
+    <div class="row" style="justify-content:space-between"><b style="font-size:16px">${muralAgora(p)?'🔔 ':''}${esc(p.titulo||'Aviso')}</b><span class="small muted">${esc(p.por||'')} · ${esc(dataBR(String(p.em).slice(0,10)))}</span></div>
+    ${p.texto?`<p style="white-space:pre-wrap;margin:6px 0">${esc(p.texto)}</p>`:''}
+    <div class="muImgs">${(p.arquivos||[]).filter(a=>/^image/.test(a.mime)).map(a=>`<img data-mimg="${esc(p.id)}|${esc(a.id)}" alt="${esc(a.nome)}" style="max-width:100%;border-radius:8px;margin:4px 0;display:block;background:#eee;min-height:40px">`).join('')}</div>
+    ${p.ranking?`<div class="muRank" data-mr="${esc(p.id)}"><p class="small muted">Montando o ranking pelos relatórios anexados…</p></div>`:''}
+    <p class="small muted" style="margin:4px 0 0">${(p.horarios||[]).length?'Destaque às '+esc(p.horarios.join(', '))+' · ':''}até ${esc(dataBR(p.ate||addDias(p.de||String(p.em).slice(0,10),6)))}</p>
+    ${(p.usuario&&pode&&(S.canEdit||p.por===S.eu?.nome))?`<div class="row" style="gap:6px;margin-top:4px"><button class="btn alt sm" data-mued="${esc(p.id)}">Editar</button><button class="btn danger sm" data-mudel="${esc(p.id)}">Tirar do mural</button></div>`:''}</div>`).join('');
+  $$('[data-mimg]',lista).forEach(async im=>{ const [id,arq]=im.dataset.mimg.split('|'); try{ im.src=await imgMural(id,arq) }catch{ im.replaceWith(document.createTextNode('(imagem não abriu)')) } });
+  for(const p of L.filter(p=>p.ranking)){ const el=lista.querySelector(`[data-mr="${CSS.escape(p.id)}"]`); if(!el) continue; const R=p.ranking, Rk=await rankingCampanha(cfg,R);
+    const itens=[...(R.cats||[]).map(id=>cfg.categorias.find(c=>c.id===id)?.nome).filter(Boolean),...(R.prods||[])];
+    el.innerHTML=`<div style="background:#FFF6E8;border-radius:8px;padding:6px 8px"><b>🏆 Ranking ${esc(dataBR(R.de||''))} a ${esc(dataBR(R.ate||hojeReal()))}</b><div class="small muted">Conta: ${esc(itens.join(', ')||'—')} · por ${R.por==='q'?'quantidade':'valor (R$)'}</div>
+      ${Rk.length?`<ol style="margin:4px 0 0 18px;padding:0">${Rk.map((x,i)=>`<li>${i<3?['🥇','🥈','🥉'][i]+' ':''}<b>${esc(x.nome)}</b> — ${R.por==='q'?fmtN(x.q,0)+' un.':'R$ '+fmtN(x.v,2)}</li>`).join('')}</ol>`:'<p class="small muted">Ainda sem venda desses itens nos relatórios de vendedores.</p>'}</div>` }
+  $$('[data-mued]',lista).forEach(b=>b.onclick=()=>muralForm(cfg,L.find(p=>p.id===b.dataset.mued),()=>mural(box,cfg)));
+  $$('[data-mudel]',lista).forEach(b=>b.onclick=async()=>{ if(!await confirmar('Tirar do mural?','Tirar')) return; try{ await regApagar('feed',b.dataset.mudel); mural(box,cfg) }catch(e){ toast(e.msg||e.message) } }) }
+async function muralForm(cfg,p,depois){ p=p||{}; const R=p.ranking||{}, h=hojeReal();
+  const r=await dialogo(`<h3>${p.id?'Editar':'Publicar'} no mural</h3><label class="f">Título<input id="muT" maxlength="80" value="${esc(p.titulo||'')}" placeholder="Ex.: Campanha Lubrax de dezembro"></label>
+    <label class="f">Texto<textarea id="muX" rows="3" maxlength="1500">${esc(p.texto||'')}</textarea></label>
+    <label class="f">Imagens (a arte da campanha, a imagem do ranking que você já usa…)<input type="file" id="muI" accept="image/*" multiple></label>
+    <div class="grid2"><label class="f">Mostrar de<input type="date" id="muDe" value="${esc(p.de||h)}"></label><label class="f">até<input type="date" id="muAte" value="${esc(p.ate||addDias(h,6))}"></label></div>
+    <label class="f">Horários para destacar de novo (separados por vírgula)<input id="muH" value="${esc((p.horarios||['07:00','13:00','19:00']).join(', '))}" placeholder="07:00, 13:00, 19:00"></label>
+    <details ${p.ranking?'open':''}><summary><b>🏆 Tem ranking?</b> O app monta pelos relatórios de vendedores</summary>
+      <p class="small muted">Marque as categorias e/ou escreva os códigos dos produtos que contam (os do B2Click), separados por vírgula.</p>
+      <div>${cfg.categorias.map(c=>`<label class="ck" style="display:inline-block;margin-right:10px"><input type="checkbox" data-muc="${c.id}" ${(R.cats||[]).includes(c.id)?'checked':''}> ${esc(c.nome)}</label>`).join('')}</div>
+      <label class="f">Códigos de produtos<input id="muP" value="${esc((R.prods||[]).join(', '))}"></label>
+      <div class="grid2"><label class="f">Ranking de<input type="date" id="muRd" value="${esc(R.de||h.slice(0,8)+'01')}"></label><label class="f">até<input type="date" id="muRa" value="${esc(R.ate||fimMes(h))}"></label></div>
+      <label class="f">Contar por<select id="muRp"><option value="q" ${R.por!=='v'?'selected':''}>Quantidade</option><option value="v" ${R.por==='v'?'selected':''}>Valor (R$)</option></select></label></details>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:p.id?'Salvar':'Publicar',ler:d=>({titulo:$('#muT',d).value.trim(),texto:$('#muX',d).value.trim(),fs:[...$('#muI',d).files],de:$('#muDe',d).value,ate:$('#muAte',d).value,
+      horarios:$('#muH',d).value.split(/[,; ]+/).map(x=>x.trim()).filter(x=>/^\d{1,2}:\d{2}$/.test(x)).map(x=>x.padStart(5,'0')),
+      cats:$$('[data-muc]',d).filter(i=>i.checked).map(i=>i.dataset.muc),prods:$('#muP',d).value.split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean),rd:$('#muRd',d).value,ra:$('#muRa',d).value,rp:$('#muRp',d).value})}]);
+  if(!r) return; if(!r.titulo&&!r.texto&&!r.fs.length&&!(p.arquivos||[]).length) return toast('Escreva algo ou escolha uma imagem.');
+  const reg={id:p.id||'',data:r.de,titulo:r.titulo,texto:r.texto,de:r.de,ate:r.ate,horarios:r.horarios,ranking:(r.cats.length||r.prods.length)?{cats:r.cats,prods:r.prods,de:r.rd,ate:r.ra,por:r.rp,top:10}:null};
+  toast('Publicando…'); try{ await regSalvar('feed',reg,await arqsParaEnviar(r.fs)); toast('Publicado no mural'); depois&&depois() }catch(e){ toast(e.msg||e.message||'Não publicou') } }
+async function pedidoApp(cfg){ const r=await dialogo(`<h3>💡 Pedir algo no app</h3><p class="small">Conte o que você precisa${ehPromotor(cfg)?' para as campanhas (ex.: ranking por marca, tela de metas da campanha, aviso no celular…)':''}. Pode mandar foto ou print. A equipe de TI lê e inclui no app.</p>
+    <label class="f">O que você precisa<textarea id="paX" rows="4" maxlength="2000"></textarea></label><label class="f">Foto/print (opcional)<input type="file" id="paF" multiple></label>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'Enviar pedido',ler:d=>({t:$('#paX',d).value.trim(),fs:[...$('#paF',d).files]})}]);
+  if(!r||!r.t) return; try{ await regSalvar('pedidoApp',{data:hojeReal(),texto:r.t,funcao:S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||S.eu?.papel||'',situacao:'novo'},await arqsParaEnviar(r.fs)); toast('Pedido enviado. Obrigado!') }catch(e){ toast(e.msg||e.message) } }
+async function verPedidos(cfg){ const L=(await regLer('pedidoApp',{de:addDias(hojeReal(),-365),forcar:true})).reverse();
+  await dialogo(`<h3>Pedidos para o app</h3><div style="max-height:60vh;overflow:auto">${L.length?L.map(p=>`<div class="cat"><b>${esc(p.por)}</b> <span class="small muted">${esc(p.funcao||'')} · ${esc(dataBR(String(p.em).slice(0,10)))}</span><p style="white-space:pre-wrap;margin:4px 0">${esc(p.texto)}</p>${arqsHtml(p)}</div>`).join(''):'<p class="muted">Nenhum pedido ainda.</p>'}</div>`,[{t:'Fechar',v:null}],d=>ligarArqs(d)) }
+
 /* ---------- anotações: botão (gaveta), minhas e compartilhadas por tela/bloco ---------- */
 function notasIniciar(){ if($('#notas')) return;
   const a=document.createElement('aside'); a.id='notas'; a.setAttribute('aria-label','Anotações'); document.body.appendChild(a);
@@ -2610,10 +2682,30 @@ function blocoEscala(box,cfg){ if(!box) return; const mes=S.escMes||hoje().slice
   $('#escM',box).onchange=e=>{ S.escMes=e.target.value; blocoEscala(box,cfg) }; $('#escImp',box).onclick=()=>imprimirEscala(cfg,mes) }
 /* ---------- 2.19.0: metas do dia da equipe do líder, folha A4 ---------- */
 async function pedirMetasEquipe(cfg){ if(!cfg) return; const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false); let id=souLider()?S.eu.lider:'';
-  const r=await dialogo(`<h3>Metas do dia da equipe</h3><label class="f">Data<input type="date" id="meD" value="${hoje()}"></label>${souLider()?'':`<label class="f">Líder<select id="meL">${ls.map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select></label>`}
-    <p class="small muted">Uma folha A4 deitada: código e nome de cada colaborador da equipe no dia, com realizado (último relatório de vendedores), meta do dia, diferença e %.</p>`,
-    [{t:'Cancelar',cls:'alt',v:null},{t:'🖨 Imprimir',ler:d=>({d:$('#meD',d).value,l:souLider()?id:$('#meL',d).value})}]);
-  if(!r||!r.d||!r.l) return; imprimirMetasEquipe(cfg,r.d,r.l) }
+  const r=await dialogo(`<h3>Metas do dia</h3><label class="f">Data<input type="date" id="meD" value="${hoje()}"></label>${souLider()?'':`<label class="f">Líder<select id="meL">${ls.map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}<option value="*">Todos os líderes</option></select></label>`}
+    <label class="f">Formato<select id="meF"><option value="tab">Uma folha A4 com a equipe toda (tabela)</option><option value="tiras">Tiras para recortar e entregar a cada um</option></select></label>
+    <p class="small muted">Tabela: código, nome, realizado, meta do dia, diferença e % de cada um. Tiras: um cartão por colaborador (8 por folha A4), com linha pontilhada para cortar; você escolhe quem entra.${porHorario(cfg)?' A equipe segue o líder de serviço no horário de cada um.':''}</p>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'Continuar',ler:d=>({d:$('#meD',d).value,l:souLider()?id:$('#meL',d).value,f:$('#meF',d).value})}]);
+  if(!r||!r.d||!r.l) return;
+  if(r.f!=='tiras'){ if(r.l==='*') return toast('Na tabela escolha um líder (ou use as tiras para todos).'); return imprimirMetasEquipe(cfg,r.d,r.l) }
+  const L=(r.l==='*'?ls.map(l=>l.id):[r.l]).flatMap(lid=>equipeDoDia(cfg,r.d,lid).lista.map(x=>({...x,lid})));
+  if(!L.length) return toast('Ninguém da equipe trabalha nesse dia.');
+  const q=await dialogo(`<h3>Quem recebe a tira</h3><label class="ck"><input type="checkbox" id="mtT" checked> <b>Todos</b></label><div style="max-height:50vh;overflow:auto">${L.map((x,i)=>`<label class="ck" style="display:block"><input type="checkbox" data-mt="${i}" checked> ${esc(x.k.nome.split(' ').slice(0,3).join(' '))} <span class="small muted">${esc(x.k.cod)}${x.folga?' · folga':''}</span></label>`).join('')}</div>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'🖨 Imprimir',ler:d=>$$('[data-mt]',d).filter(i=>i.checked).map(i=>L[+i.dataset.mt])}],d=>{ $('#mtT',d).onchange=e=>$$('[data-mt]',d).forEach(i=>i.checked=e.target.checked) });
+  if(!q||!q.length) return; imprimirTiras(cfg,r.d,q) }
+function imprimirTiras(cfg,d,L){ const cm=cfgMes(cfg,d), nomeL=id=>(cfg.lideres||[]).find(l=>l.id===id)?.nome||'';
+  const cats=[...grupo(cm,'comb').map(c=>({n:c.nome,f:v=>v[c.id]||0,un:'L'})),{n:'Combustíveis (total)',f:v=>somaG(cm,v,'comb'),un:'L',t:1},...grupo(cm,'mix').map(c=>({n:c.nome,f:v=>v[c.id]||0,un:'R$'})),{n:'Mix de produtos (total)',f:v=>somaG(cm,v,'mix'),un:'R$',t:1}];
+  const fv=(x,un)=>un==='L'?fmtN(x,0)+' L':'R$ '+fmtN(x,2);
+  const tira=x=>{ const k=x.k; return `<div class="tira"><div class="cab"><b>${esc(k.nome.split(' ').slice(0,3).join(' '))}</b><span>cód. ${esc(k.cod)}</span></div>
+    <div class="sub">${dataBR(d)} (${DS_C[diaSemana(d)]}) · ${esc(k.ini?k.ini+'–'+k.fim:'')}${k.almIni?' · almoço '+esc(k.almIni+'–'+(k.almFim||'')):''} · líder ${esc(nomeL(x.lid))}</div>
+    <table><tr><th></th><th>Meta do dia</th><th>Fiz</th></tr>${cats.filter(c=>c.t||c.f(x.m)>0).map(c=>`<tr class="${c.t?'t':''}"><td>${esc(c.n)}</td><td>${fv(c.f(x.m),c.un)}</td><td class="esc"></td></tr>`).join('')}</table>
+    <div class="rod">Bora bater a meta! · Posto ${esc(cfg.nome)}</div></div>` };
+  const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Tiras de metas ${dataBR(d)}</title><style>@page{size:A4 portrait;margin:6mm}body{font:10px Arial,sans-serif;margin:0}
+  .folha{display:grid;grid-template-columns:1fr 1fr;gap:0}.tira{border:1.5px dashed #666;padding:6px 8px;height:66mm;box-sizing:border-box;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
+  .cab{display:flex;justify-content:space-between;font-size:12px;border-bottom:2px solid #13509B;padding-bottom:2px}.sub{color:#444;margin:3px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:1px 4px;text-align:right}th{background:#13509B;color:#fff}td:first-child{text-align:left}
+  tr.t td{background:#EEF7EC;font-weight:bold}td.esc{width:26%}.rod{margin-top:3px;color:#C8561B;font-weight:bold;text-align:center}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
+  <div class="folha">${L.map(tira).join('')}</div><p style="font-size:9px;color:#666">Recorte na linha pontilhada. Meta do dia = meta do mês ÷ dias na escala. "Fiz": o colaborador anota o que vendeu.</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
 function equipeDoDia(cfg,d,lid){ const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv), cm=cfgMes(cfg,d), pv=u?porVend(cm,u.itens):{}, out=[], vistos={};
   const ph=porHorario(cfg), ca=ph?colabAgg(cfg,d,d):null;
   for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false&&!ehLiderK(cfg,k))){ const cod=String(k.cod), r=ph?ca[cod]?.v:pv[cod]; if(!trabalha(k,d)&&!r) continue; if(ph&&noturno(k)&&!trabalha(k,d)) continue;
@@ -2646,7 +2738,7 @@ function imprimirEscala(cfg,mes){ const m0=mes+'-01', fim=fimMes(m0), n=+fim.sli
   table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #777;padding:2px 1px;text-align:center}th.n,td.n{width:24%;text-align:left;padding-left:4px}th{background:#13509B;color:#fff}th.fds{background:#C8561B}td.tr{background:#E4F1E2;font-weight:bold}td.fo{background:#FFE3D6;color:#B33}tr.g td{background:#FFF2D8;font-weight:bold;text-align:left}th.al,td.al{width:6.5%;font-size:9px}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><h1>ESCALA DE TRABALHO – ${esc(MESES_PT[+mes.slice(5)-1])} ${mes.slice(0,4)} – POSTO ${esc(String(cfg.nome).toUpperCase())}</h1><p>T = trabalha · F = folga · Almoço = horário de almoço do colaborador · Gerado pelo app Parciais em ${dataBR(hojeReal())}</p>
   <table><thead><tr><th class="n">COLABORADOR (horário)</th><th class="al">ALMOÇO</th>${dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join('')}<th>DIAS</th></tr></thead><tbody>
-  ${Object.entries(grupos).map(([g,ks])=>`<tr class="g"><td colspan="${n+3}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; return `<tr><td class="n">${esc(k.nome)}${k.ini?' ('+esc(k.ini+'–'+k.fim)+')':''}</td><td class="al">${k.almIni?esc(k.almIni+'–'+(k.almFim||'')):'—'}</td>${dias.map(d=>{ const t=trabalha(k,d); if(t) c++; return `<td class="${t?'tr':'fo'}">${t?'T':'F'}</td>` }).join('')}<td><b>${c}</b></td></tr>` }).join('')}`).join('')}</tbody></table>
+  ${Object.entries(grupos).map(([g,ks])=>`<tr class="g"><td colspan="${n+3}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; return `<tr><td class="n">${esc(k.nome)}${k.ini?' ('+esc(k.ini+'–'+k.fim)+')':''}<br><span style="font-size:8px;color:#555">${esc(k.funcao||'')}${vendeK(cfg,k)?'':' · sem venda'}</span></td><td class="al">${k.almIni?esc(k.almIni+'–'+(k.almFim||'')):'—'}</td>${dias.map(d=>{ const t=trabalha(k,d); if(t) c++; return `<td class="${t?'tr':'fo'}">${t?'T':'F'}</td>` }).join('')}<td><b>${c}</b></td></tr>` }).join('')}`).join('')}</tbody></table>
   <p style="margin-top:8px">Visto do gerente: ______________________________ &nbsp; Data: ____/____/______</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
 
 /* ---------- planilha de metas colorida + aba ESCALA (A4) ---------- */
