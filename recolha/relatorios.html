@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatórios Pró-Frotas · Postos Pichilau</title>
+<script src="config.js?v=1.0.0"></script>
+<script src="../login-unico.js?v=1.1.0"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--azul:#0A3A8C;--azul-esc:#072A66;--azul-claro:#E3EBF7;--laranja:#F07F00;--laranja-esc:#C96A00;
+  --fundo:#F2F5F9;--papel:#fff;--tinta:#14213D;--suave:#5B6B85;--linha:#D5DDE8;
+  --ok:#1E8E4E;--ok-claro:#E2F4EA;--erro:#C62828;--erro-claro:#FCE8E8;--aviso:#9A5B00;--aviso-claro:#FFF1DC;
+  --cond:'Barlow Condensed','Arial Narrow',Arial,sans-serif;--corpo:'Barlow','Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--corpo);color:var(--tinta);background:var(--fundo);font-size:16px;line-height:1.45}
+h1,h2,h3{font-family:var(--cond);font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--laranja);outline-offset:2px}
+.esconder{display:none!important}
+.topo{background:var(--azul);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.topo h1{font-size:26px;margin-right:auto}
+.topo h1 small{font-family:var(--corpo);font-weight:500;font-size:14px;opacity:.8;margin-left:8px}
+.topo nav{display:flex;gap:4px;flex-wrap:wrap}
+.topo nav button{background:none;border:0;color:#fff;opacity:.8;padding:8px 12px;border-radius:8px;font-weight:600}
+.topo nav button[aria-current="page"]{opacity:1;background:rgba(255,255,255,.15)}
+.sinal{display:inline-flex;align-items:center;gap:7px;font-size:14px}
+.sinal::before{content:"";width:10px;height:10px;border-radius:50%;background:#9AA6B8}
+.sinal.on::before{background:#3DDC84}.sinal.off::before{background:#FF6B6B}
+.conteudo{max-width:1120px;margin:0 auto;padding:20px 16px 60px}
+.cartao{background:var(--papel);border-radius:12px;padding:20px 22px;margin-bottom:16px;border:1px solid var(--linha)}
+.cartao h2{font-size:26px;margin-bottom:10px}
+.pequeno{font-size:13px;color:var(--suave)}
+.btn{border:0;border-radius:10px;padding:11px 20px;font-weight:600;background:var(--azul);color:#fff}
+.btn.sec{background:var(--papel);color:var(--azul);box-shadow:inset 0 0 0 2px var(--azul)}
+.btn.lar{background:var(--laranja)}
+.btn.peq{padding:7px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.barra{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.barra .info{margin-right:auto}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.conta{border:1px solid var(--linha);border-radius:12px;padding:16px;background:var(--papel)}
+.conta h3{font-size:24px}
+.conta .login{font-size:13px;color:var(--suave);margin:2px 0 10px;word-break:break-all}
+.chip{display:inline-block;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip.OK{background:var(--ok-claro);color:var(--ok)}
+.chip.ERRO{background:var(--erro-claro);color:var(--erro)}
+.chip.PARCIAL{background:var(--aviso-claro);color:var(--aviso)}
+.chip.AGUARDANDO,.chip.EXECUTANDO{background:var(--azul-claro);color:var(--azul)}
+.chip.NADA{background:#E7EAF0;color:#4A5568}
+.progresso{margin:10px 0 4px}
+.progresso .trilho{height:10px;border-radius:6px;background:var(--azul-claro);overflow:hidden}
+.progresso .barra-p{height:100%;background:var(--laranja);border-radius:6px;transition:width .6s}
+.progresso .etapa{font-size:13px;font-weight:600;margin-top:5px;color:var(--azul)}
+.aviso-topo{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:20;background:var(--tinta);color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.rolagem{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--suave);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--linha);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--linha);vertical-align:top}
+.form-col{display:flex;flex-direction:column;gap:12px;max-width:560px}
+.form-col label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.form-col label span{font-weight:400;color:var(--suave);font-size:13px}
+input,select,textarea{font:inherit;font-size:16px;padding:9px 11px;border:2px solid var(--linha);border-radius:8px;background:#fff;color:var(--tinta);width:100%}
+.login-box{max-width:420px;margin:12vh auto 0;padding:0 16px}
+.login-box .marca{font-family:var(--cond);font-size:20px;color:var(--azul)}.login-box .marca b{color:var(--laranja)}
+.login-box h1{font-size:46px;color:var(--azul);margin:6px 0 18px}
+.msg{min-height:20px;font-weight:600;font-size:14px;margin-top:6px}
+.msg.erro{color:var(--erro)}.msg.ok{color:var(--ok)}
+dialog{border:0;border-radius:14px;padding:24px;max-width:520px;width:calc(100% - 32px);color:var(--tinta)}
+dialog::backdrop{background:rgba(7,42,102,.45)}
+dialog h3{font-size:28px;margin-bottom:12px}
+.acoes{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.dados{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin:0}
+.dados dt{color:var(--suave)}.dados dd{margin:0;font-weight:600}
+.alerta{background:var(--aviso-claro);color:var(--aviso);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-weight:500}
+.alerta.erro{background:var(--erro-claro);color:var(--erro)}
+.nota{border:1px solid var(--linha);border-radius:10px;padding:10px 12px;margin:8px 0;background:#fff}.nota.res{opacity:.55}.nota .q{font-size:12px;color:var(--suave)}
+.obsl{font-size:13px;margin-top:8px;color:var(--tinta)}.obsl a{color:var(--azul)}
+.arqs td{padding:6px 8px}.drop{border:2px dashed #9fb6dd;border-radius:10px;padding:14px;text-align:center;color:var(--suave);cursor:pointer}.drop.on{background:var(--azul-claro)}
+.topo nav a{color:#fff;opacity:.8;padding:8px 12px;border-radius:8px;font-weight:600;text-decoration:none}.topo nav a:hover{opacity:1;background:rgba(255,255,255,.15)}
+@media (max-width:640px){.topo h1{font-size:22px}.cartao{padding:16px}}
+</style>
+</head>
+<body>
+
+<div id="vLogin" class="login-box esconder"><div class="marca">Postos <b>Pichilau</b></div><h1>Relatórios Pró-Frotas</h1><p id="lMsg" class="msg erro"></p><div class="acoes" style="justify-content:flex-start"><button class="btn lar" onclick="LU.menuApps()">▦ Outros apps</button><button class="btn sec" onclick="LU.sair()">Sair</button></div></div>
+
+<div id="vApp" class="esconder">
+  <header class="topo">
+    <h1>Relatórios Pró-Frotas <small id="tUser"></small></h1>
+    <span class="sinal" id="tRobo">Robô</span>
+    <nav id="menu">
+      <button data-tela="painel" aria-current="page">Painel</button>
+      <button data-tela="contas" class="so-aud">Contas</button>
+      <button data-tela="notas">📝 Anotações <span id="notN" class="chip AGUARDANDO" style="display:none;padding:0 7px"></span></button>
+      <button data-tela="config" class="so-aud">Configurações</button>
+      <a href="./" title="Abrir o app de recolha de NF-e dos portais">🧾 Recolha NF-e</a>
+      <button id="bApps" title="Outros apps, trocar senha, sair">▦ Apps</button>
+    </nav>
+  </header>
+
+  <main class="conteudo">
+    <section id="tPainel">
+      <div id="pAlerta"></div>
+      <div class="cartao">
+        <div class="barra">
+          <div class="info"><h2 style="margin:0">Relatórios Pró-Frotas</h2>
+            <div class="pequeno" id="pInfo"></div></div>
+          <button class="btn lar" id="pGerarTodas">Gerar agora (todas)</button>
+          <button class="btn sec" id="pAnexar" title="Robô desligado ou portal travado: anexe aqui os relatórios baixados do portal">📎 Anexar relatórios</button>
+          <button class="btn sec peq" id="pAtualizar">Atualizar</button>
+        </div>
+        <div id="pDesligado"></div>
+        <div class="grade" id="pContas"></div>
+      </div>
+      <div class="cartao">
+        <div class="barra">
+          <div class="info"><h2 style="margin:0">Conferir pendentes no SharePoint</h2>
+            <div class="pequeno" id="cfInfo"></div></div>
+          <button class="btn sec" id="pConferir">Conferir agora</button>
+        </div>
+        <div id="cfUltima" class="pequeno"></div>
+        <div class="barra" style="margin:14px 0 0;border-top:1px solid var(--linha);padding-top:12px">
+          <span class="info pequeno">Gerar e anexar os relatórios de uma data passada (as 3 contas):</span>
+          <input type="date" id="gdData" style="width:auto">
+          <button class="btn lar peq" id="gdGerar">Gerar e anexar</button>
+        </div>
+      </div>
+      <div class="cartao">
+        <h2>Histórico</h2>
+        <div class="rolagem"><table><thead><tr><th>Data</th><th>Conta</th><th>Tipo</th><th>Situação</th><th>Início</th><th>Fim</th><th>Arquivos</th><th>SharePoint</th><th>Mensagem</th><th>Observação</th></tr></thead>
+          <tbody id="pHist"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="tContas" class="esconder">
+      <div class="cartao">
+        <div class="barra"><h2 class="info" style="margin:0">Contas do Pró-Frotas</h2><button class="btn lar peq" id="cNova">Nova conta</button></div>
+        <p class="pequeno" style="margin-top:-4px">A senha fica guardada protegida no servidor e nunca aparece na planilha nem nesta tela. Deixe o campo em branco para manter a atual.</p>
+        <div class="rolagem"><table><thead><tr><th>Nome</th><th>Login</th><th>Senha</th><th>Arquivos</th><th>Ativa</th><th>Atualizada</th><th></th></tr></thead><tbody id="cLista"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="tNotas" class="esconder">
+      <div class="cartao">
+        <h2>Anotações</h2>
+        <p class="pequeno" style="margin-top:-4px">Para a equipe: combinados, pendências com o portal, o que falta conferir. Observações de cada relatório ficam no Histórico (coluna Observação).</p>
+        <div class="form-col" style="max-width:none"><textarea id="nTxt" rows="3" placeholder="Escreva a anotação…"></textarea></div>
+        <div class="barra" style="margin-top:10px"><button class="btn lar peq" id="nSalvar">Salvar anotação</button><label class="pequeno"><input type="checkbox" id="nRes" style="width:auto"> Mostrar resolvidas</label><span class="info"></span></div>
+        <div id="nLista"><p class="pequeno">Carregando…</p></div>
+      </div>
+    </section>
+
+    <section id="tConfig" class="esconder">
+      <div class="cartao">
+        <h2>Configurações</h2>
+        <div class="form-col">
+          <label>Horário da rotina <span>HH:MM, horário de Brasília</span><input id="k_HORARIO_RELATORIOS" placeholder="08:30"></label>
+          <label>Dias da semana <span>1 = segunda … 6 = sábado, 7 = domingo, separados por vírgula</span><input id="k_DIAS_RELATORIOS" placeholder="1,2,3,4,5"></label>
+          <label>Feriados <span>dd/mm/aaaa, separados por vírgula. Neles a rotina não roda e a data inicial pula o dia.</span><textarea id="k_FERIADOS" rows="2"></textarea></label>
+          <label>Horário da conferência de pendentes <span>HH:MM. O robô olha as pastas de data do SharePoint e envia o que faltar</span><input id="k_HORARIO_CONFERIR" placeholder="08:59"></label>
+          <label>Gerar datas sem relatório automaticamente<select id="k_GERAR_FALTANTES"><option value="NAO">Não (só avisa; gero pelo botão)</option><option value="SIM">Sim (a conferência já manda gerar e anexar)</option></select></label>
+          <label>Dias para trás na conferência <span>Quantas pastas de data anteriores conferir</span><input id="k_DIAS_CONFERIR" placeholder="7"></label>
+          <label>Pasta do OneDrive no DP002 <span>Onde o robô cria "dd.mm.aaaa - RELATÓRIOS"</span><textarea id="k_PASTA_ONEDRIVE" rows="3"></textarea></label>
+          <label>Link da pasta pro_frota_fretebras no SharePoint <span>Abra a pasta no navegador e copie o endereço</span><textarea id="k_SP_LINK" rows="3"></textarea></label>
+          <label>Enviar ao SharePoint<select id="k_SP_ENVIAR"><option value="SIM">Sim</option><option value="NAO">Não (só OneDrive)</option></select></label>
+          <label>E-mails do operador <span>Recebem o resumo do dia</span><input id="k_EMAIL_OPERADOR" type="text"></label>
+          <label>E-mails do auditor <span>Recebem o resumo e os alertas</span><input id="k_EMAIL_AUDITOR" type="text"></label>
+          <label>E-mails da TI <span>Recebem os alertas de erro do robô</span><input id="k_EMAIL_TI" type="text"></label>
+          <label>Webhook do Teams (opcional) <span>Fluxo do Power Automate "Quando uma solicitação HTTP é recebida" → postar no chat</span><input id="k_TEAMS_WEBHOOK" type="text"></label>
+   <label>Responsáveis por atualizar preços (Pró-Frotas) <span>Nomes separados por vírgula; aparecem no aviso do Teams quando o portal pedir atualização de preços. Ex.: Caio Ramos, Igor Nascimento</span><input id="k_RESP_PRECO" type="text" placeholder="Caio Ramos, Igor Nascimento"></label>
+          <label>Webhook do chat "Pró-Frotas – Atualizar preços" (Teams) <span>Fluxo "Enviar alertas de webhook para um chat" criado no chat com Caio e Igor. Quando o portal pedir para atualizar preços, eles recebem a mensagem marcados (@)</span><input id="k_PRECO_WEBHOOK" type="text"></label>
+          <div><button class="btn lar" id="kSalvar">Salvar configurações</button></div>
+          <div class="msg" id="kMsg"></div>
+        </div>
+      </div>
+      <div class="cartao">
+        <h2>Registro de alterações</h2>
+        <div class="rolagem"><table><thead><tr><th>Data</th><th>Usuário</th><th>Ação</th><th>Detalhe</th></tr></thead><tbody id="kReg"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dConta">
+  <h3 id="dcTitulo">Conta</h3>
+  <div class="form-col">
+    <label>Nome<input id="dcNome" placeholder="ex.: Abasteça"></label>
+    <label>Login (e-mail do Pró-Frotas)<input id="dcLogin" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <label>Senha <span id="dcSenhaInfo"></span><input id="dcSenha" type="password" autocomplete="new-password" placeholder="deixe em branco para manter"></label>
+    <label>Nome do arquivo de VENDAS<input id="dcVendas"></label>
+    <label>Nome do arquivo de PAGAMENTOS<input id="dcPag"></label>
+    <label>Situação<select id="dcAtiva"><option value="1">Ativa</option><option value="0">Desligada</option></select></label>
+  </div>
+  <div class="msg erro" id="dcMsg"></div>
+  <div class="acoes"><button class="btn sec" id="dcCanc">Cancelar</button><button class="btn lar" id="dcSalvar">Salvar</button></div>
+</dialog>
+
+<dialog id="dAnexar">
+  <h3>Anexar relatórios</h3>
+  <p class="pequeno" style="margin-top:-6px">Use quando o robô estiver desligado ou o portal travar: baixe no Pró-Frotas e anexe aqui. O app guarda e, quando o robô ligar, ele salva na pasta do dia do OneDrive e envia ao SharePoint (sem entrar no portal).</p>
+  <div class="form-col" style="max-width:none">
+    <label>Conta<select id="daConta"></select></label>
+    <label>Data dos relatórios <span>a pasta do dia (dd.mm.aaaa - RELATÓRIOS)</span><input type="date" id="daData"></label>
+    <div class="drop" id="daDrop">📎 Toque para escolher ou arraste aqui: planilha de VENDAS, planilha de PAGAMENTOS e as imagens das PENDÊNCIAS</div>
+    <input type="file" id="daArq" multiple accept=".xlsx,.xls,.csv,.png,.jpg,.jpeg,.pdf" style="display:none">
+    <div class="rolagem"><table class="arqs"><tbody id="daLista"></tbody></table></div>
+  </div>
+  <div class="msg" id="daMsg"></div>
+  <div class="acoes"><button class="btn sec" id="daCanc">Cancelar</button><button class="btn lar" id="daOk">Anexar</button></div>
+</dialog>
+
+<dialog id="dObs">
+  <h3 id="doTit">Observação</h3>
+  <div id="doLista"></div>
+  <div class="form-col" style="max-width:none"><textarea id="doTxt" rows="3" placeholder="Escreva a observação deste relatório…"></textarea></div>
+  <div class="msg" id="doMsg"></div>
+  <div class="acoes"><button class="btn sec" id="doCanc">Fechar</button><button class="btn lar" id="doOk">Salvar</button></div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let FALTANTES = [];
+let SESSAO = null, PERFIL = '', timer = null, CONTAS = [], USUARIOS = [];
+function guardar(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+function lerG(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+async function api(acao, dados, tent) {
+  const tok = LU.token();
+  if (!tok) { await LU.entrar(); return api(acao, dados, tent); }
+  let r;
+  try { r = await fetch(window.SERVIDOR_RELATORIOS, { method: 'POST', body: JSON.stringify(Object.assign({}, dados || {}, { lu: tok, acao: acao })) }); }
+  catch (e) { if (!tent) { await new Promise(z => setTimeout(z, 1500)); return api(acao, dados, 1); } throw new Error('Sem conexão com o servidor. Confira a internet.'); }
+  let j; try { j = await r.json(); } catch (e) { throw new Error('O servidor respondeu de um jeito inesperado. Tente de novo.'); }
+  if (j && j.sessaoInvalida) { await LU.expirou(); return api(acao, dados, tent); }
+  if (j && j.semAcesso) { semAcesso(j.erro); throw new Error(j.erro); }
+  return j;
+}
+function semAcesso(m) { $('vApp').classList.add('esconder'); $('vLogin').classList.remove('esconder'); $('lMsg').textContent = m; }
+
+// ---------------- login (login único dos apps do posto)
+function abrirApp(nome) {
+  $('vLogin').classList.add('esconder'); $('vApp').classList.remove('esconder');
+  $('tUser').textContent = nome + ' · ' + PERFIL.toLowerCase();
+  document.querySelectorAll('.so-aud').forEach(b => b.classList.toggle('esconder', ['AUDITOR', 'TI'].indexOf(PERFIL) < 0));
+  tela('painel');
+}
+function sair() { LU.sair(); }
+
+function tela(n) {
+  ['painel', 'contas', 'notas', 'config'].forEach(t => $('t' + t[0].toUpperCase() + t.slice(1)).classList.toggle('esconder', t !== n));
+  document.querySelectorAll('#menu button[data-tela]').forEach(b => { if (b.dataset.tela === n) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  clearInterval(timer);
+  if (n === 'painel') { carregarPainel(); timer = setInterval(carregarPainel, 8000); }
+  if (n === 'contas') carregarContas();
+  if (n === 'notas') carregarNotas();
+  if (n === 'config') carregarConfig();
+}
+
+// ---------------- painel
+const dBR = s => s ? s.split('-').reverse().join('/') : '';
+async function carregarPainel() {
+  let r;
+  try { r = await api('app_painel'); } catch (e) { return; }
+  if (!r.ok) { $('pAlerta').innerHTML = '<div class="alerta erro">' + esc(r.erro) + '</div>'; return; }
+  CONTAS = r.contas; OBS = r.obs || {}; ROBO_ON = !!r.roboOnline;
+  $('notN').style.display = r.semAnotar ? '' : 'none'; $('notN').textContent = r.semAnotar || '';
+  const robo = $('tRobo');
+  robo.className = 'sinal ' + (r.roboOnline ? 'on' : 'off');
+  robo.textContent = r.roboOnline ? 'Robô ligado' : 'Robô parado';
+  robo.title = 'Último sinal: ' + (r.roboVisto || 'nunca') + (r.roboVersao ? ' · versão ' + r.roboVersao : '');
+  const naFila = r.contas.some(c => c.hoje && c.hoje.status === 'AGUARDANDO') || r.historico.some(h => h.status === 'AGUARDANDO');
+  $('pAlerta').innerHTML = r.roboOnline ? '' : '<div class="alerta erro">O robô do DP002 não dá sinal desde ' + esc(r.roboVisto || 'a instalação') +
+    '. Confira se o computador está ligado e se a janela "Robô Recolha NF-e" está aberta.' + (naFila ? '<br><b>Há relatórios na fila: ligue o robô ou anexe aqui os relatórios para o app concluir a importação.</b> <button class="btn lar peq" onclick="abrirAnexar()">📎 Anexar relatórios</button>' : '') + '</div>';
+  const p = r.periodos;
+  $('pInfo').textContent = (r.rotinaHoje ? 'Rotina hoje às ' + r.horario : 'Hoje não tem rotina agendada') +
+    ' · VENDAS ' + dBR(p.vendaIni) + ' a ' + dBR(p.vendaFim) + ' · PAGAMENTOS ' + dBR(p.pagIni) + ' a ' + dBR(p.pagFim);
+  $('pContas').innerHTML = r.contas.filter(c => c.ativa).map(c => {
+    const h = c.hoje, st = h ? h.status : 'NADA';
+    const rotulo = { NADA: 'Ainda não gerado hoje', AGUARDANDO: 'Na fila do robô', EXECUTANDO: 'Gerando agora', OK: 'Concluído', PARCIAL: 'Concluído com pendência', ERRO: 'Erro' }[st] || st;
+    return '<div class="conta"><h3>' + esc(c.nome) + '</h3><div class="login">' + esc(c.login) + (c.temSenha ? '' : ' · <b style="color:var(--erro)">sem senha</b>') + '</div>' +
+      '<span class="chip ' + st + '">' + rotulo + '</span>' + barraProgresso(h) +
+      (h && st !== 'EXECUTANDO' ? '<p class="pequeno" style="margin:8px 0 0">' + esc(h.fim || h.inicio || '') + (h.arquivos.length ? ' · ' + h.arquivos.length + ' arquivo(s)' : '') +
+        (h.mensagem ? '<br>' + esc(h.mensagem) : '') + '</p>' : '') +
+      obsResumo(h ? 'EX:' + h.id : 'CT:' + c.id + '|' + r.periodos.dataSp) +
+      '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sec peq" data-gerar="' + esc(c.id) + '"' + (h && ['AGUARDANDO', 'EXECUTANDO'].indexOf(st) >= 0 ? ' disabled' : '') + '>Gerar agora</button>' +
+      '<button class="btn sec peq" data-anexar="' + esc(c.id) + '"' + (h && st === 'EXECUTANDO' ? ' disabled' : '') + '>📎 Anexar</button>' +
+      '<button class="btn sec peq" data-obs="' + esc(h ? 'EX:' + h.id : 'CT:' + c.id + '|' + r.periodos.dataSp) + '" data-tit="' + esc(c.nome + ' · ' + dBR(h ? h.data : r.periodos.dataSp)) + '">📝 Observação</button></div></div>';
+  }).join('') || '<p class="pequeno">Nenhuma conta ativa. Cadastre em Contas.</p>';
+  const cf = r.conferir;
+  $('cfInfo').textContent = 'Todo dia de rotina às ' + (r.horarioConferir || '—') + ', olhando ' + (r.diasConferir || 7) + ' dia(s) para trás' +
+    (r.spEnviar === 'SIM' ? '' : ' · envio ao SharePoint DESLIGADO: só simula');
+  const faltas = cf ? cf.arquivos.filter(a => a.tipo === 'SEM_RELATORIO') : [];
+  const nomeConta = id => (r.contas.find(c => c.id === id) || {}).nome || id;
+  const semRel = faltas.map(a => a.nome + (a.conta ? ' (' + nomeConta(a.conta) + ')' : '')).map(x => x.replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3/$2/$1'));
+  FALTANTES = faltas;
+  $('cfUltima').innerHTML = cf ? '<span class="chip ' + esc(cf.status) + '">' + esc(cf.status) + '</span> ' + barraProgresso(cf) +
+    (['AGUARDANDO', 'EXECUTANDO'].indexOf(cf.status) < 0 ? '<p style="margin:8px 0 0"><b>' + esc(cf.sharepoint || '') + '</b><br>' + esc(cf.fim || '') + ' · ' + esc(cf.mensagem || '') + '</p>' +
+      (semRel.length ? '<p style="margin:8px 0 0"><b style="color:var(--erro)">Sem relatório: ' + esc(semRel.join(', ')) + '</b> ' +
+        (r.gerarFaltantes === 'SIM' ? '(o robô já colocou na fila)' : '<button class="btn lar peq" id="cfGerarFaltantes">Gerar e anexar estas datas</button>') + '</p>' : '') : '') : 'Ainda não rodou.';
+  $('pConferir').disabled = !!(cf && ['AGUARDANDO', 'EXECUTANDO'].indexOf(cf.status) >= 0);
+  const nome = id => id === 'CONFERIR' ? 'Conferir pendentes' : ((r.contas.find(c => c.id === id) || {}).nome || id);
+  $('pHist').innerHTML = r.historico.map(h => '<tr><td>' + dBR(h.data) + '</td><td>' + esc(nome(h.conta)) + '</td><td>' + esc(h.tipo) + (h.por ? '<div class="pequeno">' + esc(h.por) + '</div>' : '') +
+    '</td><td><span class="chip ' + esc(h.status) + '">' + esc(h.status) + '</span></td><td>' + esc(h.inicio) + '</td><td>' + esc(h.fim) + '</td><td>' +
+    h.arquivos.map(a => esc(a.nome) + (a.linhas != null ? ' (' + a.linhas + ' linhas)' : '')).join('<br>') + '</td><td>' + esc(h.sharepoint) + '</td><td>' + esc(h.mensagem) + '</td><td>' + obsResumo('EX:' + h.id, true) +
+    '<button class="btn sec peq" data-obs="EX:' + esc(h.id) + '" data-tit="' + esc(nome(h.conta) + ' · ' + dBR(h.data)) + '">📝</button></td></tr>').join('') ||
+    '<tr><td colspan="10" class="pequeno">Nenhuma execução ainda.</td></tr>';
+}
+function barraProgresso(h) {
+  if (!h || ['AGUARDANDO', 'EXECUTANDO'].indexOf(h.status) < 0) return '';
+  if (h.status === 'AGUARDANDO') return '<div class="progresso"><div class="trilho"><div class="barra-p" style="width:3%"></div></div><div class="etapa">' + (ROBO_ON ? 'Na fila: o robô começa em até 30 segundos' : 'Na fila, mas o robô está desligado: ligue o robô ou anexe aqui os relatórios') + '</div></div>';
+  const m = /^(\d+)\/(\d+)\s*·\s*(.*)$/.exec(h.mensagem || '');
+  const pct = m ? Math.round(100 * (Number(m[1]) - 0.5) / Number(m[2])) : 5;
+  const txt = m ? 'Etapa ' + m[1] + ' de ' + m[2] + ': ' + m[3] : (h.mensagem || 'Começando');
+  return '<div class="progresso"><div class="trilho"><div class="barra-p" style="width:' + pct + '%"></div></div><div class="etapa">' + esc(txt) + '</div><div class="pequeno">Início ' + esc(h.inicio || '') + '</div></div>';
+}
+function aviso(txt) {
+  const d = document.createElement('div'); d.className = 'aviso-topo'; d.textContent = txt;
+  document.body.appendChild(d); setTimeout(() => d.remove(), 4000);
+}
+async function gerar(conta) {
+  const r = await api('app_gerarAgora', { conta: conta || '' });
+  if (r.ok && r.roboDesligado) avisoRobo(r.msg, conta); else aviso(r.ok ? r.msg : r.erro);
+  carregarPainel();
+}
+function avisoRobo(msg, conta) {
+  $('pDesligado').innerHTML = '<div class="alerta erro">' + esc(msg) + ' <button class="btn lar peq" onclick="abrirAnexar(\'' + esc(conta || '') + '\')">📎 Anexar relatórios</button></div>';
+  setTimeout(() => { $('pDesligado').innerHTML = ''; }, 120000);
+}
+
+// ---------------- contas
+async function carregarContas() {
+  const r = await api('app_contas'); if (!r.ok) return aviso(r.erro);
+  CONTAS = r.contas;
+  $('cLista').innerHTML = r.contas.map(c => '<tr><td><b>' + esc(c.nome) + '</b></td><td>' + esc(c.login) + '</td><td>' + (c.temSenha ? 'cadastrada' : '<b style="color:var(--erro)">falta</b>') +
+    '</td><td class="pequeno">' + esc(c.arqVendas) + '<br>' + esc(c.arqPag) + '</td><td>' + (c.ativa ? 'Sim' : 'Não') + '</td><td class="pequeno">' + esc(c.atualizado) + '<br>' + esc(c.por) +
+    '</td><td><button class="btn sec peq" data-conta="' + esc(c.id) + '">Editar</button></td></tr>').join('');
+}
+let contaEdit = null;
+function abrirConta(id) {
+  contaEdit = CONTAS.find(c => c.id === id) || null;
+  const c = contaEdit || {};
+  $('dcTitulo').textContent = contaEdit ? 'Editar conta' : 'Nova conta';
+  $('dcNome').value = c.nome || ''; $('dcLogin').value = c.login || ''; $('dcSenha').value = '';
+  $('dcSenhaInfo').textContent = contaEdit ? (c.temSenha ? '(cadastrada; em branco = manter)' : '(falta cadastrar)') : '';
+  $('dcVendas').value = c.arqVendas || ''; $('dcPag').value = c.arqPag || ''; $('dcAtiva').value = c.ativa === false ? '0' : '1';
+  $('dcMsg').textContent = ''; $('dConta').showModal();
+}
+async function salvarConta() {
+  $('dcSalvar').disabled = true; $('dcMsg').textContent = '';
+  try {
+    const r = await api('app_salvarConta', { conta: { id: contaEdit && contaEdit.id, nome: $('dcNome').value, login: $('dcLogin').value, senha: $('dcSenha').value,
+      arqVendas: $('dcVendas').value, arqPag: $('dcPag').value, ativa: $('dcAtiva').value === '1' } });
+    if (!r.ok) { $('dcMsg').textContent = r.erro; return; }
+    $('dConta').close(); carregarContas();
+  } finally { $('dcSalvar').disabled = false; $('dcSenha').value = ''; }
+}
+
+// ---------------- configurações
+const CHAVES = ['HORARIO_CONFERIR', 'DIAS_CONFERIR', 'GERAR_FALTANTES', 'HORARIO_RELATORIOS', 'DIAS_RELATORIOS', 'FERIADOS', 'PASTA_ONEDRIVE', 'SP_LINK', 'SP_ENVIAR', 'EMAIL_OPERADOR', 'EMAIL_AUDITOR', 'EMAIL_TI', 'TEAMS_WEBHOOK', 'RESP_PRECO', 'PRECO_WEBHOOK'];
+async function carregarConfig() {
+  const r = await api('app_config'); if (!r.ok) return aviso(r.erro);
+  CHAVES.forEach(k => { $('k_' + k).value = r.config[k] || (k === 'SP_ENVIAR' ? 'SIM' : k === 'GERAR_FALTANTES' ? 'NAO' : ''); });
+  const g = await api('app_registro');
+  if (g.ok) $('kReg').innerHTML = g.registro.map(x => '<tr><td class="pequeno">' + esc(x['Data']) + '</td><td>' + esc(x['Usuário']) + '</td><td>' + esc(x['Ação']) + '</td><td class="pequeno">' + esc(x['Detalhe']) + '</td></tr>').join('');
+}
+async function salvarConfig() {
+  const c = {}; CHAVES.forEach(k => c[k] = $('k_' + k).value);
+  $('kMsg').className = 'msg'; $('kMsg').textContent = 'Salvando…';
+  try {
+    const r = await api('app_salvarConfig', { config: c });
+    $('kMsg').className = 'msg ' + (r.ok ? 'ok' : 'erro'); $('kMsg').textContent = r.ok ? 'Salvo. O robô usa os novos valores na próxima execução.' : r.erro;
+  } catch (e) { $('kMsg').className = 'msg erro'; $('kMsg').textContent = e.message; }
+}
+
+// ---------------- eventos
+$('bApps').onclick = () => LU.menuApps();
+document.querySelectorAll('#menu button[data-tela]').forEach(b => b.onclick = () => tela(b.dataset.tela));
+$('pGerarTodas').onclick = () => gerar('');
+$('pAtualizar').onclick = carregarPainel;
+async function gerarDatas(datas, conta) {
+  const r = await api('app_gerarDatas', { datas: datas, conta: conta || '' });
+  if (r.ok && r.roboDesligado) avisoRobo(r.msg, conta); else aviso(r.ok ? r.msg : r.erro); carregarPainel();
+}
+async function gerarFaltantes() {
+  for (const f of FALTANTES) await api('app_gerarDatas', { datas: [f.nome], conta: f.conta || '' });
+  aviso(FALTANTES.length + ' pendência(s) na fila do robô.'); carregarPainel();
+}
+$('gdGerar').onclick = () => { if ($('gdData').value) gerarDatas([$('gdData').value]); else aviso('Escolha a data.'); };
+$('cfUltima').onclick = e => { if (e.target.id === 'cfGerarFaltantes') gerarFaltantes(); };
+$('pConferir').onclick = async () => { const r = await api('app_conferirAgora'); aviso(r.ok ? r.msg : r.erro); carregarPainel(); };
+$('pContas').onclick = e => { const b = e.target.closest('[data-gerar]'); if (b) gerar(b.dataset.gerar); const a = e.target.closest('[data-anexar]'); if (a) abrirAnexar(a.dataset.anexar); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-obs]'); if (b) abrirObs(b.dataset.obs, b.dataset.tit); });
+$('pAnexar').onclick = () => abrirAnexar('');
+$('cNova').onclick = () => abrirConta(null);
+$('cLista').onclick = e => { const b = e.target.closest('[data-conta]'); if (b) abrirConta(b.dataset.conta); };
+$('dcCanc').onclick = () => $('dConta').close(); $('dcSalvar').onclick = salvarConta;
+$('kSalvar').onclick = salvarConfig;
+
+
+// ---------------- 11/12/2026: observações, anotações e anexar relatórios
+let OBS = {}, ROBO_ON = true, NOTAS = [], OBS_REF = '';
+function obsResumo(ref, curto) {
+  const l = (OBS[ref] || []); if (!l.length) return '';
+  const u = l[l.length - 1];
+  return '<div class="obsl">📝 ' + (l.length > 1 ? '<b>' + l.length + '</b> · ' : '') + esc(String(u.texto).slice(0, curto ? 60 : 140)) + ' <span class="pequeno">(' + esc(u.quem) + ')</span></div>';
+}
+function notaHtml(a) {
+  return '<div class="nota' + (a.resolvido ? ' res' : '') + '"><div style="white-space:pre-wrap">' + esc(a.texto) + '</div><div class="q">' + esc(a.quem) + ' · ' + esc(a.em) +
+    ' · <a href="#" data-nres="' + esc(a.id) + '" data-on="' + (a.resolvido ? '0' : '1') + '">' + (a.resolvido ? 'reabrir' : '✓ resolvida') + '</a> · <a href="#" data-napg="' + esc(a.id) + '">apagar</a></div></div>';
+}
+async function carregarNotas() {
+  const r = await api('app_anotacoes'); if (!r.ok) return aviso(r.erro);
+  NOTAS = r.anotacoes || []; desenharNotas();
+}
+function desenharNotas() {
+  const l = NOTAS.filter(a => !a.ref && ($('nRes').checked || !a.resolvido));
+  $('nLista').innerHTML = l.map(notaHtml).join('') || '<p class="pequeno">Nenhuma anotação em aberto.</p>';
+}
+async function salvarNota() {
+  const tx = $('nTxt').value.trim(); if (!tx) return aviso('Escreva a anotação.');
+  const r = await api('app_anotar', { ref: '', texto: tx }); if (!r.ok) return aviso(r.erro);
+  $('nTxt').value = ''; aviso('Anotação salva.'); carregarNotas();
+}
+async function acaoNota(e) {
+  const a = e.target.closest('[data-nres]'), b = e.target.closest('[data-napg]'); if (!a && !b) return; e.preventDefault();
+  if (a) await api('app_resolverAnotacao', { id: a.dataset.nres, on: a.dataset.on === '1' });
+  if (b) { if (!confirm('Apagar esta anotação?')) return; const r = await api('app_apagarAnotacao', { id: b.dataset.napg }); if (!r.ok) aviso(r.erro); }
+  await carregarNotas(); if ($('dObs').open) abrirObs(OBS_REF, $('doTit').dataset.tit); carregarPainel();
+}
+async function abrirObs(ref, tit) {
+  OBS_REF = ref; $('doTit').textContent = 'Observação · ' + (tit || ''); $('doTit').dataset.tit = tit || ''; $('doMsg').textContent = '';
+  if (!NOTAS.length) { try { await carregarNotas(); } catch (e) {} }
+  const l = NOTAS.filter(a => a.ref === ref);
+  $('doLista').innerHTML = l.map(notaHtml).join('') || '<p class="pequeno">Sem observação ainda.</p>';
+  if (!$('dObs').open) $('dObs').showModal();
+}
+async function salvarObs() {
+  const tx = $('doTxt').value.trim(); if (!tx) { $('doMsg').className = 'msg erro'; $('doMsg').textContent = 'Escreva a observação.'; return; }
+  const r = await api('app_anotar', { ref: OBS_REF, texto: tx });
+  if (!r.ok) { $('doMsg').className = 'msg erro'; $('doMsg').textContent = r.erro; return; }
+  $('doTxt').value = ''; await carregarNotas(); abrirObs(OBS_REF, $('doTit').dataset.tit); carregarPainel();
+}
+// anexar relatórios baixados do portal
+let ANX = [];
+const TIPO_N = { VENDAS: 'VENDAS', PAGAMENTOS: 'PAGAMENTOS', PENDENCIAS: 'PENDÊNCIAS (imagem)' };
+function tipoDe(nome) { const n = String(nome).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); if (/PEND/.test(n) || /\.(PNG|JPE?G|PDF)$/.test(n)) return 'PENDENCIAS'; if (/PAGAMENT|REEMBOLS|FINANCEIRO/.test(n)) return 'PAGAMENTOS'; return 'VENDAS'; }
+function abrirAnexar(conta) {
+  ANX = []; $('daMsg').textContent = ''; $('daMsg').className = 'msg';
+  $('daConta').innerHTML = CONTAS.filter(c => c.ativa).map(c => '<option value="' + esc(c.id) + '"' + (c.id === conta ? ' selected' : '') + '>' + esc(c.nome) + '</option>').join('');
+  const hoje = new Date(); $('daData').value = hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0') + '-' + String(hoje.getDate()).padStart(2, '0');
+  desenharAnx(); $('dAnexar').showModal();
+}
+function desenharAnx() {
+  $('daLista').innerHTML = ANX.map((a, i) => '<tr><td>' + esc(a.nome) + '<div class="pequeno">' + Math.max(1, Math.round(a.tam / 1024)) + ' KB</div></td><td><select data-anxt="' + i + '">' +
+    Object.keys(TIPO_N).map(k => '<option value="' + k + '"' + (k === a.tipo ? ' selected' : '') + '>' + TIPO_N[k] + '</option>').join('') + '</select></td><td><button class="btn sec peq" data-anxx="' + i + '">✕</button></td></tr>').join('');
+  const falta = ['VENDAS', 'PAGAMENTOS', 'PENDENCIAS'].filter(t => !ANX.some(a => a.tipo === t));
+  if (ANX.length) { $('daMsg').className = 'msg' + (falta.length ? '' : ' ok'); $('daMsg').textContent = falta.length ? 'Falta: ' + falta.map(t => TIPO_N[t]).join(', ') + ' (pode anexar assim mesmo).' : 'Tudo certo: VENDAS, PAGAMENTOS e PENDÊNCIAS.'; }
+}
+function lerB64(f) { return new Promise((ok, er) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = er; r.readAsDataURL(f); }); }
+function addArquivos(fs) { [...fs].forEach(f => ANX.push({ f, nome: f.name, tam: f.size, tipo: tipoDe(f.name), mime: f.type })); $('daArq').value = ''; desenharAnx(); }
+async function enviarAnexos() {
+  if (!ANX.length) { $('daMsg').className = 'msg erro'; $('daMsg').textContent = 'Escolha os arquivos.'; return; }
+  if (ANX.some(a => a.tam > 20 * 1024 * 1024)) { $('daMsg').className = 'msg erro'; $('daMsg').textContent = 'Arquivo maior que 20 MB.'; return; }
+  $('daOk').disabled = true; $('daMsg').className = 'msg'; $('daMsg').textContent = 'Enviando…';
+  try {
+    const arquivos = []; for (const a of ANX) arquivos.push({ nome: a.nome, tipo: a.tipo, mime: a.mime, b64: await lerB64(a.f) });
+    const r = await api('app_anexarRelatorios', { conta: $('daConta').value, data: $('daData').value, arquivos });
+    if (!r.ok) { $('daMsg').className = 'msg erro'; $('daMsg').textContent = r.erro; return; }
+    $('dAnexar').close(); aviso(r.msg); $('pDesligado').innerHTML = '<div class="alerta">' + esc(r.msg) + '</div>'; setTimeout(() => { $('pDesligado').innerHTML = ''; }, 60000); carregarPainel();
+  } catch (e) { $('daMsg').className = 'msg erro'; $('daMsg').textContent = e.message; }
+  finally { $('daOk').disabled = false; }
+}
+$('daDrop').onclick = () => $('daArq').click();
+$('daArq').onchange = e => addArquivos(e.target.files);
+['dragover', 'dragenter'].forEach(ev => $('daDrop').addEventListener(ev, e => { e.preventDefault(); $('daDrop').classList.add('on'); }));
+['dragleave', 'drop'].forEach(ev => $('daDrop').addEventListener(ev, e => { e.preventDefault(); $('daDrop').classList.remove('on'); if (ev === 'drop') addArquivos(e.dataTransfer.files); }));
+$('daLista').onchange = e => { const s = e.target.closest('[data-anxt]'); if (s) { ANX[+s.dataset.anxt].tipo = s.value; desenharAnx(); } };
+$('daLista').onclick = e => { const b = e.target.closest('[data-anxx]'); if (b) { ANX.splice(+b.dataset.anxx, 1); desenharAnx(); } };
+$('daCanc').onclick = () => $('dAnexar').close(); $('daOk').onclick = enviarAnexos;
+$('doCanc').onclick = () => $('dObs').close(); $('doOk').onclick = salvarObs;
+$('nSalvar').onclick = salvarNota; $('nRes').onchange = desenharNotas;
+$('nLista').onclick = acaoNota; $('doLista').onclick = acaoNota;
+
+// ---------------- início: login único
+(async function iniciar() {
+  LU.config({ app: 'relatorios', nome: 'Relatórios Pró-Frotas', servidor: window.API_URL_LOGIN, aoMudar: x => { if (!x) location.reload(); } });
+  if (!LU.sessao()) await LU.entrar();
+  try {
+    const r = await api('eu');
+    if (!r.ok) { if (!$('vApp').classList.contains('esconder') || !r.semAcesso) semAcesso(r.erro); return; }
+    PERFIL = r.perfil; abrirApp(r.nome);
+  } catch (e) { if ($('vLogin').classList.contains('esconder')) semAcesso(e.message); }
+})();
+</script>
+</body>
+</html>
