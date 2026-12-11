@@ -2,9 +2,9 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.14.0';
+const VERSAO='1.15.0'; // 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
 const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
-const PAPEIS=['lider','gerente','triagem','pista'];
+const PAPEIS=['lider','gerente','triagem','pista','auditoria','financeiro'];
 const PR=()=>PropertiesService.getScriptProperties();
 function ss_(){ const id=PR().getProperty('PLANILHA_ID'); if(id) return SpreadsheetApp.openById(id);
   const ss=SpreadsheetApp.create('Parciais de Venda – Controle'); PR().setProperty('PLANILHA_ID',ss.getId());
@@ -134,7 +134,7 @@ function acao_(b){ const A=b.action;
     if(A==='usuarios'){ gerente_(a,b.posto); return usuarios_(b.posto); }
     if(A==='logins'){ gerente_(a,b.posto); return loginsPosto_(String(b.posto)); }
     if(A==='loginExcluir'){ gerente_(a,b.posto); return loginExcluir_(String(b.posto),String(b.codigo||'')); }
-    if(A==='usuarioSave'){ gerente_(a,b.posto); const u=String(b.usuario||'').trim().toLowerCase(); if(!/^[a-z0-9._-]{3,30}$/.test(u)) throw erro_('Usuário: 3 a 30 letras ou números, sem espaço.');
+    if(A==='usuarioSave'){ gerente_(a,b.posto); const u=String(b.usuario||'').trim().toLowerCase(); if(!/^[a-z0-9._@-]{3,80}$/.test(u)) throw erro_('Usuário: 3 a 80 letras ou números, sem espaço (pode ser o e-mail).');
       if(PAPEIS.indexOf(b.papel)<0) throw erro_('Papel inválido.'); const row=achar_('Usuarios',u); let old=row?aba_('Usuarios').getRange(row,1,1,9).getValues()[0]:null;
       if(old&&String(old[1])!==String(b.posto)&&!a.admin) throw erro_('Este usuário já existe em outro posto.');  if(b.senhaNova&&String(b.senhaNova).length<6) throw erro_('A senha precisa ter 6 caracteres ou mais.');
       const h=b.senhaNova?hash_('u|'+u+'|'+b.senhaNova):String(old?old[5]:''); upsert_('Usuarios',u,[u,String(b.posto),String(b.nome||''),String(b.lider||''),b.papel,h,b.ativo===false?'NAO':'SIM',agora_(),String(b.codigo!==undefined?b.codigo:(old&&old[8])||'').trim()]); log_('usuarioSave',b.posto,u+(b.senhaNova?' (senha definida)':'')); return usuarios_(b.posto); }
@@ -369,10 +369,11 @@ function luUsuariosParciais_() {
 /** Perfil de cada app a partir do papel (Usuarios do Parciais) e da função (colaboradores). */
 function luPerfis_(papel, funcao) {
   const f = luNorm_(funcao);
-  if (papel === 'admin') return { parciais: 'admin', comanda: 'ADMIN', troca: 'ADMIN', encerrante: 'admin' };
-  if (papel === 'gerente' || /gerente/.test(f)) return { parciais: papel === 'gerente' ? 'gerente' : 'pista', comanda: 'GERENTE', troca: 'GERENTE', encerrante: 'gerente' };
-  if (papel === 'lider' || /lider|chefe|supervisor|encarregad/.test(f)) return { parciais: papel === 'lider' ? 'lider' : 'pista', comanda: 'LIDER', troca: 'IMPORTACAO', encerrante: 'lider' };
-  if (papel === 'triagem' || /triagem/.test(f)) return { parciais: papel === 'triagem' ? 'triagem' : 'pista', comanda: 'CAIXA', troca: 'IMPORTACAO', encerrante: '' };
+  if (papel === 'admin') return { parciais: 'admin', comanda: 'ADMIN', troca: 'ADMIN', encerrante: 'admin', recolha: 'sim' };
+  if (papel === 'auditoria' || papel === 'financeiro') return { parciais: papel, comanda: '', troca: '', encerrante: '', recolha: 'sim' };   // 1.15.0: escritório (login pelo e-mail)
+  if (papel === 'gerente' || /gerente/.test(f)) return { parciais: papel === 'gerente' ? 'gerente' : 'pista', comanda: 'GERENTE', troca: 'GERENTE', encerrante: 'gerente', recolha: 'sim' };
+  if (papel === 'lider' || /lider|chefe|supervisor|encarregad/.test(f)) return { parciais: papel === 'lider' ? 'lider' : 'pista', comanda: 'LIDER', troca: 'IMPORTACAO', encerrante: 'lider', recolha: 'sim' };
+  if (papel === 'triagem' || /triagem/.test(f)) return { parciais: papel === 'triagem' ? 'triagem' : 'pista', comanda: 'CAIXA', troca: 'IMPORTACAO', encerrante: '', recolha: 'sim' };
   if (/caixa/.test(f)) return { parciais: 'pista', comanda: 'CAIXA', troca: 'CAIXA', encerrante: '' };
   if (/troca|lubrific/.test(f)) return { parciais: 'pista', comanda: 'FRENTISTA', troca: 'TROCADOR', encerrante: '' };
   return { parciais: 'pista', comanda: 'FRENTISTA', troca: '', encerrante: '' };
@@ -388,13 +389,13 @@ function luPessoa_(codigo) {
   if (col && !col.ativo && !(us && us.ativo)) return null;
   if (!col && !(us && us.ativo)) return null;
   const papel = us && us.ativo ? us.papel : '';
-  const funcao = col ? col.funcao : (papel === 'gerente' ? 'Gerente' : papel === 'triagem' ? 'Triagem' : 'Líder');
+  const funcao = col ? col.funcao : (papel === 'gerente' ? 'Gerente' : papel === 'triagem' ? 'Triagem' : papel === 'auditoria' ? 'Auditoria' : papel === 'financeiro' ? 'Financeiro' : 'Líder');
   const p = {
     codigo: col ? col.cod : us.codigo, nome: (col && col.nome) || (us && us.nome) || codigo, posto: posto || (us && us.posto) || '',
     funcao: funcao, papel: papel, usuario: papel ? us.usuario : '', lider: (us && papel ? us.lider : '') || (col ? col.lider : ''), admin: false
   };
   p.perfis = luPerfis_(papel, funcao);
-  p.tipo = /^(gerente|lider|triagem)$/.test(papel) || /^(GERENTE|LIDER)$/.test(p.perfis.comanda) ? 'senha' : 'pin';
+  p.tipo = /^(gerente|lider|triagem|auditoria|financeiro)$/.test(papel) || /^(GERENTE|LIDER)$/.test(p.perfis.comanda) || /@/.test(p.codigo) ? 'senha' : 'pin';
   return p;
 }
 function luRegraSenha_(tipo, nova) {
@@ -502,6 +503,7 @@ function luLogin_(b, app) {
 }
 function luDestinoCodigo_(p) {
   if (p.admin) return 'apoio.escada@pichilau.com.br';
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(p.codigo))) return String(p.codigo);   // 1.15.0: login do escritório = o próprio e-mail recebe o código
   const c = luCfgs_()[p.posto] || {}, e = c.emailCodigos || {};
   return String(e[p.tipo] || e.senha || c.gerenteEmail || 'apoio.escada@pichilau.com.br').split(/[;,\s]+/).filter(function (x) { return /@/.test(x); })[0] || 'apoio.escada@pichilau.com.br';
 }
@@ -576,8 +578,8 @@ function loginsPosto_(posto){
   const uso={}; luLer_('LoginSessoes').forEach(x=>{ const c=x.Codigo.toLowerCase(); if(!uso[c]||x.UltimoUso>uso[c]) uso[c]=x.UltimoUso; });
   const cfg=luCfgs_()[posto]||{colaboradores:[]}, us=luUsuariosParciais_(), out=[], vistos={};
   const add=(cod,nome,funcao,colAtivo,u)=>{ const c=String(cod).toLowerCase(); if(!c||vistos[c]) return; vistos[c]=1;
-    const papel=u&&u.ativo?u.papel:'', pf=luPerfis_(papel,funcao||(papel==='gerente'?'Gerente':papel==='triagem'?'Triagem':papel==='lider'?'Líder':'')), r=senhas[c];
-    const tipo=/^(gerente|lider|triagem)$/.test(papel)||/^(GERENTE|LIDER)$/.test(pf.comanda)?'senha':'pin';
+    const papel=u&&u.ativo?u.papel:'', pf=luPerfis_(papel,funcao||(papel==='gerente'?'Gerente':papel==='triagem'?'Triagem':papel==='lider'?'Líder':papel==='auditoria'?'Auditoria':papel==='financeiro'?'Financeiro':'')), r=senhas[c];
+    const tipo=/^(gerente|lider|triagem|auditoria|financeiro)$/.test(papel)||/^(GERENTE|LIDER)$/.test(pf.comanda)||/@/.test(String(cod))?'senha':'pin';
     out.push({codigo:String(cod),nome,funcao:funcao||'',papel,usuario:u?u.usuario:'',lider:u?u.lider:'',perfis:pf,tipo,temSenha:!!(r&&(r.Hash||r.Extra)),provisoria:!!(r&&r.TrocarSenha==='SIM'),bloqueado:!!(r&&r.Ativo==='NAO'),colAtivo:colAtivo!==false,ultimoUso:uso[c]||''}); };
   cfg.colaboradores.forEach(k=>{ if(!k.cod) return; const u=us.find(x=>x.codigo&&x.codigo.toLowerCase()===String(k.cod).toLowerCase()); add(k.cod,k.nome,k.funcao,k.ativo,u); });
   us.filter(u=>u.codigo&&u.posto===posto).forEach(u=>add(u.codigo,u.nome,'',u.ativo,u));
