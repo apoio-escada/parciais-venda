@@ -1,4 +1,5 @@
-/* Login único 1.0.3 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA)
+/* Login único 1.1.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas)
+ * 1.1.0 (11/12/2026): apps Recolha NF-e e Relatórios Pró-Frotas no menu; login do escritório pelo e-mail (auditoria, financeiro).
  * Uso: <script src="https://apoio-escada.github.io/parciais-venda/login-unico.js"></script>
  *   LU.config({ app:'comanda', nome:'Comanda', servidor:URL_DO_SERVIDOR_DO_APP });
  *   const s = LU.sessao() || await LU.entrar();   // s = { tok, pessoa }
@@ -8,11 +9,15 @@
  */
 (function () {
   const CHAVE = 'pich_lu', BASE = 'https://apoio-escada.github.io/';
+  // Recolha NF-e e Relatórios Pró-Frotas: administrador, gerente, líder (pista ou caixa), triagem, auditoria e financeiro
+  function podeRecolha(p) { return !!p && (p.admin || /^(gerente|lider|triagem|auditoria|financeiro)$/.test(String(p.papel || '')) || /gerente|l[ií]der|chefe|supervis|triagem|auditor|financ/i.test(String(p.funcao || ''))); }
   const APPS = [
     { id: 'parciais', nome: 'Parciais de Venda', ic: '📊', url: BASE + 'parciais-venda/', pode: p => true },
     { id: 'comanda', nome: 'Comanda', ic: '🧾', url: BASE + 'comanda/', pode: p => !!(p.perfis && p.perfis.comanda) },
     { id: 'troca', nome: 'Troca de Óleo', ic: '🛢️', url: BASE + 'troca-oleo/', pode: p => !!(p.perfis && p.perfis.troca) },
     { id: 'encerrante', nome: 'Encerrante ARLA', ic: '💧', url: BASE + 'encerrante-arla/', pode: p => !!(p.perfis && p.perfis.encerrante) },
+    { id: 'recolha', nome: 'Recolha NF-e (portais)', ic: '📑', url: BASE + 'parciais-venda/recolha/', pode: podeRecolha },
+    { id: 'relatorios', nome: 'Relatórios Pró-Frotas', ic: '📈', url: BASE + 'parciais-venda/recolha/relatorios.html', pode: podeRecolha },
     { id: 'chat', nome: 'Chat (todos os apps)', ic: '💬', url: BASE + 'parciais-venda/chat.html', pode: p => true },
     { id: 'banho', nome: 'Resgate Banho (login próprio)', ic: '🚿', url: BASE + 'resgate-banho/', pode: p => p.admin || /GERENTE|LIDER|CAIXA/.test((p.perfis || {}).comanda || '') }
   ];
@@ -64,12 +69,13 @@
       const ult = localStorage.getItem('pich_lu_ultimo') || '';
       const w = janela(`<h2>Entrar</h2><p class="lu-sub">${esc(CFG.nome)} · um login para todos os apps do posto</p>
         <div id="luMsg">${msg ? `<div class="lu-erro">${esc(msg)}</div>` : ''}</div>
-        <label for="luC">Seu código de colaborador</label><input id="luC" inputmode="numeric" autocomplete="username" autocapitalize="off" value="${esc(ult)}">
+        <label for="luC">Seu código de colaborador <button type="button" class="lu-link" id="luMail" style="margin:0 0 0 6px;font-size:12px">✉️ entrar com e-mail do escritório</button></label><input id="luC" inputmode="${/@/.test(ult) ? 'email' : 'numeric'}" autocomplete="username" autocapitalize="off" value="${esc(ult)}">
         <label for="luS">PIN ou senha</label><input id="luS" type="password" autocomplete="current-password">
         <button class="lu-btn" id="luOk">Entrar</button>
         <button class="lu-link" id="luEsq">Primeiro acesso / esqueci o PIN ou a senha</button>
-        <p class="lu-peq">Frentista, caixa e trocador: PIN de 4 números. Líder e gerente: senha de 6 ou mais. Administrador: código <b>admin</b>.</p>`);
+        <p class="lu-peq">Frentista, caixa e trocador: PIN de 4 números. Líder, gerente e escritório (e-mail): senha de 6 ou mais. Administrador: código <b>admin</b>.</p>`);
       const erro = m => { w.q('#luMsg').innerHTML = `<div class="lu-erro">${esc(m)}</div>`; };
+      w.q('#luMail').onclick = () => { const c = w.q('#luC'); c.inputMode = 'email'; c.type = 'email'; c.placeholder = 'nome@pichilau.com.br'; w.q('label[for=luC]').firstChild.textContent = 'E-mail do escritório '; w.q('#luMail').style.display = 'none'; c.focus(); };
       const ok = w.q('#luOk');
       const entrar = ocupado(ok, async () => {
         const codigo = w.q('#luC').value.trim(), senha = w.q('#luS').value;
@@ -97,7 +103,7 @@
   function telaCodigo(codigo0, msg) {
     return new Promise(resolver => {
       const w = janela(`<h2>Primeiro acesso / esqueci</h2>${msg ? `<div class="lu-ok">${esc(msg)}</div>` : ''}<div id="luMsg"></div>
-        <div id="lu1"><label for="luC">Seu código de colaborador</label><input id="luC" inputmode="numeric" value="${esc(codigo0 || '')}">
+        <div id="lu1"><label for="luC">Seu código de colaborador (ou e-mail do escritório)</label><input id="luC" inputmode="${/@/.test(codigo0 || '') ? 'email' : 'text'}" autocapitalize="off" value="${esc(codigo0 || '')}">
         <button class="lu-btn" id="luPed">Enviar código por e-mail</button></div>
         <div id="lu2" style="display:none"><p id="luInfo" class="lu-sub"></p>
         <label for="luK">Código recebido (6 números)</label><input id="luK" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
@@ -179,7 +185,7 @@
   }
 
   window.LU = {
-    versao: '1.0.3',
+    versao: '1.1.0',
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },

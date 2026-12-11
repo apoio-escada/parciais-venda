@@ -11,7 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.0.2"></script>
+<script src="login-unico.js?v=1.1.0"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -348,7 +348,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.26.0';
+const VERSAO='2.27.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1176,12 +1176,12 @@ function htmlAtalhos(cfg){ const L=atalhosDe(cfg).filter(a=>a.url&&urlOk(a.url)&
   return `<div class="atalhos noprint">${L.map(a=>`<a class="atalho" data-atid="${esc(a.id||a.nome)}" data-obr="${a.tipo==='obrig'?1:0}" href="${esc(a.url)}" ${a.url.startsWith('#')?'':'target="_blank" rel="noopener"'}><span>${esc(a.nome)}</span><span class="st">${a.tipo==='obrig'?'obrigatório':'opcional'}</span></a>`).join('')}</div>` }
 
 /* ---------- v2.9: usuários, permissões do líder ---------- */
-const PAPEL_N={lider:'Líder',gerente:'Gerente',triagem:'Triagem',pista:'Pista'};
+const PAPEL_N={lider:'Líder',gerente:'Gerente',triagem:'Triagem',pista:'Pista',auditoria:'Auditoria',financeiro:'Financeiro'};
 const souLider=()=>S.eu?.papel==='lider';
 /* 2.22.0: o gerente escolhe os blocos que cada login vê (Ajustes › O que cada login vê) */
 const BLOCOS_VIS=[['mural','📣 Mural do posto (campanhas, avisos, rankings)'],['parcial','Parcial do dia'],['destaques','Destaques'],['bombas','Bombas: vendas × metas'],['grafico','Posto: vendas × metas e projeção (dia, mês, ano)'],['posto','Posto: realizado × meta'],['lider','Por líder (comparativo entre líderes)'],['rank','Melhores vendedores por produto (ranking)'],['colParc','Colaboradores nesta parcial'],['listaMV','Colaboradores: meta × vendas'],['mvEquipes','Meta × vendas por líder, plantão/equipe, ilha e função'],['mvComparar','Comparar frentistas do mesmo horário entre equipes/plantões'],['equipe','Dia e mês da equipe'],['escala','Escala do mês'],['precos','⛽ Preços de combustível e Arla'],['vendasEquipe','Vendas da equipe (formato parcial)']];
 /* 2.23.0: cada perfil (líder, triagem e cada função cadastrada: frentista, caixa, promotor, RH…) tem a sua lista */
-const perfisVis=cfg=>[['lider','⭐ Líder'],['triagem','📦 Triagem'],...funcoesCfg(cfg).filter(f=>!f.oculta&&!/^(LIDER|TRIAGEM|GERENTE)$/.test(semAc(f.nome))).map(f=>['f:'+semAc(f.nome),f.nome])];
+const perfisVis=cfg=>[['lider','⭐ Líder'],['triagem','📦 Triagem'],['f:AUDITORIA','🔎 Auditoria (escritório)'],['f:FINANCEIRO','💵 Financeiro (escritório)'],...funcoesCfg(cfg).filter(f=>!f.oculta&&!/^(LIDER|TRIAGEM|GERENTE|AUDITORIA|FINANCEIRO)$/.test(semAc(f.nome))).map(f=>['f:'+semAc(f.nome),f.nome])];
 const perfilVis=cfg=>{ if(S.eu?.admin||S.eu?.papel==='gerente'||S.mode!=='api') return ''; if(S.eu?.papel==='lider') return 'lider'; if(S.eu?.papel==='triagem') return 'triagem'; const fn=S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||''; return fn?'f:'+semAc(fn):'pista' };
 const podeVer=(cfg,id)=>{ const p=perfilVis(cfg); if(!p) return true; const O=cfg?.blocosOcultos||{}; return !((O[p]??O.pista)||[]).includes(id) };
 const meuQuem=()=>S.eu?.admin?'admin':S.eu?.usuario||('pista '+(S.eu?.posto||S.posto));
@@ -1948,23 +1948,24 @@ async function telaLogin(msg){ $('.tabs').style.display='none'; $('#selPosto').s
   $$('section.v').forEach(x=>x.classList.remove('on')); const el=$('#v-inicio'); el.classList.add('on'); el.innerHTML='<p class="muted" style="text-align:center;margin-top:40px">Entre com o seu código de colaborador.</p>';
   const ses=msg?await LU.expirou(msg):await LU.entrar(); SESS={tok:ses.tok}; $('.tabs').style.display=''; iniciar() }
 /* ---------- 2.19.0: logins por perfil ---------- */
-const PERFIS_LOGIN=[['gerente','👔 Gerente'],['lider','⭐ Líder'],['triagem','📦 Triagem'],['caixa','💰 Caixa'],['trocador','🛢️ Trocador'],['frentista','⛽ Frentista'],['outro','Outros']];
-function perfilLogin(x){ if(x.papel==='gerente'||/gerente/i.test(x.funcao)) return 'gerente'; if(x.papel==='lider'||/l[ií]der|chefe|supervis/i.test(x.funcao)) return 'lider'; if(x.papel==='triagem'||/triagem/i.test(x.funcao)) return 'triagem';
+const PERFIS_LOGIN=[['gerente','👔 Gerente'],['escritorio','🏢 Escritório (auditoria e financeiro, login pelo e-mail)'],['lider','⭐ Líder'],['triagem','📦 Triagem'],['caixa','💰 Caixa'],['trocador','🛢️ Trocador'],['frentista','⛽ Frentista'],['outro','Outros']];
+function perfilLogin(x){ if(/^(auditoria|financeiro)$/.test(x.papel)||/@/.test(x.codigo)) return 'escritorio'; if(x.papel==='gerente'||/gerente/i.test(x.funcao)) return 'gerente'; if(x.papel==='lider'||/l[ií]der|chefe|supervis/i.test(x.funcao)) return 'lider'; if(x.papel==='triagem'||/triagem/i.test(x.funcao)) return 'triagem';
   if(/caixa/i.test(x.funcao)) return 'caixa'; if(/troca|lubrif/i.test(x.funcao)) return 'trocador'; if(/frentista|pista/i.test(x.funcao)) return 'frentista'; return 'outro' }
 async function cardSenhas(){ const box=$('#senhasBox'); if(!box) return; box.innerHTML='<p class="small muted">Carregando…</p>'; const cfg=cfgDe(S.posto);
   let L=[]; try{ L=await api('logins',{posto:S.posto}) }catch(e){ box.innerHTML=`<p class="small muted">${esc(e.msg||e.message)}</p>`; return }
   const filtro=(S.lgBusca||'').toLowerCase(), gr={}; L.filter(x=>!filtro||(x.codigo+' '+x.nome).toLowerCase().includes(filtro)).forEach(x=>{ (gr[perfilLogin(x)]=gr[perfilLogin(x)]||[]).push(x) });
   const sit=x=>!x.colAtivo?'<span class="pill">inativo no cadastro</span>':x.bloqueado?'<span class="pill bad">desativado</span>':x.provisoria?'<span class="pill">senha provisória</span>':x.temSenha?'<span class="pill ok">ativo</span>':'<span class="pill">falta 1º acesso</span>';
-  box.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><input id="lgBusca" placeholder="Buscar código ou nome" value="${esc(S.lgBusca||'')}" style="max-width:220px"><button class="btn sm" id="lgNovo">+ Cadastrar login</button></div>
+  box.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><input id="lgBusca" placeholder="Buscar código ou nome" value="${esc(S.lgBusca||'')}" style="max-width:220px"><button class="btn sm" id="lgNovo">+ Cadastrar login</button><button class="btn alt sm" id="lgEsc">+ Login do escritório (e-mail)</button></div>
    <p class="small">${L.filter(x=>x.temSenha&&!x.bloqueado).length} de ${L.length} com acesso ativo.</p>
-   ${PERFIS_LOGIN.filter(([k])=>gr[k]).map(([k,t])=>`<details ${filtro||['gerente','lider','triagem'].includes(k)?'open':''} style="margin:6px 0"><summary><b>${t}</b> <span class="small muted">(${gr[k].length})</span></summary>
+   ${PERFIS_LOGIN.filter(([k])=>gr[k]).map(([k,t])=>`<details ${filtro||['gerente','escritorio','lider','triagem'].includes(k)?'open':''} style="margin:6px 0"><summary><b>${t}</b> <span class="small muted">(${gr[k].length})</span></summary>
      <div class="scroll"><table class="t small"><thead><tr><th>Código</th><th>Nome</th><th>Situação</th><th>Último acesso</th><th></th></tr></thead><tbody>${gr[k].sort((a,b)=>a.nome<b.nome?-1:1).map(x=>`<tr><td><b>${esc(x.codigo)}</b></td><td>${esc(x.nome)}<span class="p muted">${esc(x.funcao||PAPEL_N[x.papel]||'')} · ${x.tipo==='pin'?'PIN 4 núm.':'senha 6+'}</span></td><td>${sit(x)}</td><td>${x.ultimoUso?esc(dataBR(x.ultimoUso.slice(0,10))):'–'}</td>
        <td style="white-space:nowrap"><button class="btn alt sm" data-lg="ed" data-c="${esc(x.codigo)}">Editar</button> <button class="btn alt sm" data-lg="pv" data-c="${esc(x.codigo)}">Senha provisória</button> <button class="btn alt sm" data-lg="${x.bloqueado?'at':'de'}" data-c="${esc(x.codigo)}">${x.bloqueado?'Ativar':'Desativar'}</button> <button class="btn alt sm" data-lg="ex" data-c="${esc(x.codigo)}">Excluir</button></td></tr>`).join('')}</tbody></table></div></details>`).join('')||'<p class="small muted">Nenhum login encontrado.</p>'}`;
   $('#lgBusca',box).onchange=e=>{ S.lgBusca=e.target.value.trim(); cardSenhas() };
   $('#lgNovo',box).onclick=()=>formLogin(cfg,null,L);
+  $('#lgEsc',box).onclick=()=>formLoginEsc(null,L);
   $$('[data-lg]',box).forEach(bt=>bt.onclick=async()=>{ const x=L.find(y=>y.codigo===bt.dataset.c), op=bt.dataset.lg;
     try{
-      if(op==='ed') return formLogin(cfg,x,L);
+      if(op==='ed') return /^(auditoria|financeiro)$/.test(x.papel)||/@/.test(x.codigo)?formLoginEsc(x,L):formLogin(cfg,x,L);
       if(op==='pv'){ const r=await dialogo(`<h3>${x.tipo==='pin'?'PIN':'Senha'} provisório de ${esc(x.nome)}</h3><p class="small">Ele troca no próximo acesso. Entregue só para a própria pessoa.</p><label class="f">${x.tipo==='pin'?'PIN (4 números)':'Senha (6 ou mais)'}<input id="sdN" type="text" ${x.tipo==='pin'?'inputmode="numeric" maxlength="4"':''}></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>$('#sdN',d).value}]);
         if(r==null) return; const k=await LU.chamar('luDefinir',{tok:SESS.tok,codigo:x.codigo,nova:r}); toast(k.msg||'Salvo') }
       if(op==='de'||op==='at'){ if(op==='de'&&!(await confirmar(`Desativar o login de ${x.nome}? Ele sai de todos os apps e não entra até ser ativado de novo.`,'Desativar'))) return;
@@ -1972,6 +1973,21 @@ async function cardSenhas(){ const box=$('#senhasBox'); if(!box) return; box.inn
       if(op==='ex'){ if(!(await confirmar(`Excluir o login de ${x.nome} (${x.codigo})? A senha é apagada e ele sai de todos os apps. O colaborador continua no cadastro e na escala; para voltar, defina uma senha provisória.`,'Excluir'))) return;
         await api('loginExcluir',{posto:S.posto,codigo:x.codigo}); if(x.usuario) await api('usuarioDel',{posto:S.posto,usuario:x.usuario}); toast('Login excluído') }
       cardSenhas() }catch(e){ toast(e.msg||e.message) } }) }
+/** 2.27.0: login do escritório pelo e-mail (auditoria, financeiro, gerente de outra área). O 1º acesso é por código enviado ao próprio e-mail. */
+async function formLoginEsc(x,L){
+  const r=await dialogo(`<h3>${x?'Editar login do escritório':'Login do escritório'}</h3>
+    <p class="small muted">Para quem não está na escala do posto (auditoria, financeiro…). Entra em todos os apps com o <b>e-mail</b> e uma senha de 6 ou mais. No 1º acesso o código vai para o próprio e-mail.</p>
+    <label class="f">E-mail (é o login)<input id="leE" type="email" value="${esc(x?.codigo||'')}" ${x?'disabled':''} placeholder="nome@pichilau.com.br"></label>
+    <label class="f">Nome<input id="leN" value="${esc(x?.nome||'')}"></label>
+    <label class="f">Perfil<select id="leP">${['auditoria','financeiro','gerente'].map(p=>`<option value="${p}" ${(x?.papel||'auditoria')===p?'selected':''}>${PAPEL_N[p]}</option>`).join('')}</select></label>
+    <label class="f">${x?'Nova senha provisória (opcional)':'Senha provisória (opcional; sem ela, a pessoa faz o 1º acesso pelo código no e-mail)'}<input id="leS" type="text" autocomplete="off"></label>
+    <p class="small muted">O que cada perfil vê: Ajustes › O que cada login vê e › Outros apps de cada perfil (Auditoria / Financeiro).</p>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>({e:(x?.codigo||$('#leE',d).value).trim().toLowerCase(),n:$('#leN',d).value.trim(),p:$('#leP',d).value,s:$('#leS',d).value})}]);
+  if(!r) return; if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.e)) return toast('Digite um e-mail válido.'); if(!r.n) return toast('Digite o nome.');
+  if(!x&&L.some(y=>y.codigo.toLowerCase()===r.e)) return toast('Esse e-mail já tem login. Use Editar.');
+  try{ await api('usuarioSave',{posto:S.posto,usuario:x?.usuario||r.e,nome:r.n,papel:r.p,lider:'',codigo:r.e,ativo:true});
+    if(r.s){ const k2=await LU.chamar('luDefinir',{tok:SESS.tok,codigo:r.e,nova:r.s}); toast(k2.msg||'Salvo') } else toast('Login salvo. No 1º acesso a pessoa pede o código, que chega no e-mail dela.');
+    cardSenhas() }catch(e){ toast(e.msg||e.message) } }
 /** Cadastrar ou editar login: código, nome, função, perfil especial (líder/gerente/triagem) e senha provisória. */
 async function formLogin(cfg,x,L){ const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false), FUN=['Frentista','Caixa','Trocador de óleo','Triagem','Líder','Gerente','Outro'];
   const r=await dialogo(`<h3>${x?'Editar login':'Cadastrar login'}</h3>
@@ -2788,9 +2804,9 @@ function cardTabela(dis){ const cfg=ED, todas=['comb',...grupo(cfg,'comb').map(c
 function lerTabela(el){ if(!el.querySelector('[data-tbl]')) return; const ord=(a,b)=>$$(a,el).map((x,j)=>({k:x.dataset[b],o:+$(`[data-${b}o="${x.dataset[b]}"]`,el)?.value||99,j,on:x.checked})).filter(x=>x.on).sort((p,q)=>p.o-q.o||p.j-q.j).map(x=>x.k);
   ED.tabLinhas=ord('[data-tbl]','tbl'); ED.tabColunas=ord('[data-tbc]','tbc') }
 /* apps de cada perfil (menu ▦ Apps de todos os apps) */
-const APPS_LU=[['comanda','🧾 Comanda'],['troca','🛢️ Troca de Óleo'],['encerrante','💧 Encerrante ARLA'],['chat','💬 Chat'],['parciais','📊 Parciais']];
+const APPS_LU=[['recolha','📑 Recolha NF-e (portais)'],['relatorios','📈 Relatórios Pró-Frotas'],['comanda','🧾 Comanda'],['troca','🛢️ Troca de Óleo'],['encerrante','💧 Encerrante ARLA'],['chat','💬 Chat'],['parciais','📊 Parciais']];
 function cardAppsPerfil(dis){ const P=S.apP&&perfisVis(ED).some(([p])=>p===S.apP)?S.apP:'lider', O=ED.appsOcultos||{}, oc=(O[P]??O.pista)||[];
-  return `<div class="card" id="cardApps"><h3>▦ Outros apps de cada perfil</h3><p class="small muted">Marcado = aparece no menu ▦ Apps daquele perfil (em todos os apps). O acesso de cada pessoa a cada app continua no login dela.</p>
+  return `<div class="card" id="cardApps"><h3>▦ Outros apps de cada perfil</h3><p class="small muted">Marcado = aparece no menu ▦ Apps daquele perfil (em todos os apps). O acesso de cada pessoa a cada app continua no login dela. Recolha NF-e e Relatórios Pró-Frotas: só administrador, gerente, líder (pista e caixa), triagem, auditoria e financeiro.</p>
    <label class="f" style="max-width:340px">Perfil<select id="apP">${perfisVis(ED).map(([p,n])=>`<option value="${esc(p)}" ${p===P?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
    <div data-aplist="${esc(P)}">${APPS_LU.map(([id,n])=>`<label class="ck" style="display:block;padding:3px 0"><input type="checkbox" data-ap="${id}" ${oc.includes(id)?'':'checked'} ${dis}> ${esc(n)}</label>`).join('')}</div></div>` }
 function lerApps(el){ const b=el.querySelector('[data-aplist]'); if(!b) return; const O={...(ED.appsOcultos||{})}; O[b.dataset.aplist]=$$('[data-ap]',el).filter(i=>!i.checked).map(i=>i.dataset.ap); ED.appsOcultos=O }
