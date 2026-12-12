@@ -348,7 +348,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.27.0';
+const VERSAO='2.28.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -443,10 +443,13 @@ function montarCurva(posto){ const cfg=cfgDe(posto); if(!cfg) return; const n=cf
 function parciaisOrd(d){return Object.values(d?.parciais||{}).sort((a,b)=>a.h<b.h?-1:1)}
 function fechPorTurno(d){const o={};for(const p of parciaisOrd(d)) if(p.tipo==='fech'&&p.turno!=null) o[p.turno]=p;return o}
 function ultimo(d){const a=parciaisOrd(d);return a[a.length-1]||null}
+/** 2.28.0: líder de uma janela entre parciais = quem está de serviço pela escala (no meio da janela); quem enviou a parcial não decide. */
+function liderDaJanela(cfg,data,t,ini,fim,pl){ try{ if(porHorario(cfg)){ const L=lideresNoHorario(cfg,data,Math.floor((ini+Math.min(fim,1439))/2)); if(L.length){ const l=(cfg.lideres||[]).find(x=>x.id===L[0].id); return {id:l.id,nome:l.nome} } }
+    const l=(cfg.lideres||[]).find(x=>x.ativo!==false&&String(x.turno)===String(t)&&liderTrabalha(cfg,x.id,data)); if(l) return {id:l.id,nome:l.nome} }catch(e){} return pl||{id:'',nome:'Sem líder'} }
 function turnos(d){ const cfg=cfgMes(cfgDe(d.posto),d.data); if(!cfg) return []; const porT=fechPorTurno(d); const out=[]; let prev=null, ini=0;
   for(let t=0;t<cfg.fechamentos.length;t++){ const p=porT[t]; if(!p) continue; const vp=calc(cfg,p.itens).v, va=prev?calc(cfg,prev.itens).v:zeros(cfg); const fim=fimFech(cfg,t);
     const v={},m={}; cfg.categorias.forEach(c=>{ v[c.id]=vp[c.id]-va[c.id]; m[c.id]=c.meta*(share(d.posto,c.id,fim)-share(d.posto,c.id,ini)); });
-    out.push({t,ini,fim,lider:p.lider||{id:'',nome:'Sem líder'},v,m,data:d.data,posto:d.posto}); prev=p; ini=fim; }
+    out.push({t,ini,fim,lider:liderDaJanela(cfg,d.data,t,ini,fim,p.lider),enviou:p.lider||null,v,m,data:d.data,posto:d.posto}); prev=p; ini=fim; }
   return out }
 function fechado(d){const cfg=cfgDe(d.posto);return cfg&&fechPorTurno(d)[cfg.fechamentos.length-1]}
 /* total do dia: último relatório; meta do dia inteira se fechado, senão proporcional à hora */
@@ -499,9 +502,9 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
   if(!sel){ h+=`<div class="card vazio"><h3>Sem parcial hoje</h3><p>Anexe o relatório do B2Click para ver como o dia está indo.</p>${(()=>{const u=Object.values(S.dias).filter(x=>x.posto===S.posto&&x.data<hoje()&&Object.keys(x.parciais||{}).length).sort((x,y)=>x.data<y.data?-1:1).pop();return u?`<button class="btn sm" id="iniUlt" data-d="${u.data}" style="margin:0 0 10px">Ver a última parcial (${u.data.slice(8)}/${u.data.slice(5,7)})</button><br>`:''})()}<a class="btn orange" href="#enviar">Enviar parcial</a></div>`; }
   else {
     const v=calc(cfg,sel.itens).v; const fim=(sel.tipo==='fech'&&sel.turno===cfg.fechamentos.length-1)?1440:hmin(sel.h);
-    const rc=somaG(cfg,v,'comb')/metaG(cfg,'comb',c=>share(S.posto,c.id,fim)), rm=somaG(cfg,v,'mix')/metaG(cfg,'mix',c=>share(S.posto,c.id,fim));
+    const rc=somaG(cfg,v,'comb')/metaG(cfg,'comb'), rm=somaG(cfg,v,'mix')/metaG(cfg,'mix');
     h+=`<div class="row" style="justify-content:space-between;margin:4px 2px 8px"><div><b style="font:700 20px var(--fd)">${S.dataRef?dataBR(hoje()):'Hoje'} às ${sel.h}</b> <span class="muted small">${esc(sel.lider?.nome||'')}</span></div><a class="btn sm orange" href="#enviar">Nova parcial</a></div>`;
-    h+=`<div class="agora">${[['Combustíveis no ritmo',rc],['Mix de produtos no ritmo',rm]].map(([r,p])=>`<div class="medidor"><div class="rot">${r}</div><div class="num" style="color:${corP(p)}">${fmtP(p)}</div><div class="small muted">da meta até ${fim===1440?'o fim do dia':sel.h}</div><div class="barra"><i style="width:${Math.min(100,p*100)}%;background:${corP(p)}"></i></div></div>`).join('')}</div>`;
+    h+=`<div class="agora">${[['Combustíveis',rc],['Mix de produtos',rm]].map(([r,p])=>`<div class="medidor"><div class="rot">${r}</div><div class="num" style="color:${corP(p)}">${fmtP(p)}</div><div class="small muted">da meta do dia (vendido até ${fim===1440?'o fim do dia':sel.h})</div><div class="barra"><i style="width:${Math.min(100,p*100)}%;background:${corP(p)}"></i></div></div>`).join('')}</div>`;
     if(parc.length>1) h+=`<div class="linha-tempo" role="group" aria-label="Parciais de hoje">${parc.map(p=>`<button class="lt ${p.tipo==='fech'?'fech':''}" data-k="${p.h.replace(':','')}" aria-pressed="${p===sel}"><b>${p.h}</b><span>${p.tipo==='fech'?'fecha turno':'acompanha'}</span></button>`).join('')}</div>`;
     h+=`<div class="card" style="padding:6px 6px 2px"><div class="scroll">${tabelaParcial(cfg,v,fim,sel.h)}</div></div>`;
     h+=`<div class="row" style="margin-bottom:6px"><button class="btn alt sm" id="btImgHoje">Imagem para o WhatsApp</button></div><div id="imgHoje"></div>`;
@@ -533,10 +536,10 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
   F('rankVend',b=>liderVe(cfg,'comparativo')?rankVend(b,cfg):b.innerHTML='<p class="small muted">Ranking do posto: liberado pelo gerente.</p>');
   F('dashLid',b=>liderVe(cfg,'comparativo')?dashLideres(b,cfg):null); F('dashCat',b=>dashCat(b,cfg)); F('listaMV',b=>listaMV(b,cfg)); if(sel) F('colParc',b=>colabParcial(b,cfg,d.data,sel.h));
 }
-function tabelaParcial(cfg,v,fim,h){ const linha=(c)=>{const r=v[c.id]||0, ma=c.meta*share(cfg.codigo,c.id,fim), p=ma?r/ma:0; return `<tr><td>${esc(c.nome)}</td><td>${fmtU(r,c.un)}</td><td>${fmtU(c.meta,c.un)}</td><td class="${r-c.meta>=0?'pos':'neg'}">${sinal(r-c.meta,c.un)}</td><td style="color:${corP(p)};font-weight:700">${fmtP(p)}</td></tr>`};
-  const sub=(g,nome,cls)=>{const r=somaG(cfg,v,g), m=metaG(cfg,g), ma=metaG(cfg,g,c=>share(cfg.codigo,c.id,fim)), p=ma?r/ma:0; const un=g==='comb'?'L':'R$'; return `<tr class="${cls}"><td>${nome}</td><td>${fmtU(r,un)}</td><td>${fmtU(m,un)}</td><td class="${r-m>=0?'pos':'neg'}">${sinal(r-m,un)}</td><td style="color:${corP(p)}">${fmtP(p)}</td></tr>`};
+function tabelaParcial(cfg,v,fim,h){ const linha=(c)=>{const r=v[c.id]||0, ma=c.meta, p=ma?r/ma:0; return `<tr><td>${esc(c.nome)}</td><td>${fmtU(r,c.un)}</td><td>${fmtU(c.meta,c.un)}</td><td class="${r-c.meta>=0?'pos':'neg'}">${sinal(r-c.meta,c.un)}</td><td style="color:${corP(p)};font-weight:700">${fmtP(p)}</td></tr>`};
+  const sub=(g,nome,cls)=>{const r=somaG(cfg,v,g), m=metaG(cfg,g), ma=m, p=ma?r/ma:0; const un=g==='comb'?'L':'R$'; return `<tr class="${cls}"><td>${nome}</td><td>${fmtU(r,un)}</td><td>${fmtU(m,un)}</td><td class="${r-m>=0?'pos':'neg'}">${sinal(r-m,un)}</td><td style="color:${corP(p)}">${fmtP(p)}</td></tr>`};
   const dm=cfg.duramais, c1=v[dm?.comum]||0, c2=v[dm?.dura]||0;
-  return `<table class="t"><thead><tr><th></th><th>Realizado</th><th>Meta diária</th><th>Diferença</th><th>Meta até ${fim===1440?'24h':h}</th></tr></thead><tbody>
+  return `<table class="t"><thead><tr><th></th><th>Realizado</th><th>Meta diária</th><th>Diferença</th><th>% da meta do dia</th></tr></thead><tbody>
   ${grupo(cfg,'comb').map(linha).join('')}${sub('comb','Combustíveis','sub')}${grupo(cfg,'mix').map(linha).join('')}${sub('mix','Mix produtos','mixsub')}
   ${dm?`<tr><td>Mix Duramais</td><td colspan="4" style="text-align:left"><b>${fmtP(c1+c2?c2/(c1+c2):0).replace('%','')}${c1+c2?','+String(Math.round((c2/(c1+c2))*10000)%100).padStart(2,'0').slice(0,0):''}</b> <span class="muted small">${fmtN(c1+c2?c2/(c1+c2)*100:0,2)}% (Duramais ${fmtN(c2,2)} L de ${fmtN(c1+c2,2)} L)</span></td></tr>`:''}</tbody></table>` }
 async function dashLideres(box,cfg){
@@ -589,6 +592,21 @@ function repartirHorario(cfg,posto,d,a,b,v,cb){ if(b<=a) b=a+1; const cortes=new
     cfg.categorias.forEach(c=>{ const tot=share(posto,c.id,b)-share(posto,c.id,a); const w=tot>1e-9?(share(posto,c.id,y)-share(posto,c.id,x))/tot:(y-x)/(b-a); parte[c.id]=(v[c.id]||0)*w });
     if(!L.length){ cb(null,d,parte); continue }
     L.forEach(l=>{ const p={}; for(const k in parte) p[k]=parte[k]/L.length; cb(l.id,l.dia,p) }) } }
+/** 2.28.0: quantos líderes diferentes passam pela janela [a,b) do dia d. */
+function nLideresJanela(cfg,d,a,b){ const pts=new Set([a]); (cfg.lideres||[]).forEach(l=>{ if(l.ativo===false||!l.ini||!l.fim) return; [hmin(l.ini),hmin(l.fim)].forEach(x=>{ if(x>a&&x<b) pts.add(x) }) }); const ids=new Set(); pts.forEach(x=>lideresNoHorario(cfg,d,x).forEach(l=>ids.add(l.id))); return ids.size }
+/** Líder de serviço quando o colaborador começou o plantão do dia sd. */
+function liderInicial(cfg,k,sd){ if(!k||!k.ini) return null; return lideresNoHorario(cfg,sd,hmin(k.ini))[0]||null }
+/** Venda de um vendedor numa janela sem parcial na troca de líder: tudo para o líder com quem ele começou o turno (noturno: madrugada fica com o plantão de ontem). */
+function vendaPorEscala(cfg,posto,d,a,b,v,k,cb){ if(!k||!k.ini||nLideresJanela(cfg,d,a,b)<=1) return false;
+  if(noturno(k)){ const fm=hmin(k.fim), ii=hmin(k.ini); if(a<fm&&b>ii){ const L1=liderInicial(cfg,k,addDias(d,-1)), L2=liderInicial(cfg,k,d); if(!L1||!L2) return false; const p1={}, p2={};
+      cfg.categorias.forEach(c=>{ const w1=share(posto,c.id,Math.min(b,fm))-share(posto,c.id,a), w2=share(posto,c.id,b)-share(posto,c.id,Math.max(a,ii)), t=w1+w2; const f=t>1e-9?w1/t:.5; p1[c.id]=(v[c.id]||0)*f; p2[c.id]=(v[c.id]||0)*(1-f) });
+      cb(L1.id,L1.dia,p1); cb(L2.id,L2.dia,p2); return true }
+    const L=liderInicial(cfg,k,b<=fm+30?addDias(d,-1):d); if(!L) return false; cb(L.id,L.dia,v); return true }
+  const L=liderInicial(cfg,k,d); if(!L) return false; cb(L.id,L.dia,v); return true }
+/** Fins de parcial (minutos) do dia: para saber se houve parcial na troca de líder. */
+function finsParciais(cfg,posto,dd){ const dv=S.vend[posto+'_'+dd], cm=cfgMes(cfg,dd); return parciaisOrd(dv).map(p=>p.tipo==='fech'&&p.turno!=null?fimFech(cm,p.turno):hmin(p.h)) }
+function temTrocaComParcial(cfg,posto,dd,x,y){ const F=finsParciais(cfg,posto,dd); const pts=[]; (cfg.lideres||[]).forEach(l=>{ if(l.ativo===false||!l.ini||!l.fim) return; [hmin(l.ini),hmin(l.fim)].forEach(c=>{ if(c>x&&c<y) pts.push(c) }) });
+  return pts.filter(c=>{ const a=lideresNoHorario(cfg,dd,c-1).map(l=>l.id).join(), b=lideresNoHorario(cfg,dd,c).map(l=>l.id).join(); return a!==b }).every(c=>F.some(f=>Math.abs(f-c)<=20)) }
 /** Plantão que passa da meia-noite (ex.: 18:00–06:00). */
 const noturno=k=>!!(k&&k.ini&&k.fim&&hmin(k.ini)>hmin(k.fim));
 /** Venda do colaborador noturno na madrugada do dia d (até o fim do plantão dele), que pertence ao plantão do dia anterior. */
@@ -612,13 +630,15 @@ function agregarLideresHorario(posto,de,ate,cfg){ const o={}, nomeL=id=>(cfg.lid
   const pMeta=vd=>(id,dia,p)=>{ if(!dentro(dia)) return; if(!id){ const k=colab(cfg,vd)||{cod:vd}; id=liderDoColab(cfg,k,dia,null) } const a=A(id); a.dias[dia]=1; const e=E(a,vd); cfg.categorias.forEach(c=>{ a.m[c.id]+=p[c.id]||0; e.m[c.id]+=p[c.id]||0 }) };
   for(let d=de;d<=addDias(ate,1);d=addDias(d,1)){ const dv=S.vend[posto+'_'+d], u=ultimo(dv); if(!u) continue; const cm=cfgMes(cfg,d);
     const pv=porVend(cm,u.itens), tv=vendTurnos(dv,cm), acum={}; let a0=0;
-    tv.forEach(t=>{ const b=fimFech(cm,t.t); for(const vd in t.porVd){ repartirHorario(cm,posto,d,a0,b,t.porVd[vd],pVend(vd,d)); const x=acum[vd]=acum[vd]||zeros(cfg); cfg.categorias.forEach(c=>x[c.id]+=t.porVd[vd][c.id]||0) } a0=b });
+    tv.forEach(t=>{ const b=fimFech(cm,t.t); for(const vd in t.porVd){ if(!vendaPorEscala(cm,posto,d,a0,b,t.porVd[vd],colab(cfg,vd),pVend(vd,d))) repartirHorario(cm,posto,d,a0,b,t.porVd[vd],pVend(vd,d)); const x=acum[vd]=acum[vd]||zeros(cfg); cfg.categorias.forEach(c=>x[c.id]+=t.porVd[vd][c.id]||0) } a0=b });
     const bU=Math.max(a0+1,u.tipo==='fech'&&u.turno===cm.fechamentos.length-1?1440:hmin(u.h));
-    for(const vd in pv){ const r={}; let tem=false; cfg.categorias.forEach(c=>{ r[c.id]=(pv[vd][c.id]||0)-(acum[vd]?.[c.id]||0); if(Math.abs(r[c.id])>0.001) tem=true }); if(tem) repartirHorario(cm,posto,d,Math.min(a0,1439),Math.min(bU,1440),r,pVend(vd,d)) } }
+    for(const vd in pv){ const r={}; let tem=false; cfg.categorias.forEach(c=>{ r[c.id]=(pv[vd][c.id]||0)-(acum[vd]?.[c.id]||0); if(Math.abs(r[c.id])>0.001) tem=true }); if(tem&&!vendaPorEscala(cm,posto,d,Math.min(a0,1439),Math.min(bU,1440),r,colab(cfg,vd),pVend(vd,d))) repartirHorario(cm,posto,d,Math.min(a0,1439),Math.min(bU,1440),r,pVend(vd,d)) } }
   for(let d=de;d<=ate;d=addDias(d,1)){ const cm=cfgMes(cfg,d);
     for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false)){ if(!trabalha(k,d)) continue; const md=metaDiaColab(cfg,k,d); if(!md) continue; const vd=String(k.cod);
       if(!k.ini||!k.fim||k.ini===k.fim){ pMeta(vd)(null,d,md); continue }
       const i=hmin(k.ini), f=hmin(k.fim), T=i<f?[[d,i,f]]:[[d,i,1440],[addDias(d,1),0,f]];
+      /* 2.28.0: sem parcial na troca de líder, a meta do dia fica toda com o líder com quem ele começou o turno */
+      if(!T.every(([dd,x,y])=>temTrocaComParcial(cm,posto,dd,x,y))){ const li=liderInicial(cm,k,d); pMeta(vd)(li?li.id:null,li?li.dia:d,md); continue }
       const tot={}; cfg.categorias.forEach(c=>tot[c.id]=T.reduce((s,[,x,y])=>s+share(cfg.codigo,c.id,y)-share(cfg.codigo,c.id,x),0));
       T.forEach(([dd,x,y])=>{ const p={}; cfg.categorias.forEach(c=>{ const w=tot[c.id]>1e-9?(share(cfg.codigo,c.id,y)-share(cfg.codigo,c.id,x))/tot[c.id]:(y-x)/T.reduce((s,[,a,b])=>s+b-a,0); p[c.id]=(md[c.id]||0)*w });
         repartirHorario(cm,posto,dd,x,y,p,(id,dia,pp)=>pMeta(vd)(id,id?dia:d,pp)) }) } }
@@ -708,10 +728,10 @@ Store.salvarVend=async(posto,data,p,nomes)=>{ const id=posto+'_'+data, key=p.h.r
   if(S.mode==='db'){ const ref=DB.doc('vend/'+id); const sn=await ref.get(); if(sn.exists) await ref.update({parciais:{[key]:p},nomes}); else await ref.set({posto,data,parciais:{[key]:p},nomes}); return (await ref.get()).data(); }
   const o=LOC.get(); o.vend=o.vend||{}; const d=o.vend[id]||{posto,data,parciais:{},nomes:{}}; d.parciais[key]=p; Object.assign(d.nomes,nomes); o.vend[id]=d; LOC.set(o); return d };
 function porVend(cfg,itens){ const g={}; for(const it of itens||[]) (g[it.vd]=g[it.vd]||[]).push(it); const o={}; for(const k in g) o[k]=calc(cfg,g[k]).v; return o }
-function vendTurnos(dv,cfg){ const porT=fechPorTurno(dv); const out=[]; let prev=null;
+function vendTurnos(dv,cfg){ const porT=fechPorTurno(dv); const out=[]; let prev=null, ini=0;
   for(let t=0;t<cfg.fechamentos.length;t++){ const p=porT[t]; if(!p) continue; const a=porVend(cfg,p.itens), b=prev?porVend(cfg,prev.itens):{}; const o={};
     for(const vd of new Set([...Object.keys(a),...Object.keys(b)])){ const v={}; let tem=false; cfg.categorias.forEach(c=>{ v[c.id]=(a[vd]?.[c.id]||0)-(b[vd]?.[c.id]||0); if(Math.abs(v[c.id])>0.001) tem=true }); if(tem) o[vd]=v }
-    out.push({t,lider:p.lider||{id:'',nome:'Sem líder'},porVd:o}); prev=p; }
+    const fim=fimFech(cfg,t); out.push({t,lider:dv.data?liderDaJanela(cfg,dv.data,t,ini,fim,p.lider):(p.lider||{id:'',nome:'Sem líder'}),enviou:p.lider||null,porVd:o}); prev=p; ini=fim; }
   return out }
 const colab=(cfg,vd)=>(cfg.colaboradores||[]).find(x=>String(x.cod)===String(vd));
 const nomeVend=(cfg,vd,dv)=>colab(cfg,vd)?.nome||dv?.nomes?.[vd]||('Vendedor '+vd);
@@ -727,7 +747,7 @@ function mostrarLidoVend(){ const R=S.lidoV, box=$('#lido'); const cod=R.posto, 
   <div class="card" data-vposto="${esc(cod)}"><h3>Vendas por colaborador: ${esc(cod+' - '+cfg.nome)}</h3>
   <div class="grid3"><label class="f">Data<input type="date" name="data" value="${data}"></label><label class="f">Horário<input type="time" name="hora" value="${hora}"></label>
   <label class="f">Tipo<select name="tipo"><option value="a">Acompanhamento</option>${cfg.fechamentos.map((f,i)=>`<option value="${i}">Fecha turno ${f}</option>`).join('')}</select></label></div>
-  <label class="f">Líder responsável<select name="lider"><option value="">Escolha o líder</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select></label>
+  <label class="f">Quem está enviando (líder)<select name="lider"><option value="">Escolha</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select></label>
   ${novos.length?`<div class="aviso">${novos.length} colaborador(es) novo(s). ${S.canEdit?'Ao salvar, entram em Ajustes › Colaboradores para definir função e horário.':'Peça ao responsável para definir função e horário em Ajustes.'}</div>`:''}
   <div class="scroll"><table class="t"><thead><tr><th>Colaborador</th><th>Combustíveis</th><th>Mix</th></tr></thead><tbody>${linhas.map(x=>`<tr><td>${esc(x.x.nome)}<span class="p muted">${esc(colab(cfg,x.vd)?.funcao||'sem função')}</span></td><td>${fmtUc(somaG(cfg,x.v,'comb'),'L')}</td><td>${fmtUc(somaG(cfg,x.v,'mix'),'R$')}</td></tr>`).join('')}</tbody></table></div>
   <div id="vFolga">${htmlFolgas(cfg,data,pv)}</div>
@@ -738,7 +758,7 @@ function mostrarLidoVend(){ const R=S.lidoV, box=$('#lido'); const cod=R.posto, 
   f('tipo').value=tipoPadrao(cfg,f('hora').value); f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value);
   let escolheu=false; f('lider').onchange=()=>{escolheu=true}; f('hora').onchange=()=>{f('tipo').value=tipoPadrao(cfg,f('hora').value); if(!escolheu) f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value)};
   card.querySelector('[data-vsalvar]').onclick=async e=>{ const bt=e.currentTarget, d=f('data').value, h=f('hora').value, t=f('tipo').value, lid=(cfg.lideres||[]).find(l=>l.id===f('lider').value);
-    if(!d||!h) return toast('Informe data e horário'); if(!lid) return toast('Escolha o líder responsável');
+    if(!d||!h) return toast('Informe data e horário'); if(!lid) return toast('Escolha quem está enviando');
     const p={h,tipo:t==='a'?'acomp':'fech',turno:t==='a'?null:+t,lider:{id:lid.id,nome:lid.nome},obs:(f('obs')?.value||'').trim(),folgas:lerFolgas(card),em:new Date().toISOString(),itens:its.map(i=>({vd:i.vd,s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100}))};
     const nomes=Object.fromEntries(Object.entries(R.vend).map(([vd,x])=>[vd,x.nome])); bt.disabled=true; bt.textContent='Salvando…';
     try{ S.vend[cod+'_'+d]=await Store.salvarVend(cod,d,p,nomes);
@@ -1367,7 +1387,7 @@ function mostrarLido(){ const R=S.lido, box=$('#lido'); const data=R.de||R.emiss
     h+=`<div class="card" data-posto="${esc(cod)}"><h3>${esc(cod+' - '+(cfg.nome||p.nome))}</h3>
     <div class="grid3"><label class="f">Data<input type="date" name="data" value="${data}"></label><label class="f">Horário<input type="time" name="hora" value="${hora}"></label>
     <label class="f">Tipo<select name="tipo"><option value="a">Acompanhamento</option>${cfg.fechamentos.map((f,i)=>`<option value="${i}">Fecha turno ${f}</option>`).join('')}</select></label></div>
-    <label class="f">Líder responsável<select name="lider"><option value="">Escolha o líder</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select></label>
+    <label class="f">Quem está enviando (líder)<select name="lider"><option value="">Escolha</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select></label>
     <label class="f">Observação (opcional)<input name="obs" maxlength="200" placeholder="Ex.: líder trocou o dia com outro"></label>${R.fonte==='xlsx'?'<p class="small muted" style="margin-top:-4px">A planilha não traz o horário de emissão: confira o horário acima.</p>':''}
     ${semCat.length?`<div class="aviso">Setores sem categoria (não entram na parcial): ${semCat.map(([s,v])=>esc(s+' - '+(R.setores[s]||''))+' '+fmtR(v)).join('; ')}. ${S.canEdit?'Marque em Ajustes › Categorias.':'Avise o responsável.'}</div>`:''}
     <div class="scroll prev">${tabelaParcial(cfg,r.v,fim,hora)}</div>
@@ -1385,7 +1405,7 @@ function mostrarLido(){ const R=S.lido, box=$('#lido'); const data=R.de||R.emiss
 }
 async function salvarLido(card,cod,bt){ const cfg=cfgDe(cod), R=S.lido, f=n=>card.querySelector(`[name="${n}"]`);
   const data=f('data').value, h=f('hora').value, tipo=f('tipo').value, lid=(cfg.lideres||[]).find(l=>l.id===f('lider').value);
-  if(!data||!h){toast('Informe data e horário');return} if(!lid){toast('Escolha o líder responsável');f('lider').focus();return}
+  if(!data||!h){toast('Informe data e horário');return} if(!lid){toast('Escolha quem está enviando');f('lider').focus();return}
   if(data>hojeReal()){toast('A data não pode ser futura');return}
   const exist=S.dias[cod+'_'+data]?.parciais?.[h.replace(':','')]; if(exist&&!(await confirmar(`Já existe parcial às ${h} de ${dataBR(data)}. Substituir?`,'Substituir'))) return;
   const itens=R.postos[cod].itens.map(i=>({s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100,k:i.k}));
@@ -1431,11 +1451,11 @@ function imgParcial(cfg,posto,data,p){ const v=calc(cfg,p.itens).v; const fim=(p
   mix.forEach(c=>lin(c.nome,v[c.id],c.meta,'R$','#FFF2D8','#111',c.meta));
   lin('Mix Produtos',somaG(cfg,v,'mix'),metaG(cfg,'mix'),'R$','#C8561B','#fff',metaG(cfg,'mix'));
   const dm=cfg.duramais; if(dm){ y+=30; const c1=v[dm.comum]||0,c2=v[dm.dura]||0; const pc=c1+c2?c2/(c1+c2):0;
-    g.fillStyle='#6DB33F';g.fillRect(X[0],y,X[2]-X[0],170);g.strokeStyle='#5c5c5c';g.strokeRect(X[0],y,X[2]-X[0],170); g.fillStyle='#fff';g.font=`700 52px ${FONT}`;g.textAlign='left';g.textBaseline='middle';g.fillText('MIX DURAMAIS',X[0]+14,y+85);
+    g.fillStyle='#6DB33F';g.fillRect(X[0],y,X[2]-X[0],170);g.strokeStyle='#5c5c5c';g.strokeRect(X[0],y,X[2]-X[0],170); g.fillStyle='#fff';g.font=`700 52px ${FONT}`;caber(g,'MIX DURAMAIS',X[2]-X[0]-28,700,52);g.textAlign='center';g.textBaseline='middle';g.fillText('MIX DURAMAIS',(X[0]+X[2])/2,y+85);
     const xm=Math.round((X[2]+X[5])/2); const R0=RH; const sv=RH;
     [[X[2],xm,'GASOLINA COMUM','#3A6FD8'],[xm,X[5],'GASOLINA DURAMAIS','#0DA537']].forEach(([a,b,t,bg])=>{g.fillStyle=bg;g.fillRect(a,y,b-a,70);g.strokeRect(a,y,b-a,70);g.fillStyle='#fff';caber(g,t,b-a-20,700,28);g.textAlign='left';g.fillText(t,a+10,y+36)});
     const yy=y+70; [[X[2],xm,fmtN(c1,2)],[xm,X[5],fmtN(c2,2)]].forEach(([a,b,t])=>{g.fillStyle='#fff';g.fillRect(a,yy,b-a,sv);g.strokeRect(a,yy,b-a,sv);g.fillStyle='#111';g.font=`700 30px ${FONT}`;g.textAlign='left';g.fillText(t,a+10,yy+sv/2)});
-    g.fillStyle='#C8561B';g.fillRect(X[2],yy+sv,X[5]-X[2],R0);g.strokeRect(X[2],yy+sv,X[5]-X[2],R0);g.fillStyle='#fff';g.font=`700 32px ${FONT}`;g.fillText(fmtN(pc*100,2)+'%',X[2]+10,yy+sv+R0/2); y+=170; }
+    g.fillStyle='#C8561B';g.fillRect(X[2],yy+sv,X[5]-X[2],R0);g.strokeRect(X[2],yy+sv,X[5]-X[2],R0);g.fillStyle='#fff';g.font=`700 34px ${FONT}`;g.textAlign='center';g.fillText(fmtN(pc*100,2)+'%',(X[2]+X[5])/2,yy+sv+R0/2);g.textAlign='left'; y+=170; }
   g.fillStyle='#777';g.font=`500 20px ${FONT}`;g.textAlign='left';g.textBaseline='alphabetic';g.fillText(`${p.obs?'Obs: '+p.obs+' · ':''}Relatório B2Click ${p.fonte==='pdf'?'(PDF)':'(planilha)'} · % = realizado ÷ meta do dia inteiro`,X[0],H-14);
   return cv }
 function imgTabela(titulo,sub,cols,linhas){ /* cols:[{t,w}] linhas:[{cel:[[txt,txt2,cor]],tipo}] */
@@ -2685,7 +2705,7 @@ function linhasTabela(cfg){ const L=cfg.tabLinhas; return L&&L.length?L.filter(k
 function colunasTabela(cfg){ const C=cfg.tabColunas; return C&&C.length?C.filter(k=>COLS_TAB.some(x=>x[0]===k)):COLS_TAB.map(x=>x[0]) }
 const rotLinha=(cfg,k)=>k==='comb'?'Combustível':k==='mix'?'Mix (total)':cfg.categorias.find(c=>c.id===k)?.nome||k;
 /** Números de uma linha: venda, meta do período, falta, projeção (pelo ritmo até agora) e % (venda ÷ meta até agora). */
-function numLinha(cfg,o,k){ const v=valDe(cfg,o.v,k), m=valDe(cfg,o.m,k), ma=valDe(cfg,o.ma||o.m,k), p=ma>0.001?v/ma*m:v; return {v,m,f:Math.max(0,m-v),p,pct:ma>0.001?v/ma:null,un:unDe(cfg,k)} }
+function numLinha(cfg,o,k){ const v=valDe(cfg,o.v,k), m=valDe(cfg,o.m,k), ma=valDe(cfg,o.ma||o.m,k), p=ma>0.001?v/ma*m:v; return {v,m,f:Math.max(0,m-v),p,pct:m>0.001?v/m:null,un:unDe(cfg,k)} }
 function miniTabela(cfg,o,cols){ const L=linhasTabela(cfg), C=cols&&cols.length?cols:colunasTabela(cfg), nome=Object.fromEntries(COLS_TAB);
   const cel=(x,c)=>c==='pct'?`<td style="color:${x.pct==null?'var(--muted)':corP(x.pct)};font-weight:700">${x.pct==null?'–':fmtP(x.pct)}</td>`:c==='f'?`<td class="${x.f>0?'neg':'pos'}">${x.f>0?fmtUc(x.f,x.un):'✓'}</td>`:c==='p'?`<td style="color:${x.m?corP(x.p/x.m):'inherit'}">${fmtUc(x.p,x.un)}</td>`:`<td>${fmtUc(x[c],x.un)}</td>`;
   return `<table class="t mini"><thead><tr><th></th>${C.map(c=>`<th>${nome[c]}</th>`).join('')}</tr></thead><tbody>${L.map(k=>{ const x=numLinha(cfg,o,k); return `<tr class="${k==='comb'||k==='mix'?'sub':''}"><td>${esc(rotLinha(cfg,k))}</td>${C.map(c=>cel(x,c)).join('')}</tr>` }).join('')}</tbody></table>` }
@@ -2733,7 +2753,7 @@ async function blocoVendasEquipe(box,cfg){ if(!box) return; const k=S.veqPer||'d
    <div class="card" style="padding:8px;margin:6px 0"><div class="row" style="justify-content:space-between"><b>${esc(nomeL)} · ${esc(per)}</b><button class="btn alt sm" data-veqimg="*">🖼 Imagem do total</button></div>${miniTabela(cfg,tot,cols)}</div>
    <p class="small muted" style="margin:2px">Segure ☰ e arraste para mudar a ordem${S.canEdit?' (com "Padrão do gerente" escolhido, vira o padrão de todos)':' (fica só no seu login; "Padrão do gerente" volta a ordem dele)'}.</p>
    <div class="veqgrid">${L.map((x,i)=>`<div class="card" data-ord="${esc(x.k.cod)}" style="padding:8px;margin:6px 0"><div class="row" style="justify-content:space-between"><span><span class="alca" title="Segure e arraste">☰</span><b>${esc(x.k.nome.split(' ').slice(0,3).join(' '))}</b> <span class="small muted">${esc(x.k.funcao||'')} ${esc(x.k.ini?x.k.ini+'–'+x.k.fim:'')}</span></span><button class="btn alt sm" data-veqimg="${i}">🖼 Imagem</button></div>${miniTabela(cfg,x.o,cols)}</div>`).join('')||'<p class="small muted">Sem vendas nem metas no período.</p>'}</div>
-   <div id="veqOut"></div><p class="small muted">Projeção = ritmo até agora levado até o fim do período. % = venda ÷ meta até agora. Linhas e colunas: Ajustes › Tabela da parcial e tiras.</p>`;
+   <div id="veqOut"></div><p class="small muted">Projeção = ritmo até agora levado até o fim do período. % = venda ÷ meta do período inteiro. Linhas e colunas: Ajustes › Tabela da parcial e tiras.</p>`;
   $$('[data-veq]',box).forEach(b=>b.onclick=()=>{ S.veqPer=b.dataset.veq; blocoVendasEquipe(box,cfg) });
   $('#veqO',box).onchange=e=>{ S.veqOrd=e.target.value; blocoVendasEquipe(box,cfg) }; if($('#veqEq',box)) $('#veqEq',box).onclick=()=>confirmarEquipe(cfg,lid,mes);
   $$('[data-veqc]',box).forEach(c=>c.onchange=()=>{ lsSet('veqCols_'+meuQuem(),JSON.stringify($$('[data-veqc]',box).filter(i=>i.checked).map(i=>i.dataset.veqc))); blocoVendasEquipe(box,cfg) });
