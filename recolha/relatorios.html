@@ -94,6 +94,7 @@ dialog h3{font-size:28px;margin-bottom:12px}
       <button data-tela="painel" aria-current="page">Painel</button>
       <button data-tela="contas" class="so-aud">Contas</button>
       <button data-tela="notas">📝 Anotações <span id="notN" class="chip AGUARDANDO" style="display:none;padding:0 7px"></span></button>
+      <button data-tela="robocont" class="so-aud">🤖 Robô</button>
       <button data-tela="config" class="so-aud">Configurações</button>
       <a href="./" title="Abrir o app de recolha de NF-e dos portais">🧾 Recolha NF-e</a>
       <button id="bApps" title="Outros apps, trocar senha, sair">▦ Apps</button>
@@ -139,6 +140,20 @@ dialog h3{font-size:28px;margin-bottom:12px}
         <div class="barra"><h2 class="info" style="margin:0">Contas do Pró-Frotas</h2><button class="btn lar peq" id="cNova">Nova conta</button></div>
         <p class="pequeno" style="margin-top:-4px">A senha fica guardada protegida no servidor e nunca aparece na planilha nem nesta tela. Deixe o campo em branco para manter a atual.</p>
         <div class="rolagem"><table><thead><tr><th>Nome</th><th>Login</th><th>Senha</th><th>Arquivos</th><th>Ativa</th><th>Atualizada</th><th></th></tr></thead><tbody id="cLista"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="tRobocont" class="esconder">
+      <div class="cartao">
+        <h2>Robô de contingência</h2>
+        <p class="pequeno" style="margin-top:-4px">Se o computador do robô (DP002) parar, instale o robô em <b>qualquer outro computador com Windows e Google Chrome</b>. Ele baixa os relatórios do Pró-Frotas no horário e manda para o app, que salva no OneDrive e no SharePoint pelo fluxo do Power Automate. Ele se atualiza sozinho.</p>
+        <div id="rbSit" class="pequeno" style="margin:10px 0"></div>
+        <ol class="pequeno" style="line-height:1.7">
+          <li>Toque em <b>Baixar robô de contingência</b> (arquivo .zip).</li>
+          <li>Extraia o .zip (botão direito › Extrair tudo) e dê dois cliques em <b>RoboRecolha\INSTALAR.bat</b>. A configuração já vem pronta: o Bloco de notas abre, só feche.</li>
+          <li>Dê dois cliques em <b>C:\RoboRecolha\INICIAR.bat</b> e deixe a janela aberta.</li>
+        </ol>
+        <div class="barra"><button class="btn lar" id="rbBaixar">⬇️ Baixar robô de contingência</button><span class="pequeno" id="rbMsg"></span></div>
       </div>
     </section>
 
@@ -252,12 +267,13 @@ function abrirApp(nome) {
 function sair() { LU.sair(); }
 
 function tela(n) {
-  ['painel', 'contas', 'notas', 'config'].forEach(t => $('t' + t[0].toUpperCase() + t.slice(1)).classList.toggle('esconder', t !== n));
+  ['painel', 'contas', 'notas', 'robocont', 'config'].forEach(t => $('t' + t[0].toUpperCase() + t.slice(1)).classList.toggle('esconder', t !== n));
   document.querySelectorAll('#menu button[data-tela]').forEach(b => { if (b.dataset.tela === n) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   clearInterval(timer);
   if (n === 'painel') { carregarPainel(); timer = setInterval(carregarPainel, 8000); }
   if (n === 'contas') carregarContas();
   if (n === 'notas') carregarNotas();
+  if (n === 'robocont') carregarRobo();
   if (n === 'config') carregarConfig();
 }
 
@@ -267,7 +283,7 @@ async function carregarPainel() {
   let r;
   try { r = await api('app_painel'); } catch (e) { return; }
   if (!r.ok) { $('pAlerta').innerHTML = '<div class="alerta erro">' + esc(r.erro) + '</div>'; return; }
-  CONTAS = r.contas; OBS = r.obs || {}; ROBO_ON = !!r.roboOnline;
+  CONTAS = r.contas; OBS = r.obs || {}; ROBO_ON = !!r.roboOnline; ROBOS = r.robos || null;
   $('notN').style.display = r.semAnotar ? '' : 'none'; $('notN').textContent = r.semAnotar || '';
   const robo = $('tRobo');
   robo.className = 'sinal ' + (r.roboOnline ? 'on' : 'off');
@@ -411,7 +427,7 @@ $('kSalvar').onclick = salvarConfig;
 
 
 // ---------------- 11/12/2026: observações, anotações e anexar relatórios
-let OBS = {}, ROBO_ON = true, NOTAS = [], OBS_REF = '', SEMROBO = null;
+let OBS = {}, ROBO_ON = true, NOTAS = [], OBS_REF = '', SEMROBO = null, ROBOS = null;
 function obsResumo(ref, curto) {
   const l = (OBS[ref] || []); if (!l.length) return '';
   const u = l[l.length - 1];
@@ -497,6 +513,25 @@ $('daCanc').onclick = () => $('dAnexar').close(); $('daOk').onclick = enviarAnex
 $('doCanc').onclick = () => $('dObs').close(); $('doOk').onclick = salvarObs;
 $('nSalvar').onclick = salvarNota; $('nRes').onchange = desenharNotas;
 $('nLista').onclick = acaoNota; $('doLista').onclick = acaoNota;
+
+// ---------------- robô de contingência (1.7.0)
+async function carregarRobo() {
+  const r = await api('app_painel'); const R = r.robos || {};
+  $('rbSit').innerHTML = 'Robô principal (DP002): último sinal <b>' + esc(R.principal || '–') + '</b><br>' +
+    'Robô de contingência: ' + (R.contingencia ? (R.contOn ? '<b style="color:#1B7A3D">ligado</b>' : 'parado') + ' em <b>' + esc(R.pcContingencia || '?') + '</b>, último sinal ' + esc(R.contingencia) : 'nunca ligado') + '<br>' +
+    'Versão no pacote: <b>' + esc(R.pacote || 'ainda não guardada (liga o robô principal 1.9.37)') + '</b>' + (R.pacoteEm ? ' (' + esc(R.pacoteEm) + ')' : '') + '<br>' +
+    'Fluxo que salva no OneDrive/SharePoint: ' + (R.fluxo ? '<b style="color:#1B7A3D">configurado</b>' : '<b style="color:#C62828">falta configurar</b> (sem ele o robô de contingência fica parado)');
+}
+$('rbBaixar').onclick = async () => {
+  $('rbBaixar').disabled = true; $('rbMsg').textContent = 'Montando o pacote…';
+  try {
+    const r = await api('app_baixarRobo', { servidorUrl: window.SERVIDOR_RELATORIOS });
+    if (!r.ok) { $('rbMsg').textContent = r.erro; return; }
+    const bin = Uint8Array.from(atob(r.b64), c => c.charCodeAt(0)), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bin], { type: 'application/zip' })); a.download = r.nome; document.body.appendChild(a); a.click(); a.remove();
+    $('rbMsg').textContent = 'Baixado (robô ' + r.versao + '). Siga os passos acima.';
+  } catch (e) { $('rbMsg').textContent = e.message; } finally { $('rbBaixar').disabled = false; }
+};
 
 // ---------------- início: login único
 (async function iniciar() {
