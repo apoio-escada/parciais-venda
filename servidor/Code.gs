@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.15.0'; // 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
+const VERSAO='1.16.0'; // 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
 const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista','auditoria','financeiro'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -154,10 +154,10 @@ function acao_(b){ const A=b.action;
     if(A==='msgLer'){ pode_(a,b.posto); const sh=aba_('Mensagens'), eu=quem_(a); (b.ids||[]).forEach(id=>{ const row=achar_('Mensagens',String(id)); if(!row) return; const l=String(sh.getRange(row,8).getValue()||'').split(',').filter(String); if(l.indexOf(eu)<0){ l.push(eu); sh.getRange(row,8).setValue(l.join(',')); } }); return true; }
   } finally { lock.releaseLock(); }
   throw erro_('Ação desconhecida: '+A); }
-function enviar_(b){ const c=cfgs_()[String(b.posto)], res={email:false,teams:false}; const para=c&&c.cfg.emailPista;
+function enviar_(b){ const c=cfgs_()[String(b.posto)], res={email:false,teams:false}; const lista=String(b.para||'').split(/[;,\s]+/).filter(function(x){ return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); }).slice(0,10); const para=lista.length?lista.join(','):(c&&c.cfg.emailPista);
   if(para){ const blob=Utilities.newBlob(Utilities.base64Decode(b.png),'image/png',b.nome||'parcial.png');
     MailApp.sendEmail({to:para,subject:b.assunto||'Parcial de venda',body:(b.texto||'')+'\n\nEnviado pelo app Parciais de Venda.',attachments:[blob]}); res.email=true; }
-  const wh=PR().getProperty('TEAMS_'+b.posto);
+  const wh=lista.length&&!b.teams?'':PR().getProperty('TEAMS_'+b.posto);
   if(wh){ const card={type:'message',attachments:[{contentType:'application/vnd.microsoft.card.adaptive',content:{type:'AdaptiveCard',version:'1.4',$schema:'http://adaptivecards.io/schemas/adaptive-card.json',body:String(b.texto||'').split('\n').filter(String).map((t,i)=>({type:'TextBlock',text:t.replace(/\*/g,''),wrap:true,weight:i===0?'Bolder':'Default',spacing:'None'}))}}]};
     const r=UrlFetchApp.fetch(wh,{method:'post',contentType:'application/json',payload:JSON.stringify(card),muteHttpExceptions:true}); res.teams=r.getResponseCode()<300; }
   log_('enviar',b.posto,JSON.stringify(res)); return res; }
@@ -235,6 +235,10 @@ function reg_(A,b,a){ const posto=String(b.posto||a.posto||''); pode_(a,posto);
     const js=JSON.stringify(d); if(js.length>45000) throw erro_('Registro grande demais (reduza o texto ou a lista).');
     const vals=[id,posto,tipo,String(r.data||agora_().slice(0,10)),antes?String(antes[4]):agora_(),antes?String(antes[5]):(a.nome||quem_(a)),antes?String(antes[6]):quem_(a),js,JSON.stringify(arqs)];
     upsert_('Registros',id,vals); log_('reg_'+tipo,posto,id); return regPub_(vals); }
+  if(A==='regNotaResponder'){ const row=achar_('Registros',String(b.id||'')); if(!row) throw erro_('Anotação não encontrada.'); const sh=aba_('Registros'), r=sh.getRange(row,1,1,9).getValues()[0].map(cel_);
+    if(String(r[1])!==posto||String(r[2])!=='nota') throw erro_('Sem acesso.','perm'); const t=String(b.t||'').trim().slice(0,2000); if(!t) throw erro_('Escreva a resposta.');
+    let d={}; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} d.resp=(d.resp||[]).concat([{q:a.nome||quem_(a),em:agora_(),t:t}]).slice(-100); const js=JSON.stringify(d); if(js.length>45000) throw erro_('Conversa grande demais: comece uma anotação nova.');
+    sh.getRange(row,8).setValue(js); log_('reg_nota_resp',posto,String(b.id)); r[7]=js; return regPub_(r); }
   if(A==='regApagar'){ const row=achar_('Registros',String(b.id||'')); if(!row) return true; const r=aba_('Registros').getRange(row,1,1,9).getValues()[0].map(cel_);
     if(String(r[1])!==posto) throw erro_('Sem acesso.','perm'); if(!regEdita_(a,r)) throw erro_('Só quem registrou ou o gerente pode apagar.','perm');
     try{ JSON.parse(r[8]||'[]').forEach(function(f){ try{ DriveApp.getFileById(f.id).setTrashed(true); }catch(e){} }); }catch(e){}
