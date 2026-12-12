@@ -360,7 +360,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.29.0';
+const VERSAO='2.29.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1048,7 +1048,7 @@ function lerAbaMetas(ws,opt){ const rows=XLSX.utils.sheet_to_json(ws,{header:1,d
   return {col,tot,cols:Object.keys(cols),temLider:cLid>=0||cLids>=0} }
 function escDeTexto(v){ const t=semAc(v).replace(/\s/g,''); if(!t) return ''; if(/12X36/.test(t)) return '12x36'; if(/6X1/.test(t)) return '6x1'; if(/6X2/.test(t)) return '6x2'; if(/5X2/.test(t)) return '5x2'; if(/IMPAR/.test(t)) return 'impar'; if(/PAR/.test(t)) return 'par'; if(/DIAR|TODOS/.test(t)) return 'diario'; return '' }
 const FUNC_OK=FUNCOES;
-function funcDeTexto(v,cfg){ const t=semAc(v); if(!t) return ''; const ex=funcoesCfg(cfg||(typeof ED!=='undefined'?ED:null)).find(f=>semAc(f.nome)===t); if(ex) return ex.nome; if(/APRENDIZ/.test(t)) return /ADM|ESCRIT|AUXIL/.test(t)?'Jovem aprendiz ADM':'Jovem aprendiz Frentista'; if(/VIGI|SEGURAN|PORTEIR/.test(t)) return 'Vigilante'; if(/^ASG$|SERV.*GERA|LIMPEZA|ZELAD/.test(t)) return 'ASG'; if(/TROC|OLEO|LUBRIF/.test(t)) return 'Trocador de óleo'; if(/FRENT/.test(t)) return 'Frentista'; if(/CAIX|OPERADOR/.test(t)) return 'Caixa'; if(/LIDER|CHEFE/.test(t)) return 'Líder'; if(/TRIAG/.test(t)) return 'Triagem'; return 'Outro' }
+function funcDeTexto(v,cfg){ const t=semAc(v); if(!t) return ''; const ex=funcoesCfg(cfg||(typeof ED!=='undefined'?ED:null)).find(f=>semAc(f.nome)===t); if(ex) return ex.nome; if(/APRENDIZ/.test(t)) return /ADM|ESCRIT|AUXIL/.test(t)?'Jovem aprendiz ADM':'Jovem aprendiz Frentista'; if(/VIGI|SEGURAN|PORTEIR/.test(t)) return 'Vigilante'; if(/^ASG$|SERV.*GERA|LIMPEZA|ZELAD/.test(t)) return 'ASG'; if(/TROC|OLEO|LUBRIF/.test(t)) return 'Trocador de óleo'; if(/FRENT/.test(t)) return 'Frentista'; if(/LIDER|CHEFE|SUPERVIS|ENCARREG/.test(t)) return 'Líder'; if(/CAIX|OPERADOR/.test(t)) return 'Caixa'; if(/TRIAG/.test(t)) return 'Triagem'; return 'Outro' }
 function acharLideres(cfg,txt){ const L=(cfg.lideres||[]).filter(l=>l.ativo!==false); const ids=[];
   String(txt||'').split(/[\/,;+]|\sE\s/i).map(semAc).filter(Boolean).forEach(s=>{ const p=s.split(' ')[0]; const l=L.find(l=>semAc(l.nome).split(' ')[0]===p)||L.find(l=>semAc(l.nome).startsWith(s))||L.find(l=>semAc(l.nome).split(' ').includes(p)); if(l&&!ids.includes(l.id)) ids.push(l.id) }); return ids }
 function catDeTotais(cfg,mes,tot){ const nd=nDias(mes+'-01',fimMes(mes+'-01')), cm=cfgMes(cfg,mes+'-01'), cat={}; cm.categorias.forEach(c=>cat[c.id]=c.meta);
