@@ -11,7 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.1.0"></script>
+<script src="login-unico.js?v=1.1.2"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -215,6 +215,29 @@ section.blk{position:relative}
 #menuConta{position:fixed;top:56px;left:12px;background:#fff;color:#16202C;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;z-index:70;min-width:230px}#menuConta button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;font-size:15px;border-radius:8px;cursor:pointer}#menuConta button:hover{background:#F2F5F9}
 #subttl{text-decoration:underline dotted;text-underline-offset:3px}
 .nt-conv{border-left:3px solid var(--line);margin:6px 0 0 4px;padding-left:8px}.nt-resp{margin:4px 0}
+
+/* 2.30.0: fundo Mais Pichilau, anotações do app */
+#fundoMP{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 0% 0%,rgba(19,80,155,.16),transparent 55%),radial-gradient(ellipse at 100% 100%,rgba(233,131,0,.18),transparent 55%),var(--paper)}
+#fundoMP::before,#fundoMP::after{content:'';position:absolute;width:140vmax;height:9vmax;left:-20vmax;transform:rotate(-14deg);opacity:.10}
+#fundoMP::before{top:14%;background:var(--blue)}#fundoMP::after{bottom:16%;background:var(--orange)}
+#fundoMP .mp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) skewX(-8deg);text-align:center;white-space:nowrap;line-height:.86;opacity:.17;user-select:none}
+#fundoMP .mp i{display:block;font:italic 800 clamp(42px,9vw,130px)/1 var(--fd,Arial),Arial,sans-serif;color:var(--orange);letter-spacing:.02em;text-align:right;padding-right:.4em}
+#fundoMP .mp b{display:block;font:italic 900 clamp(70px,17vw,260px)/.9 var(--fd,Arial),Arial,sans-serif;color:var(--blue);letter-spacing:-.02em;text-transform:uppercase}
+#fundoMP .mp span{display:block;font:italic 700 clamp(12px,1.6vw,22px)/1.6 Arial,sans-serif;color:var(--blue);letter-spacing:.35em;margin-top:.4em}
+body{background:var(--paper)}
+:root{--card-v:rgba(255,255,255,.93)}:root[data-theme="dark"]{--card-v:rgba(23,33,45,.93)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--card-v:rgba(23,33,45,.93)}}
+.card,section.blk{background:var(--card-v);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+body.entrando section.v.on .blk,body.entrando section.v.on > .card,body.entrando section.v.on .grid > .card{animation:mpGira .7s cubic-bezier(.2,.8,.25,1) both}
+body.entrando section.v.on .blk:nth-child(2n),body.entrando section.v.on > .card:nth-child(2n){animation-delay:.07s}
+body.entrando section.v.on .blk:nth-child(3n),body.entrando section.v.on > .card:nth-child(3n){animation-delay:.14s}
+@keyframes mpGira{from{opacity:0;transform:perspective(900px) rotateY(-75deg) translateZ(-40px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){body.entrando section.v.on .blk,body.entrando section.v.on > .card{animation:none}}
+@media print{#fundoMP,#luCredito{display:none}}
+.nt-st{margin:4px 0;padding:4px 8px;border-radius:8px;background:#FFF3E0}.nt-st.nt-analise{background:#E8F0FB}.nt-st.nt-ajustado{background:#E6F6EC}.nt-st.nt-concluido{background:#EEF1F5}
+.nt-mini{display:block;max-width:100%;max-height:180px;border:1px solid var(--line);border-radius:8px;margin:4px 0;cursor:zoom-in}
+.nt-print{display:flex;gap:8px;align-items:center;margin:4px 0}.nt-print img{width:120px;border:1px solid var(--line);border-radius:6px}
+.nt-badge{background:#C62828;color:#fff;border-radius:9px;padding:0 5px;font-size:11px;margin-left:2px}
+body.printando #notasAba{visibility:hidden}
 /* 2.24.0: celular sem nada cortado (cada bloco rola dentro dele), topo compacto, telefone vermelho */
 .tel{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:2.5px solid #E02424;background:#fff;color:#E02424;cursor:pointer;padding:0;flex:0 0 36px}
 .tel svg{width:19px;height:19px}
@@ -240,6 +263,7 @@ dialog{max-width:min(96vw,1100px)}
 </style>
 </head>
 <body>
+<div id="fundoMP" aria-hidden="true"><div class="mp"><i>Mais</i><b>Pichilau</b><span>POSTOS PICHILAU · AL · PE · PB</span></div></div>
 <header class="top">
   <h1 id="ttl">Parciais de venda<small id="subttl" role="button" tabindex="0" title="Toque para sair ou trocar a senha" onclick="menuConta(event)" style="cursor:pointer">Carregando…</small></h1>
   <select id="selPosto" aria-label="Posto"></select>
@@ -360,7 +384,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.29.1';
+const VERSAO='2.30.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2059,7 +2083,7 @@ async function iniciar(){
   if(window.API_URL){ S.mode='api'; S.eu=await api('login').catch(()=>new Promise(r=>setTimeout(r,2500)).then(()=>api('login'))).catch(e=>({erro:e}));
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
-  try{ S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos() }catch(e){ console.error(e) } },3000); setTimeout(()=>{ try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } },4500) }catch(e){ if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
+  try{ S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>{ try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } },4500) }catch(e){ if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
   S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
@@ -3060,6 +3084,9 @@ function imprimirEscala(cfg,mes,op){ op={cal:true,alm:true,fn:true,esc:true,dias
   <table><thead><tr><th class="n">COLABORADOR (horário)</th>${op.alm?'<th class="al">INTERVALO</th>':''}${op.esc&&!op.cal?'<th>ESCALA</th>':''}${op.cal?dias.map(d=>`<th class="${[0,6].includes(diaSemana(d))?'fds':''}">${DS_C[diaSemana(d)][0]}<br>${d.slice(8)}</th>`).join(''):''}${op.dias?'<th>DIAS</th>':''}</tr></thead><tbody>
   ${G.map(([g,ks])=>`<tr class="g"><td colspan="${nc}">${esc(g)}</td></tr>${ks.map(k=>{ let c=0; const tds=dias.map(d=>{ const t=trabalha(k,d); if(t) c++; return op.cal?`<td class="${t?'tr':'fo'}">${t?'T':'F'}</td>`:'' }).join(''); return `<tr><td class="n">${esc(k.nome)}${k.ini?' ('+esc(k.ini+'–'+k.fim)+')':''}${op.fn?`<br><span style="font-size:8px;color:#555">${esc(k.funcao||'')}${vendeK(cfg,k)?'':' · sem venda'}${op.esc&&op.cal?' · '+esc(nomeEscalaImp(escalaDe(k,m0),mes)):''}</span>`:''}</td>${op.alm?`<td class="al">${k.almIni?esc(k.almIni+'–'+(k.almFim||'')):'—'}</td>`:''}${op.esc&&!op.cal?`<td>${esc(nomeEscalaImp(escalaDe(k,m0),mes))}</td>`:''}${tds}${op.dias?`<td><b>${c}</b></td>`:''}</tr>` }).join('')}`).join('')}</tbody></table>
   <p style="margin-top:8px">Visto do gerente: ______________________________ &nbsp; Data: ____/____/______</p><scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() }
+/* 2.30.0: blocos giram ao entrar na tela */
+function entrarGirando(){ document.body.classList.remove('entrando'); void document.body.offsetWidth; document.body.classList.add('entrando'); clearTimeout(S._gT); S._gT=setTimeout(()=>document.body.classList.remove('entrando'),1300) }
+window.addEventListener('hashchange',()=>setTimeout(entrarGirando,30)); window.addEventListener('load',()=>setTimeout(entrarGirando,600));
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
 function nomeK(k){ if(!k) return ''; const nome=String(k.nome||'').trim(), P=nome.split(/\s+/); if(!k.cod) return P.slice(0,2).join(' ');
@@ -3230,26 +3257,67 @@ function notasMinhas(box,cfg,api_){ const L=notasLer();
     const nc=$('[data-ncomp]',x); if(nc) nc.onclick=async()=>{ const n=notasLer().find(y=>y.id===id); if(!(await confirmar('Compartilhar esta anotação com todos os usuários do posto? Depois disso, todos podem responder.','Compartilhar'))) return; try{ await regSalvar('nota',{t:n.t,ref:'',kind:'anotacao',tela:telaAtual()}); upd(n2=>n2.comp=true); toast('Compartilhada: veja em Compartilhadas') }catch(er){ toast(er.msg||'Não compartilhou') } };
     const ne=$('[data-ne]',x); if(ne) ne.onclick=async()=>{ const r=await dialogo(`<h3>Enviar anotação</h3><label class="f">Para quem<select id="ntP2">${opcDestinos(cfg)}</select></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Enviar',cls:'orange',ler:d=>$('#ntP2',d).value}]); if(!r) return;
       const n=notasLer().find(y=>y.id===id); try{ const nm=await enviar(n.t,r); upd(n2=>n2.env=nm); toast('Enviada para '+nm) }catch(er){ toast(er.msg||'Não enviou') } } }) }
-async function notasComp(box,cfg){ box.innerHTML='<p class="muted small">Carregando…</p>'; const ref=S.ntRef||'', L=(await regLer('nota',{forcar:true})).slice().reverse();
-  const refs=[...new Set(L.map(x=>x.ref).filter(Boolean))], ver=S.ntFil==='todas'?L:L.filter(x=>!ref||x.ref===ref);
-  box.innerHTML=`<p class="small muted" style="margin:0 0 6px">Todos os usuários do posto veem. Use para anotações e sugestões de melhoria do app.</p>
-  <label class="f">Sobre<select id="ncRef"><option value="">Geral (app inteiro)</option>${[...new Set([ref,...refs].filter(Boolean))].map(r=>`<option ${r===ref?'selected':''}>${esc(r)}</option>`).join('')}</select></label>
-  <div class="chips" style="margin:6px 0"><button class="chip" data-nk="anotacao" aria-pressed="${S.ntKind!=='sugestao'}">Anotação</button><button class="chip" data-nk="sugestao" aria-pressed="${S.ntKind==='sugestao'}">💡 Sugestão de melhoria</button></div>
-  <textarea id="ncT" rows="3" class="ta" placeholder="Escreva para todos verem…"></textarea><label class="btn alt sm" style="cursor:pointer;margin-top:4px">📎 Foto ou arquivo<input type="file" id="ncF" multiple hidden></label><span id="ncFn" class="small muted"></span>
-  <button class="btn orange sm" id="ncOk" style="width:100%;margin-top:6px">Publicar para todos</button>
-  <div class="chips" style="margin:10px 0 4px"><button class="chip" data-nv="este" aria-pressed="${S.ntFil!=='todas'}">${ref?'Deste bloco':'Gerais'}</button><button class="chip" data-nv="todas" aria-pressed="${S.ntFil==='todas'}">Todas (${L.length})</button></div>
-  <div class="notas-lista">${ver.length?ver.map(n=>`<div class="nota ${n.feita?'feita':''}"><div class="small">${n.kind==='sugestao'?'<span class="pill warn">💡 sugestão</span> ':''}${n.ref?`<span class="muted">${esc(n.ref)}</span>`:''}</div><div style="white-space:pre-wrap">${esc(n.t)}</div>${arqsHtml(n)}<div>${porEm(n)}</div>
-    ${(n.resp||[]).length?`<div class="nt-conv">${n.resp.map(r=>`<div class="nt-resp"><b>${esc(String(r.q||'').split(' ').slice(0,2).join(' '))}</b> <span class="small muted">${esc(dataBR(String(r.em).slice(0,10))+' '+String(r.em).slice(11,16))}</span><div style="white-space:pre-wrap">${esc(r.t)}</div></div>`).join('')}</div>`:''}
+/* ---------- 2.30.0: anotação para uma pessoa e "ajuste no app" com print da tela, situação e tempo ---------- */
+const NT_ST={aberto:['🟠','Aberto'],analise:['🔎','Em análise'],ajustado:['✅','Ajustado – confira'],concluido:['🏁','Concluído']};
+function tempoTxt(min){ min=Math.max(0,Math.round(min)); if(min<60) return min+' min'; const h=Math.floor(min/60), d=Math.floor(h/24); return d?d+' d '+(h%24)+' h':h+' h '+(min%60)+' min' }
+function minutosEntre(a,b){ const p=x=>{ const t=String(x||'').replace(' ','T'); return Date.parse(t.length===10?t+'T00:00:00':t) }; const A=p(a), B=b?p(b):Date.now(); return isFinite(A)&&isFinite(B)?(B-A)/60000:0 }
+function pessoasNota(cfg){ return (cfg?.colaboradores||[]).filter(k=>k.ativo!==false&&k.cod).sort((a,b)=>String(a.nome).localeCompare(b.nome)).map(k=>[String(k.cod).toLowerCase(),nomeKc(k)+(k.funcao?' – '+k.funcao:'')]) }
+async function printTela(){ if(!window.html2canvas){ for(const u of ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js']){ try{ await carregarScript(u); if(window.html2canvas) break }catch{} } } if(!window.html2canvas) throw new Error('Não consegui tirar o print da tela.');
+  const n=$('#notas'), bg=$('#notasBg'), aberto=n?.classList.contains('on'); n?.classList.remove('on'); bg?.classList.remove('on'); document.body.classList.add('printando'); await new Promise(r=>setTimeout(r,350));
+  try{ const esc_=Math.min(1,1280/innerWidth), cv=await html2canvas(document.body,{x:scrollX,y:scrollY,width:innerWidth,height:innerHeight,windowWidth:innerWidth,windowHeight:innerHeight,scale:esc_,useCORS:true,logging:false,backgroundColor:'#ffffff',ignoreElements:el=>el.id==='notas'||el.id==='notasBg'||el.classList?.contains('toast')});
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.78)); const m=document.createElement('canvas'), w=260; m.width=w; m.height=Math.round(cv.height*w/cv.width); m.getContext('2d').drawImage(cv,0,0,m.width,m.height);
+    let q=.6, mini=m.toDataURL('image/jpeg',q); while(mini.length>14000&&q>.2){ q-=.1; mini=m.toDataURL('image/jpeg',q) }
+    return {file:new File([blob],'print_'+telaAtual().replace(/\W+/g,'_')+'_'+new Date().toISOString().slice(0,16).replace(/\D/g,'')+'.jpg',{type:'image/jpeg'}),mini,tela:telaAtual()} }
+  finally{ document.body.classList.remove('printando'); if(aberto){ n.classList.add('on'); bg?.classList.add('on') } } }
+function notaPodeVer(n){ return !n.para||n.meu||String(n.para).toLowerCase()===String(S.eu?.codigo||'').toLowerCase()||(S.eu?.admin&&n.para==='admin')||(n.kind==='app'&&S.canEdit) }
+function notaStHtml(n){ if(n.kind!=='app') return ''; const st=n.st||'aberto', [ic,nm]=NT_ST[st]||NT_ST.aberto, min=minutosEntre(n.em,st==='concluido'?n.conclEm:null);
+  return `<div class="nt-st nt-${st}"><b>${ic} ${nm}</b> <span class="small">⏱ ${st==='concluido'?'resolvido em':'aberto há'} ${tempoTxt(min)}</span></div>` }
+function notaAcoesApp(n){ if(n.kind!=='app') return ''; const st=n.st||'aberto', b=[];
+  if(S.canEdit&&st!=='concluido'){ if(st!=='analise') b.push(['analise','🔎 Em análise']); if(st!=='ajustado') b.push(['ajustado','✅ Ajustado: pedir para conferir']) }
+  if((n.meu||S.canEdit)&&st==='ajustado'&&n.meu) b.push(['concluido','👍 Ficou como esperava: finalizar'],['aberto','👎 Ainda não: continuar']);
+  else if(n.meu&&st!=='concluido') b.push(['concluido','🏁 Finalizar']);
+  if(st==='concluido'&&(n.meu||S.canEdit)) b.push(['aberto','↺ Reabrir']);
+  return b.length?`<div class="row" style="gap:4px;margin-top:4px;flex-wrap:wrap">${b.map(([s,t])=>`<button class="btn ${s==='concluido'?'':'alt'} sm" data-nst="${esc(n.id)}|${s}">${t}</button>`).join('')}</div>`:'' }
+async function avisoNotasApp(){ if(S.mode!=='api'||S.posto==='REDE') return; try{ const L=await regLer('nota',{forcar:true}); const meus=L.filter(n=>n.kind==='app'&&n.meu&&n.st==='ajustado'), abertos=S.canEdit?L.filter(n=>n.kind==='app'&&(n.st||'aberto')==='aberto'):[];
+  const k=meus.length+abertos.length, b=$('#btNotas'); if(b) b.innerHTML='📝'+(k?`<sup class="nt-badge">${k}</sup>`:'');
+  if(meus.length&&!S._avNt){ S._avNt=1; const r=await dialogo(`<h3>✅ Seu pedido de ajuste foi feito</h3><p>${meus.length===1?'1 anotação':meus.length+' anotações'} sobre o app ${meus.length===1?'foi ajustada':'foram ajustadas'}. Confira se ficou como você esperava.</p>${meus.slice(0,3).map(n=>`<p class="small" style="white-space:pre-wrap;border-left:3px solid var(--line);padding-left:6px">${esc(String(n.t).slice(0,160))}</p>`).join('')}`,[{t:'Depois',cls:'alt',v:null},{t:'Conferir agora',v:'ir'}]);
+    if(r==='ir'){ S.ntAba='comp'; S.ntFil='app'; S.ntRef=''; notasAbrir(true) } } }catch{} }
+async function notasComp(box,cfg){ box.innerHTML='<p class="muted small">Carregando…</p>'; const ref=S.ntRef||'', L=(await regLer('nota',{forcar:true})).filter(notaPodeVer).slice().reverse();
+  const refs=[...new Set(L.map(x=>x.ref).filter(Boolean))], fil=S.ntFil||'este';
+  const ver=fil==='todas'?L:fil==='app'?L.filter(x=>x.kind==='app'):fil==='mim'?L.filter(x=>x.para&&String(x.para).toLowerCase()===String(S.eu?.codigo||'').toLowerCase()):L.filter(x=>!ref||x.ref===ref);
+  const kind=S.ntKind||'anotacao', P=pessoasNota(cfg), nApp=L.filter(x=>x.kind==='app'&&(x.st||'aberto')!=='concluido').length, nMim=L.filter(x=>x.para&&String(x.para).toLowerCase()===String(S.eu?.codigo||'').toLowerCase()).length;
+  box.innerHTML=`<label class="f">Sobre<select id="ncRef"><option value="">Geral (app inteiro)</option>${[...new Set([ref,...refs].filter(Boolean))].map(r=>`<option ${r===ref?'selected':''}>${esc(r)}</option>`).join('')}</select></label>
+  <label class="f">Quem vê<select id="ncPara"><option value="">👥 Todos do posto</option>${S.eu?.admin?'':'<option value="admin">🔒 Só o administrador</option>'}${P.map(([c,n])=>`<option value="${esc(c)}" ${S.ntPara===c?'selected':''}>🔒 Só ${esc(n)}</option>`).join('')}</select></label>
+  <div class="chips" style="margin:6px 0"><button class="chip" data-nk="anotacao" aria-pressed="${kind==='anotacao'}">Anotação</button><button class="chip" data-nk="sugestao" aria-pressed="${kind==='sugestao'}">💡 Sugestão</button><button class="chip" data-nk="app" aria-pressed="${kind==='app'}">🛠 Ajuste no app (print da tela)</button></div>
+  ${kind==='app'?`<div class="nt-print">${S.ntPrint?`<img src="${S.ntPrint.mini}" alt="Print da tela"><div class="small">Print da tela <b>${esc(S.ntPrint.tela)}</b> anexado.<br><button class="btn alt sm" id="ncReprint">🔄 Tirar de novo</button></div>`:'<p class="small muted">Tirando o print da tela…</p>'}</div><p class="small muted" style="margin:4px 0">Diga o que está errado ou o que quer mudar nesta tela. O gerente, o administrador e o Claude analisam; quando ajustarem, você recebe para conferir.</p>`:''}
+  <textarea id="ncT" rows="3" class="ta" placeholder="${kind==='app'?'O que precisa ajustar nesta tela?':'Escreva aqui…'}"></textarea><label class="btn alt sm" style="cursor:pointer;margin-top:4px">📎 Foto ou arquivo<input type="file" id="ncF" multiple hidden></label><span id="ncFn" class="small muted"></span>
+  <button class="btn orange sm" id="ncOk" style="width:100%;margin-top:6px">Publicar</button>
+  <div class="chips" style="margin:10px 0 4px"><button class="chip" data-nv="este" aria-pressed="${fil==='este'}">${ref?'Deste bloco':'Gerais'}</button><button class="chip" data-nv="app" aria-pressed="${fil==='app'}">🛠 Ajustes do app${nApp?' ('+nApp+')':''}</button><button class="chip" data-nv="mim" aria-pressed="${fil==='mim'}">🔒 Para mim${nMim?' ('+nMim+')':''}</button><button class="chip" data-nv="todas" aria-pressed="${fil==='todas'}">Todas (${L.length})</button></div>
+  <div class="notas-lista">${ver.length?ver.map(n=>`<div class="nota ${n.feita||n.st==='concluido'?'feita':''}"><div class="small">${n.kind==='sugestao'?'<span class="pill warn">💡 sugestão</span> ':n.kind==='app'?'<span class="pill">🛠 ajuste no app</span> ':''}${n.para?`<span class="pill">🔒 só ${esc(n.paraNome||n.para)}</span> `:''}${n.ref?`<span class="muted">${esc(n.ref)}</span>`:n.kind==='app'&&n.tela?`<span class="muted">tela ${esc(n.tela)}</span>`:''}</div>
+    ${notaStHtml(n)}${n.mini?`<img class="nt-mini" src="${esc(n.mini)}" alt="Print da tela" data-arqmini="${esc(n.id)}">`:''}<div style="white-space:pre-wrap">${esc(n.t)}</div>${arqsHtml(n)}<div>${porEm(n)}</div>
+    ${(n.resp||[]).length?`<div class="nt-conv">${n.resp.map(r=>`<div class="nt-resp"><b>${esc(String(r.q||'').split(' ').slice(0,2).join(' '))}</b> <span class="small muted">${esc(dataBR(String(r.em).slice(0,10))+' '+String(r.em).slice(11,16))}${r.st?' · '+esc((NT_ST[r.st]||['',''])[1]):''}</span><div style="white-space:pre-wrap">${esc(r.t)}</div></div>`).join('')}</div>`:''}
     <div class="row" style="gap:4px;margin-top:4px;flex-wrap:nowrap"><input class="inp" data-ncrt="${esc(n.id)}" placeholder="Responder…" style="flex:1;min-width:0"><button class="btn sm" data-ncr="${esc(n.id)}">➤</button></div>
-    <div class="row" style="gap:4px;margin-top:4px"><button class="btn alt sm" data-ncf="${esc(n.id)}">${n.feita?'↺ Reabrir':'✓ Resolvido'}</button><button class="btn alt sm" data-ncd="${esc(n.id)}" aria-label="Apagar">🗑</button></div></div>`).join(''):'<p class="small muted">Nenhuma anotação aqui ainda.</p>'}</div>`;
+    ${notaAcoesApp(n)}
+    <div class="row" style="gap:4px;margin-top:4px">${n.kind==='app'?'':`<button class="btn alt sm" data-ncf="${esc(n.id)}">${n.feita?'↺ Reabrir':'✓ Resolvido'}</button>`}${n.meu||S.canEdit?`<button class="btn alt sm" data-ncd="${esc(n.id)}" aria-label="Apagar">🗑</button>`:''}</div></div>`).join(''):'<p class="small muted">Nenhuma anotação aqui ainda.</p>'}</div>`;
   let files=[]; $('#ncF',box).onchange=e=>{ files=[...e.target.files].slice(0,5); $('#ncFn',box).textContent=files.length?files.length+' arquivo(s)':'' };
-  $$('[data-nk]',box).forEach(b=>b.onclick=()=>{ S.ntKind=b.dataset.nk; $$('[data-nk]',box).forEach(x=>x.setAttribute('aria-pressed',x===b)) });
+  const tirar=async()=>{ S.ntPrint=null; const tx=$('#ncT',box).value; try{ S.ntPrint=await printTela() }catch(e){ toast(e.message); S.ntKind='anotacao' } await notasComp(box,cfg); $('#ncT',box).value=tx };
+  $$('[data-nk]',box).forEach(b=>b.onclick=async()=>{ const tx=$('#ncT',box).value; S.ntKind=b.dataset.nk; S.ntPara=$('#ncPara',box).value; if(S.ntKind==='app'&&!S.ntPrint) return tirar(); await notasComp(box,cfg); $('#ncT',box).value=tx });
+  if($('#ncReprint',box)) $('#ncReprint',box).onclick=tirar;
+  if(kind==='app'&&!S.ntPrint) setTimeout(tirar,50);
+  $('#ncPara',box).onchange=e=>S.ntPara=e.target.value;
   $$('[data-nv]',box).forEach(b=>b.onclick=()=>{ S.ntFil=b.dataset.nv; notasComp(box,cfg) });
-  $('#ncOk',box).onclick=async e=>{ const t=$('#ncT',box).value.trim(); if(!t) return toast('Escreva a anotação'); e.target.disabled=true; e.target.textContent='Publicando…';
-    try{ await regSalvar('nota',{t,ref:$('#ncRef',box).value,kind:S.ntKind||'anotacao',tela:telaAtual()},await arqsParaEnviar(files)); toast('Publicado para todos'); notasComp(box,cfg); $$('.ntb').forEach(x=>x.remove()); marcarBlocos() }catch(er){ e.target.disabled=false; e.target.textContent='Publicar para todos'; toast(er.msg||'Não publicou') } };
-  $$('[data-ncf]',box).forEach(b=>b.onclick=async()=>{ const n=L.find(x=>x.id===b.dataset.ncf); try{ await regSalvar('nota',{id:n.id,t:n.t,ref:n.ref,kind:n.kind,tela:n.tela,feita:!n.feita,resp:n.resp||[]}); notasComp(box,cfg) }catch(er){ toast(er.msg||'Não salvou') } });
-  $$('[data-ncr]',box).forEach(b=>{ const inp=box.querySelector(`[data-ncrt="${CSS.escape(b.dataset.ncr)}"]`); const ir=async()=>{ const t=inp.value.trim(); if(!t) return; b.disabled=true; try{ await api('regNotaResponder',{posto:cfg.codigo,id:b.dataset.ncr,t}); Object.keys(REG).forEach(k=>{ if(k.startsWith('nota|')) delete REG[k] }); notasComp(box,cfg) }catch(er){ b.disabled=false; toast(er.msg||'Não respondeu') } }; b.onclick=ir; inp.onkeydown=e=>{ if(e.key==='Enter') ir() } });
-  $$('[data-ncd]',box).forEach(b=>b.onclick=async()=>{ if(!(await confirmar('Apagar esta anotação para todos?','Apagar'))) return; try{ await regApagar('nota',b.dataset.ncd); notasComp(box,cfg) }catch(er){ toast(er.msg||'Não apagou') } });
+  $('#ncOk',box).onclick=async e=>{ const t=$('#ncT',box).value.trim(); if(!t) return toast('Escreva a anotação'); if(kind==='app'&&!S.ntPrint) return toast('Espere o print da tela'); const para=$('#ncPara',box).value, pn=para?(para==='admin'?'administrador':(P.find(x=>x[0]===para)||[,para])[1].split(' – ')[0]):'';
+    e.target.disabled=true; e.target.textContent='Publicando…';
+    try{ const reg={t,ref:$('#ncRef',box).value,kind,tela:kind==='app'?S.ntPrint.tela:telaAtual(),...(para?{para,paraNome:pn}:{}),...(kind==='app'?{st:'aberto',mini:S.ntPrint.mini,stHist:[{st:'aberto',em:new Date().toISOString().replace('T',' ').slice(0,19),por:S.eu?.nome||''}]}:{})};
+      await regSalvar('nota',reg,await arqsParaEnviar(kind==='app'?[S.ntPrint.file,...files]:files)); toast(para?'Enviado só para '+pn:'Publicado para todos'); S.ntPrint=null; if(kind==='app'){ S.ntKind='anotacao'; S.ntFil='app' } notasComp(box,cfg); $$('.ntb').forEach(x=>x.remove()); marcarBlocos() }catch(er){ e.target.disabled=false; e.target.textContent='Publicar'; toast(er.msg||'Não publicou') } };
+  $$('[data-ncf]',box).forEach(b=>b.onclick=async()=>{ const n=L.find(x=>x.id===b.dataset.ncf); try{ const {id,t,ref,kind,tela,para,paraNome,resp}=n; await regSalvar('nota',{id,t,ref,kind,tela,feita:!n.feita,resp:resp||[],...(para?{para,paraNome}:{})}); notasComp(box,cfg) }catch(er){ toast(er.msg||'Não salvou') } });
+  const responder=async(id,t,st)=>{ await api('regNotaResponder',{posto:cfg.codigo,id,t,st}); Object.keys(REG).forEach(k=>{ if(k.startsWith('nota|')) delete REG[k] }); notasComp(box,cfg); avisoNotasApp() };
+  $$('[data-ncr]',box).forEach(b=>{ const inp=box.querySelector(`[data-ncrt="${CSS.escape(b.dataset.ncr)}"]`); const ir=async()=>{ const t=inp.value.trim(); if(!t) return; b.disabled=true; try{ await responder(b.dataset.ncr,t,'') }catch(er){ b.disabled=false; toast(er.msg||'Não respondeu') } }; b.onclick=ir; inp.onkeydown=e=>{ if(e.key==='Enter') ir() } });
+  $$('[data-nst]',box).forEach(b=>b.onclick=async()=>{ const [id,st]=b.dataset.nst.split('|'), inp=box.querySelector(`[data-ncrt="${CSS.escape(id)}"]`); let t=inp?.value.trim()||'';
+    if(!t&&(st==='ajustado'||st==='aberto')){ const r=await dialogo(`<h3>${st==='ajustado'?'O que foi ajustado?':'O que ainda falta?'}</h3><textarea id="nsT" rows="3" style="width:100%"></textarea>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Enviar',ler:d=>$('#nsT',d).value.trim()}]); if(r==null) return; t=r }
+    b.disabled=true; try{ await responder(id,t,st); toast(st==='concluido'?'Atendimento finalizado':st==='ajustado'?'Avisado: quem anotou vai conferir':'Situação mudada') }catch(er){ b.disabled=false; toast(er.msg||'Não mudou') } });
+  $$('[data-arqmini]',box).forEach(im=>im.onclick=()=>{ const n=L.find(x=>x.id===im.dataset.arqmini); const a=(n?.arquivos||[]).find(x=>/^image/.test(x.mime)); const bt=a&&box.querySelector(`[data-arq="${CSS.escape(n.id+'|'+a.id)}"]`); if(bt) bt.click() });
+  $$('[data-ncd]',box).forEach(b=>b.onclick=async()=>{ if(!(await confirmar('Apagar esta anotação?','Apagar'))) return; try{ await regApagar('nota',b.dataset.ncd); notasComp(box,cfg) }catch(er){ toast(er.msg||'Não apagou') } });
   ligarArqs(box) }
 
 /* ---------- contatos e e-mails ---------- */

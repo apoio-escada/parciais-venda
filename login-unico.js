@@ -1,4 +1,5 @@
-/* Login único 1.1.1 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.1.2 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.1.2 (13/12/2026): rodapé "Desenvolvido por José Magno" no fim de todos os apps que usam este arquivo (some dentro de iframe).
  * 1.1.1 (12/12/2026): app Fechamento de Caixa no menu (admin, gerente e líderes).
  * 1.1.0 (11/12/2026): apps Recolha NF-e e Relatórios Pró-Frotas no menu; login do escritório pelo e-mail (auditoria, financeiro).
  * Uso: <script src="https://apoio-escada.github.io/parciais-venda/login-unico.js"></script>
@@ -195,7 +196,7 @@
   }
 
   window.LU = {
-    versao: '1.1.0',
+    versao: '1.1.2',
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
@@ -217,6 +218,15 @@
     async atualizar() { const s = ler(); if (!s) return null; try { const j = await chamar('luSessao', { tok: s.tok }); s.pessoa = j.pessoa; gravar(s); return s; } catch (e) { if (e.codigo === 'SESSAO') gravar(null); return null; } },
     chamar
   };
+  // 1.1.2: crédito no fim da página de todos os apps
+  function credito() {
+    try { if (window.top !== window.self || window.LU_SEM_CREDITO || document.getElementById('luCredito')) return; } catch (e) { return; }
+    const f = document.createElement('footer'); f.id = 'luCredito';
+    f.innerHTML = 'Desenvolvido por <b>José Magno</b>';
+    f.style.cssText = 'text-align:center;font:12px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#7A8594;letter-spacing:.3px;padding:18px 10px calc(18px + var(--lu-cred-pb, 0px));opacity:.85;clear:both';
+    document.body.appendChild(f);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', credito); else credito();
   // outro app deste aparelho saiu ou entrou: acompanha
   window.addEventListener('storage', e => { if (e.key === CHAVE && CFG.app && typeof CFG.aoMudar === 'function') CFG.aoMudar(ler()); });
 })();
