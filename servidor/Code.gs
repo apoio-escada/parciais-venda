@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.16.0'; // 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
+const VERSAO='1.17.0'; // 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
 const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista','auditoria','financeiro'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -209,6 +209,10 @@ ABAS.Registros=['Id','Posto','Tipo','Data','Em','Por','Usuario','JSON','Arquivos
 const REG_TIPOS=['contato','nota','encerrante','recComb','recProd','contagem','comoFaz','tanques','feed','pedidoApp','tarefa','equipeMes'];
 function regPub_(r){ let d={}, f=[]; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} try{ f=JSON.parse(r[8]||'[]'); }catch(e){}
   return Object.assign(d,{id:String(r[0]),tipo:String(r[2]),data:String(r[3]),em:String(r[4]),por:String(r[5]),usuario:String(r[6]),arquivos:f}); }
+/** 1.17.0: anotação com "para" (uma pessoa) só aparece para quem escreveu e quem recebe; anotação do app também para gerente e administrador. */
+function notaVe_(a,r){ let d={}; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} if(!d.para) return true; if(String(r[6])===quem_(a)) return true;
+  if(String(d.para).toLowerCase()===String(a.codigo||'').toLowerCase()||(a.admin&&String(d.para)==='admin')) return true;
+  return d.kind==='app'&&(a.admin||a.papel==='gerente'); }
 function regEdita_(a,r){ return a.admin||a.papel==='gerente'||String(r[6])===quem_(a); }
 function pastaReg_(posto,tipo){ const pr=PR(); let raiz=null; const id=pr.getProperty('REG_PASTA_ID');
   if(id){ try{ raiz=DriveApp.getFolderById(id); }catch(e){} }
@@ -219,7 +223,7 @@ function reg_(A,b,a){ const posto=String(b.posto||a.posto||''); pode_(a,posto);
   if(a.papel==='lider'&&A==='regSalvar'&&['nota','comoFaz','pedidoApp','equipeMes'].indexOf(String(b.tipo||''))<0) throw erro_('Líder só anexa e faz anotações. Para corrigir um dado, escreva em Anotações para o gerente.','perm');
   if(A==='regLer'){ const tipo=String(b.tipo||''), de=String(b.de||''), ate=String(b.ate||'9999-99-99');
     const L=linhas_('Registros').filter(function(r){ return String(r[1])===posto&&(!tipo||String(r[2])===tipo)&&String(r[3])>=de&&String(r[3])<=ate; });
-    return L.slice(-(Number(b.max)||800)).map(regPub_); }
+    return L.filter(function(r){ return String(r[2])!=='nota'||notaVe_(a,r); }).slice(-(Number(b.max)||800)).map(function(r){ const x=regPub_(r); if(x.tipo==='nota') x.meu=String(r[6])===quem_(a); return x; }); }
   if(A==='regSalvar'){ const tipo=String(b.tipo||''); if(REG_TIPOS.indexOf(tipo)<0) throw erro_('Tipo de registro inválido.');
     if(tipo==='tanques'||tipo==='tarefa') gerente_(a,posto);
     if(tipo==='feed'&&!podeFeed_(a,posto)) throw erro_('Só gerente, promotor, RH ou administrador publicam no mural.','perm');
@@ -236,8 +240,14 @@ function reg_(A,b,a){ const posto=String(b.posto||a.posto||''); pode_(a,posto);
     const vals=[id,posto,tipo,String(r.data||agora_().slice(0,10)),antes?String(antes[4]):agora_(),antes?String(antes[5]):(a.nome||quem_(a)),antes?String(antes[6]):quem_(a),js,JSON.stringify(arqs)];
     upsert_('Registros',id,vals); log_('reg_'+tipo,posto,id); return regPub_(vals); }
   if(A==='regNotaResponder'){ const row=achar_('Registros',String(b.id||'')); if(!row) throw erro_('Anotação não encontrada.'); const sh=aba_('Registros'), r=sh.getRange(row,1,1,9).getValues()[0].map(cel_);
-    if(String(r[1])!==posto||String(r[2])!=='nota') throw erro_('Sem acesso.','perm'); const t=String(b.t||'').trim().slice(0,2000); if(!t) throw erro_('Escreva a resposta.');
-    let d={}; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} d.resp=(d.resp||[]).concat([{q:a.nome||quem_(a),em:agora_(),t:t}]).slice(-100); const js=JSON.stringify(d); if(js.length>45000) throw erro_('Conversa grande demais: comece uma anotação nova.');
+    if(String(r[1])!==posto||String(r[2])!=='nota'||!notaVe_(a,r)) throw erro_('Sem acesso.','perm'); const t=String(b.t||'').trim().slice(0,2000), st=String(b.st||'');
+    if(!t&&!st) throw erro_('Escreva a resposta.');
+    let d={}; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} const ger=a.admin||a.papel==='gerente', autor=String(r[6])===quem_(a);
+    if(st){ if(['aberto','analise','ajustado','concluido'].indexOf(st)<0) throw erro_('Situação inválida.');
+      if((st==='analise'||st==='ajustado')&&!ger) throw erro_('Só o gerente ou o administrador muda para essa situação.','perm');
+      if((st==='concluido'||st==='aberto')&&!ger&&!autor) throw erro_('Só quem anotou finaliza ou reabre.','perm');
+      d.st=st; d.stHist=(d.stHist||[]).concat([{st:st,em:agora_(),por:a.nome||quem_(a)}]).slice(-60); if(st==='concluido'){ d.conclEm=agora_(); d.feita=true; } else { d.conclEm=''; d.feita=false; } }
+    if(t) d.resp=(d.resp||[]).concat([{q:a.nome||quem_(a),em:agora_(),t:t,st:st||''}]).slice(-100); const js=JSON.stringify(d); if(js.length>45000) throw erro_('Conversa grande demais: comece uma anotação nova.');
     sh.getRange(row,8).setValue(js); log_('reg_nota_resp',posto,String(b.id)); r[7]=js; return regPub_(r); }
   if(A==='regApagar'){ const row=achar_('Registros',String(b.id||'')); if(!row) return true; const r=aba_('Registros').getRange(row,1,1,9).getValues()[0].map(cel_);
     if(String(r[1])!==posto) throw erro_('Sem acesso.','perm'); if(!regEdita_(a,r)) throw erro_('Só quem registrou ou o gerente pode apagar.','perm');
