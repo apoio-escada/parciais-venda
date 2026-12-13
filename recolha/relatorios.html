@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relatórios Pró-Frotas · Postos Pichilau</title>
-<script src="config.js?v=1.0.0"></script>
+<script src="config.js?v=1.1.0"></script>
 <script src="../login-unico.js?v=1.1.0"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -146,12 +146,16 @@ dialog h3{font-size:28px;margin-bottom:12px}
     <section id="tRobocont" class="esconder">
       <div class="cartao">
         <h2>Robô de contingência</h2>
-        <p class="pequeno" style="margin-top:-4px">Se o computador do robô (DP002) parar, instale o robô em <b>qualquer outro computador com Windows e Google Chrome</b>. Ele baixa os relatórios do Pró-Frotas no horário e manda para o app, que salva no OneDrive e no SharePoint pelo fluxo do Power Automate. Ele se atualiza sozinho.</p>
+        <p class="pequeno" style="margin-top:-4px">Se o computador do robô (DP002) parar, instale o robô em <b>qualquer outro computador com Windows e Google Chrome</b>. Ele baixa os relatórios do Pró-Frotas no horário e manda para o app, que salva no OneDrive e no SharePoint pelo fluxo do Power Automate. Quando o DP002 está sem sinal há mais de 10 minutos, ele também faz a <b>recolha de NF-e nos portais</b>, com os logins e senhas do <b>cofre da nuvem</b> e os XML enviados no app (Recolha NF-e › ⬆️ Enviar XML). Ele se atualiza sozinho.</p>
         <div id="rbSit" class="pequeno" style="margin:10px 0"></div>
         <ol class="pequeno" style="line-height:1.7">
           <li>Toque em <b>Baixar robô de contingência</b> (arquivo .zip).</li>
           <li>Extraia o .zip (botão direito › Extrair tudo) e dê dois cliques em <b>RoboRecolha\INSTALAR.bat</b>. A configuração já vem pronta: o Bloco de notas abre, só feche.</li>
+          <li>Dê dois cliques em <b>C:\RoboRecolha\ATIVAR.bat</b> e digite o <b>seu login do app</b> (administrador ou gerente). Ele libera o computador e baixa sozinho os logins e senhas dos portais. Só uma vez.</li>
           <li>Dê dois cliques em <b>C:\RoboRecolha\INICIAR.bat</b> e deixe a janela aberta.</li>
+        </ol>
+        <p class="pequeno">O cofre de senhas e a lista de computadores liberados ficam em <b>Recolha NF-e › ⚙️ Configurações</b> (só administrador ou gerente). Antes do primeiro uso, toque lá em <b>Guardar as senhas do DP002 na nuvem</b> com o DP002 ligado.</p>
+        <ol class="pequeno" style="display:none">
         </ol>
         <div class="barra"><button class="btn lar" id="rbBaixar">⬇️ Baixar robô de contingência</button><span class="pequeno" id="rbMsg"></span></div>
       </div>
@@ -525,7 +529,7 @@ async function carregarRobo() {
 $('rbBaixar').onclick = async () => {
   $('rbBaixar').disabled = true; $('rbMsg').textContent = 'Montando o pacote…';
   try {
-    const r = await api('app_baixarRobo', { servidorUrl: window.SERVIDOR_RELATORIOS });
+    const r = await api('app_baixarRobo', { servidorUrl: window.SERVIDOR_RELATORIOS, servidorPortais: window.SERVIDOR_RECOLHA, loginUrl: window.API_URL_LOGIN });
     if (!r.ok) { $('rbMsg').textContent = r.erro; return; }
     const bin = Uint8Array.from(atob(r.b64), c => c.charCodeAt(0)), a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([bin], { type: 'application/zip' })); a.download = r.nome; document.body.appendChild(a); a.click(); a.remove();
