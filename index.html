@@ -395,7 +395,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.40.0';
+const VERSAO='2.40.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2018,7 +2018,7 @@ function rota(){ let v=(location.hash||'#inicio').slice(1); const cust=v.startsW
   window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null;
   if(cust) return vInicio($('#v-menu'),v);
   /* 2.24.0: blocos que o gerente pôs neste menu aparecem embaixo da tela dele */
-  Promise.resolve(VIEWS[v]()).then(()=>{ const cfg=cfgDe(S.posto); if(!cfg||v==='inicio'||v==='mural'||S.posto==='REDE') return; const ids=Object.entries(cfg.layout?.bloco||{}).filter(([,m])=>m===v).map(([id])=>id); if(!ids.length) return;
+  Promise.resolve(VIEWS[v]()).then(()=>{ const cfg=cfgDe(S.posto); if(v==='inicio') setTimeout(()=>muralRodizio(cfg),300); if(!cfg||v==='inicio'||v==='mural'||S.posto==='REDE') return; const ids=Object.entries(cfg.layout?.bloco||{}).filter(([,m])=>m===v).map(([id])=>id); if(!ids.length) return;
     const sec=$('#v-'+v); if(!sec||sec.querySelector('#blkExtra')) return; const d=document.createElement('div'); d.id='blkExtra'; sec.appendChild(d); vInicio(d,v) }).catch(e=>console.error(e)) }
 $('#selPosto').onchange=e=>{S.posto=e.target.value;lsSet('posto',S.posto);S.parcSel=null;ED=null;preencherPostos();rota();if($('#notas'))notasRender()};
 addEventListener('hashchange',rota);
