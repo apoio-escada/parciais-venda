@@ -285,12 +285,12 @@ dialog{max-width:min(96vw,1100px)}
   <section class="v" id="v-mensagens"></section>
 </main>
 <nav class="tabs" aria-label="Menu">
-  <a href="#chat" data-v="chat" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Chat</a>
-  <a href="#mural" data-v="mural"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>Mural</a>
-  <a href="#enviar" data-v="enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Anexar/Parciais</a>
   <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Início</a>
-  <a href="#estoque" data-v="estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Estoque</a>
+  <a href="#mural" data-v="mural"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>Mural</a>
+  <a href="#chat" data-v="chat" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Chat</a>
   <a href="#relatorios" data-v="relatorios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>Relatórios</a>
+  <a href="#estoque" data-v="estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Estoque</a>
+  <a href="#enviar" data-v="enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Anexar/Parciais</a>
   <a href="#metas" data-v="metas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Metas</a>
   <a href="#tarefas" data-v="tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tarefas</a>
   <a href="#mensagens" data-v="mensagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mensagens</a>
@@ -384,7 +384,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.30.0';
+const VERSAO='2.30.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3522,7 +3522,10 @@ function estPrecos(out,cfg){ const P=JSON.parse(JSON.stringify(cfg.precos||PRECO
       <div class="row" style="margin-top:10px"><button class="btn" id="ppSalvar">💾 Salvar preços</button></div></div>`:'<p class="small muted">Só o gerente atualiza os preços.</p>'}`;
     $('#ttCheia',out).onclick=()=>{ const b=$('#ttBox',out); (b.requestFullscreen||b.webkitRequestFullscreen||(()=>{})).call(b) };
     $('#ttTxt',out).onclick=async()=>{ try{ await navigator.clipboard.writeText(textoPrecos(cfg,P)); toast('Texto copiado') }catch{ toast('Não deu para copiar') } };
-    $('#ttImp',out).onclick=()=>{ const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.'); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Preços ${esc(cfg.nome)}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0;font-family:Arial}${TOTEM_CSS}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>${totemHtml(cfg,P)}<scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() };
+    $('#ttImp',out).onclick=()=>{ const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.'); w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Preços ${esc(cfg.nome)}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0;font-family:Arial}${TOTEM_CSS}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* 2.30.1: título do bloco fica parado no topo enquanto rola o bloco */
+#v-inicio section.blk>h2{position:sticky;top:calc(var(--topH,64px) + 2px);z-index:4;background:var(--card);margin:-4px -6px 6px;padding:6px;border-radius:10px 10px 0 0;box-shadow:0 4px 8px -6px rgba(0,0,0,.25)}
+</style></head><body>${totemHtml(cfg,P)}<scr${''}ipt>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close() };
     if(!ed) return;
     const num=v=>{ const n=parseFloat(String(v).replace(/\./g,'').replace(',','.')); return isFinite(n)?n:0 };
     $$('[data-pi]',out).forEach(i=>i.onchange=()=>{ const x=P.itens[+i.dataset.pi], c=i.dataset.pc; x[c]=c==='ativo'?i.checked:c==='nome'?i.value.trim():num(i.value); $('#ttBox',out).innerHTML=totemHtml(cfg,P) });
