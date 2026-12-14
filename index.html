@@ -395,7 +395,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.36.0';
+const VERSAO='2.37.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -518,7 +518,7 @@ async function fotoDe(p,id){ const k=p+'-'+id; if(!(k in S.fotos)){ S.fotos[k]=n
 function htmlFoto(src,nome,cls='foto'){return src?`<img class="${cls}" src="${src}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc(iniciais(nome))}</div>`}
 function corP(p){return p>=1?'var(--ok)':p>=.9?'var(--orange)':'var(--bad)'}
 /* ---------- v2.14: ordem dos blocos do Início (por aparelho e login) e gráfico do posto ---------- */
-const ORDEM_PADRAO=['precos','destaques','parcial','bombas','lider','vendasEquipe','grafico','rank','colParc','listaMV','posto','equipe'];
+const ORDEM_PADRAO=['precos','destaques','parcial','bombas','lider','vendasEquipe','grafico','comparativo','rank','colParc','listaMV','posto','equipe'];
 function ordemInicio(ids){ let o=[]; try{ o=JSON.parse(lsGet('ordemIni_'+meuQuem())||'[]') }catch{} o=o.filter(x=>ids.includes(x)); const vazio=!o.length; ORDEM_PADRAO.concat(ids).forEach(x=>{ if(ids.includes(x)&&!o.includes(x)){ const i=ORDEM_PADRAO.indexOf(x); if(vazio||i<0) o.push(x); else o.splice(Math.min(o.length,i),0,x) } }); return o }
 function largCheia(){ try{ const a=JSON.parse(lsGet('iniLarg_'+meuQuem())||'null'); if(Array.isArray(a)) return a }catch{} return ['destaques','bombas'] }
 function salvarOrdem(o){ lsSet('ordemIni_'+meuQuem(),JSON.stringify(o)) }
@@ -566,6 +566,7 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
   }
   const cxB=Object.fromEntries((cfg.blocosCustom||[]).map(b=>['cx_'+b.id,{t:b.titulo,html:`<h2>${esc(b.titulo)}</h2><div id="cx_${b.id}"></div>`}]));
   const B={...cxB,mural:{t:'📣 Mural do posto',html:'<h2>📣 Mural do posto</h2><div id="mural"></div>'},precos:{t:'⛽ Preços',html:'<h2>⛽ Preços de combustível e Arla</h2><div id="precosIni"></div>'},vendasEquipe:{t:'Vendas da equipe (formato parcial)',html:'<h2>Vendas da equipe</h2><div id="vendasEquipe"></div>'},destaques:{t:'Destaques',html:'<h2>Destaques</h2><div id="destaques"></div>'},bombas:{t:'Bombas: vendas × metas',html:'<h2>Bombas: vendas × metas</h2><div id="bombas"></div>'},parcial:{t:'Parcial do dia',html:h},
+    comparativo:{t:'Comparativo: este mês × mês passado × ano passado',html:'<h2>Comparativo: este mês × mês passado × ano passado</h2><div id="compMes"></div>'},
     grafico:{t:'Posto: vendas × metas e projeção do mês',html:'<h2>Posto: vendas × metas e projeção do mês</h2><div id="grafPosto"></div>'},
     lider:{t:'Por líder',html:`<h2>Por líder</h2>${chipsHtml([['hoje','Hoje'],['7','7 dias'],['mes','Este mês'],['ano','Ano'],['faixa','📅 De/até']],S.dashPer,'data-dp')}<div id="dashCat"></div><div id="dashLid"></div><div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn alt sm" id="btMetasEq">🖨 Metas do dia da equipe (A4)</button></div>`},
     rank:{t:'Melhores vendedores por produto',html:'<h2>Melhores vendedores por produto</h2><div id="rankVend"></div>'},
@@ -587,7 +588,7 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
   (cfgP.blocosCustom||[]).forEach(b=>F('cx_'+b.id,x=>blocoCustom(x,cfgP,b))); $$('[data-info]',el).forEach(b=>b.onclick=e=>{ e.stopPropagation(); mostrarInfo(b.dataset.info) });
   if(!S.organizar) menuLado(el,ordem.filter(id=>B[id].html).map(id=>[id,B[id].t]),{titulo:'Blocos'});
   F('lembIni',b=>lembretesInicio(b,cfgP)); F('eqAviso',b=>avisoEquipe(b,cfgP)); F('precosIni',b=>{ b.innerHTML=totemHtml(cfgP,cfgP.precos||PRECO_PADRAO)+(S.canEdit?'<p class="small"><a href="#estoque" onclick="S.estAba=\'precos\'">Mudar preços</a></p>':'') });
-  F('blocoEscala',b=>blocoEscala(b,cfgP)); F('destaques',b=>destaques(b,cfgP)); F('bombas',b=>blocoBombas(b,cfgP)); F('grafPosto',b=>grafPosto(b,cfgP)); F('mural',b=>mural(b,cfgP)); F('vendasEquipe',b=>blocoVendasEquipe(b,cfgP));
+  F('blocoEscala',b=>blocoEscala(b,cfgP)); F('destaques',b=>destaques(b,cfgP)); F('compMes',b=>compMes(b,cfgP)); F('bombas',b=>blocoBombas(b,cfgP)); F('grafPosto',b=>grafPosto(b,cfgP)); F('mural',b=>mural(b,cfgP)); F('vendasEquipe',b=>blocoVendasEquipe(b,cfgP));
   $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio(alvoEl,alvo)}); if($('#btMetasEq')) $('#btMetasEq').onclick=()=>pedirMetasEquipe(cfgP);
   if(sel&&$('#btImgHoje')) $('#btImgHoje').onclick=async()=>{await fontes();mostrarImagem($('#imgHoje'),imgParcial(cfg,S.posto,d.data,sel),`parcial_${S.posto}_${d.data}_${sel.h.replace(':','')}.png`,textoParcial(cfg,d.data,sel),emailDe(cfg))};
   const msgLib='<p class="small muted">O gerente liberou só os seus turnos e a sua equipe.</p>';
@@ -3150,6 +3151,22 @@ function painelLiderHtml(cfg){ const L=(cfg.lideres||[]).filter(l=>l.ativo!==fal
    <p class="small" style="margin:8px 2px">Horário: <b>${l.ini&&l.fim?esc(l.ini)+'–'+esc(l.fim)+' ('+fmtN(hrs,0)+' h)':'não cadastrado'}</b> · Equipe: <b>${eq.length}</b> (${fr_} frentista${fr_===1?'':'s'}) · Dias trabalhados: <b>${a?.n||0}</b> de ${nAte} até ${dataBR(ate).slice(0,5)}${ate<fim?` · faltam <b>${nDias(addDias(t,1),fim)}</b> dias`:''}</p>
    <div class="scroll"><table class="t small"><thead><tr><th></th><th>Meta</th><th>Feito</th><th>Falta</th><th>Projeção</th></tr></thead><tbody>${lin('comb','Combustíveis','L')}${lin('mix','Mix','R$')}</tbody></table></div></div>` }
 function ligarPainelLider(el,cfg){ const sId=$('#plId',el), sP=$('#plPer',el); if(sId) sId.onchange=()=>{S.plId=sId.value;vMetas()}; if(sP) sP.onchange=()=>{S.plPer=sP.value;vMetas()} }
+
+/* 2.37.0: comparativo mês atual × mês passado × mesmo mês do ano passado (busca as parciais desses períodos), com imagem */
+async function compMes(box,cfg){ if(!box||!cfg) return; box.innerHTML='<p class="small muted">Buscando os meses para comparar…</p>';
+  const t=hoje(), dia=+t.slice(8,10), m0=t.slice(0,8)+'01'; const dA=new Date(+t.slice(0,4),+t.slice(5,7)-2,1), mp=`${dA.getFullYear()}-${pad(dA.getMonth()+1)}-01`, ly=`${+t.slice(0,4)-1}-${t.slice(5,7)}-01`;
+  const P=[['Este mês',m0],['Mês passado',mp],['Mesmo mês do ano passado',ly]].map(([n,i])=>{ const f=fimMes(i), dd=i.slice(0,8)+pad(Math.min(dia,+f.slice(8,10))); return {n,i,f,dd,nome:`${i.slice(5,7)}/${i.slice(0,4)}`} });
+  S._cmpOk=S._cmpOk||{}; for(const x of P.slice(1)){ const k=cfg.codigo+'_'+x.i; if(!S._cmpOk[k]){ try{ await carregarDias([cfg.codigo],x.i,x.f); S._cmpOk[k]=1 }catch(e){} } }
+  const R=P.map(x=>{ const a=somaPeriodo(cfg.codigo,x.i,x.i===m0?t:x.dd), b=x.i===m0?null:somaPeriodo(cfg.codigo,x.i,x.f); let nd=0; for(let d=x.i;d<=(x.i===m0?t:x.dd);d=addDias(d,1)) { const q=S.dias[cfg.codigo+'_'+d]; if(q&&totalDia(q)) nd++ }
+    return {...x,ca:somaG(cfg,a,'comb'),xa:somaG(cfg,a,'mix'),cm:b?somaG(cfg,b,'comb'):null,xm:b?somaG(cfg,b,'mix'):null,nd} });
+  const A=R[0], vr=(v,b)=>b?((v/b-1)>=0?'+':'')+fmtP(v/b-1).replace('%','')+'%':'–', cor=(v,b)=>!b?'':v>=b?'var(--ok)':'var(--bad)';
+  box.innerHTML=`<p class="small muted" style="margin:2px">Até o dia ${dia} de cada mês (mesmos dias) e o mês inteiro dos anteriores. Variação = este mês comparado com cada período.</p><div class="scroll"><table class="t small"><thead><tr><th>Período</th><th>Comb. até dia ${dia}</th><th>Mix até dia ${dia}</th><th>Comb. mês inteiro</th><th>Mix mês inteiro</th><th>Dias com dados</th></tr></thead><tbody>
+   ${R.map((r,i)=>`<tr><td><b>${r.n}</b><span class="p muted">${r.nome}</span></td><td>${r.nd?fmtUc(r.ca,'L'):'–'}${i&&r.nd?`<span class="p" style="color:${cor(A.ca,r.ca)}">este mês ${vr(A.ca,r.ca)}</span>`:''}</td><td>${r.nd?fmtUc(r.xa,'R$'):'–'}${i&&r.nd?`<span class="p" style="color:${cor(A.xa,r.xa)}">este mês ${vr(A.xa,r.xa)}</span>`:''}</td><td>${r.cm!=null&&r.nd?fmtUc(r.cm,'L'):'–'}</td><td>${r.xm!=null&&r.nd?fmtUc(r.xm,'R$'):'–'}</td><td>${r.nd}</td></tr>`).join('')}</tbody></table></div>
+   ${R.slice(1).some(r=>!r.nd)?'<p class="small muted" style="margin:4px 2px">Sem parciais em algum período: anexe o relatório do mês (B2Click) em Anexar/Parciais para completar.</p>':''}
+   <div class="row noprint" style="margin:6px 0"><button class="btn alt sm" id="cmpImg">🖼 Imagem para o WhatsApp</button></div><div id="cmpImgBox"></div>`;
+  const o={titulo:'Comparativo – '+cfg.nome,sub:`Até o dia ${dia} · gerado ${dataBR(hojeReal())} ${agoraHM()}`,cols:[{t:'Período',w:300},{t:`Comb. até dia ${dia} (L)`,w:230},{t:`Mix até dia ${dia} (R$)`,w:230},{t:'Comb. mês (L)',w:200},{t:'Mix mês (R$)',w:200}],
+    linhas:R.map((r,i)=>({cel:[r.n+' '+r.nome,[r.nd?fmtUc(r.ca,'L'):'–',i&&r.nd?'este mês '+vr(A.ca,r.ca):'',''],[r.nd?fmtUc(r.xa,'R$'):'–',i&&r.nd?'este mês '+vr(A.xa,r.xa):'',''],r.cm!=null&&r.nd?fmtUc(r.cm,'L'):'–',r.xm!=null&&r.nd?fmtUc(r.xm,'R$'):'–']}))};
+  $('#cmpImg',box).onclick=()=>baixarImgTab($('#cmpImgBox',box),o,`comparativo_${cfg.codigo}_${t}.png`) }
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
 function nomeK(k){ if(!k) return ''; const nome=String(k.nome||'').trim(), P=nome.split(/\s+/); if(!k.cod) return P.slice(0,2).join(' ');
