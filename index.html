@@ -390,7 +390,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.32.0';
+const VERSAO='2.33.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -552,7 +552,7 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
   else {
     const cfg=cfgS; const v=calc(cfg,sel.itens).v; const fim=(sel.tipo==='fech'&&sel.turno===cfg.fechamentos.length-1)?1440:hmin(sel.h);
     const rc=somaG(cfg,v,'comb')/metaG(cfg,'comb'), rm=somaG(cfg,v,'mix')/metaG(cfg,'mix'), shC=metaG(cfg,'comb',c=>share(S.posto,c.id,fim))/(metaG(cfg,'comb')||1), shM=metaG(cfg,'mix',c=>share(S.posto,c.id,fim))/(metaG(cfg,'mix')||1);
-    h+=`<div class="row" style="justify-content:space-between;margin:4px 2px 8px"><div><b style="font:700 20px var(--fd)">${(S.dataRef||dSel!==hojeReal())?dataBR(dSel):'Hoje'} às ${sel.h}</b> <span class="muted small">${esc(sel.lider?.nome||'')}</span><div class="small" style="margin-top:2px">📌 base: parcial das <b>${sel.h}</b> ${quando} · <b>${tipoBase(sel)}</b>${temV(sel)?'':' · <span style="color:#c62828">sem vendas nesta parcial</span>'}</div></div><a class="btn sm orange" href="#enviar">Nova parcial</a></div>`+avisoFech;
+    h+=`<div class="row" style="justify-content:space-between;margin:4px 2px 8px"><div><b style="font:700 20px var(--fd)">${(S.dataRef||dSel!==hojeReal())?dataBR(dSel):'Hoje'} às ${sel.h}</b> <span class="muted small">${esc(sel.lider?.nome||'')}</span><div class="small" style="margin-top:2px">📌 base: parcial das <b>${sel.h}</b> ${quando} · <b>${tipoBase(sel)}</b>${sel.por?` · enviada por ${esc(sel.por)}`:''}${temV(sel)?'':' · <span style="color:#c62828">sem vendas nesta parcial</span>'}</div></div><a class="btn sm orange" href="#enviar">Nova parcial</a></div>`+avisoFech;
     if(dSel!==hoje()) h+=`<div class="aviso" style="margin:0 2px 8px">Ainda não há venda na parcial de hoje. Mostrando a última base com vendas (${dataBR(dSel)}).</div>`;
     h+=`<div class="agora">${[['Combustíveis',rc],['Mix de produtos',rm]].map(([r,p])=>`<div class="medidor"><div class="rot">${r}</div><div class="num" style="color:${corP(p)}">${fmtP(p)}</div><div class="small muted">da meta do dia (vendido até ${fim===1440?'o fim do dia':sel.h})</div>${(()=>{ const esp=fim>=1440?1:Math.max(0,Math.min(1,r==='Combustíveis'?shC:shM)), dif=p-esp; if(!isFinite(dif)) return ''; return `<div class="small" style="font-weight:800;color:${dif>=0?'var(--ok)':'var(--bad)'}">${dif>=0?'▲ SOBRA':'▼ ATRASO'} ${fmtP(Math.abs(dif))} <span class="muted" style="font-weight:600">(devia estar em ${fmtP(esp)})</span></div>` })()}${fim<1440?`<div class="small">projeção do dia: <b style="color:${corP(p/Math.max(.05,r==='Combustíveis'?shC:shM))}">${fmtP(p/Math.max(.05,r==='Combustíveis'?shC:shM))}</b></div>`:''}<div class="barra"><i style="width:${Math.min(100,p*100)}%;background:${corP(p)}"></i></div></div>`).join('')}</div>`;
     if(parc.length>1) h+=`<div class="linha-tempo" role="group" aria-label="Parciais de hoje">${parc.map(p=>`<button class="lt ${p.tipo==='fech'?'fech':''}" data-k="${p.h.replace(':','')}" aria-pressed="${p===sel}"><b>${p.h}</b><span>${p.tipo==='fech'?'fecha turno':'acompanha'}</span></button>`).join('')}</div>`;
@@ -813,7 +813,7 @@ function mostrarLidoVend(){ const R=S.lidoV, box=$('#lido'); const cod=R.posto, 
   let escolheu=false; f('lider').onchange=()=>{escolheu=true}; f('hora').onchange=()=>{f('tipo').value=tipoPadrao(cfg,f('hora').value); if(!escolheu) f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value)};
   card.querySelector('[data-vsalvar]').onclick=async e=>{ const bt=e.currentTarget, d=f('data').value, h=f('hora').value, t=f('tipo').value, lid=(cfg.lideres||[]).find(l=>l.id===f('lider').value);
     if(!d||!h) return toast('Informe data e horário'); if(!lid) return toast('Escolha quem está enviando');
-    const p={h,tipo:t==='a'?'acomp':'fech',turno:t==='a'?null:+t,lider:{id:lid.id,nome:lid.nome},obs:(f('obs')?.value||'').trim(),folgas:lerFolgas(card),em:new Date().toISOString(),itens:its.map(i=>({vd:i.vd,s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100}))};
+    const p={h,tipo:t==='a'?'acomp':'fech',turno:t==='a'?null:+t,lider:{id:lid.id,nome:lid.nome},por:meuQuem(),obs:(f('obs')?.value||'').trim(),folgas:lerFolgas(card),em:new Date().toISOString(),itens:its.map(i=>({vd:i.vd,s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100}))};
     const nomes=Object.fromEntries(Object.entries(R.vend).map(([vd,x])=>[vd,x.nome])); bt.disabled=true; bt.textContent='Salvando…';
     try{ S.vend[cod+'_'+d]=await Store.salvarVend(cod,d,p,nomes);
       // v2.14: a parcial do posto é a soma das vendas dos colaboradores – gera a parcial do mesmo horário se não houver relatório de produtos
@@ -996,7 +996,7 @@ function colabParcial(box,cfg,data,h){ const dv=S.vend[cfg.codigo+'_'+data]; con
   S._imgCol={titulo:'Colaboradores – '+cfg.nome,sub:`${dataBR(data)} até ${p.h} · dia e mês com projeção`,cols:[{t:'Colaborador',w:300},{t:'Comb. dia (L)',w:200},{t:'Comb. mês (L)',w:220},{t:'Mix dia (R$)',w:200},{t:'Mix mês (R$)',w:220}],
     linhas:L.map(r=>({cel:[nomeK(r),[fmtUc(r.comb.dia,'L'),'proj. '+fmtUc(r.comb.pd,'L'),r.comb.md?corP(r.comb.pd/r.comb.md):''],[fmtUc(r.comb.mAc,'L'),'proj. '+fmtUc(r.comb.pm,'L'),r.comb.mm?corP(r.comb.pm/r.comb.mm):''],[fmtUc(r.mix.dia,'R$'),'proj. '+fmtUc(r.mix.pd,'R$'),r.mix.md?corP(r.mix.pd/r.mix.md):''],[fmtUc(r.mix.mAc,'R$'),'proj. '+fmtUc(r.mix.pm,'R$'),r.mix.mm?corP(r.mix.pm/r.mix.mm):'']]}))};
   box.innerHTML=`<div class="card" style="padding:8px 6px"><p class="small muted" style="margin:2px 6px 6px">Relatório de vendedores das ${p.h}. Projeção do dia pelo ritmo do posto; do mês pela média de cada um nos dias trabalhados.</p><div class="scroll"><table class="t"><thead><tr><th>Colaborador</th><th>Comb. dia</th><th>Comb. mês</th><th>Mix dia</th><th>Mix mês</th></tr></thead><tbody>
-    ${L.map(r=>`<tr><td>${esc(nomeKc(r))}<span class="p muted">${esc([colab(cfg,r.vd)?.funcao,lideresDe(cfg,colab(cfg,r.vd)).join(' / ')].filter(Boolean).join(' · '))}</span></td>${c1(r.comb,'L')}${c2(r.comb,'L')}${c1(r.mix,'R$')}${c2(r.mix,'R$')}</tr>`).join('')}</tbody></table></div>
+    ${L.map(r=>`<tr data-hcol="${esc(r.vd)}" style="cursor:pointer" title="Tocar para ver o histórico"><td>${esc(nomeKc(r))}<span class="p muted">${esc([colab(cfg,r.vd)?.funcao,lideresDe(cfg,colab(cfg,r.vd)).join(' / ')].filter(Boolean).join(' · '))}</span></td>${c1(r.comb,'L')}${c2(r.comb,'L')}${c1(r.mix,'R$')}${c2(r.mix,'R$')}</tr>`).join('')}</tbody></table></div>
     <div class="row noprint" style="margin:6px"><button class="btn alt sm" id="cpImg">Salvar imagem</button></div><div id="cpImgBox"></div></div>`;
   $('#cpImg',box).onclick=()=>baixarImgTab($('#cpImgBox',box),S._imgCol,`colaboradores_${cfg.codigo}_${data}_${p.h.replace(':','')}.png`);
 }
@@ -3101,6 +3101,17 @@ function imprimirEscala(cfg,mes,op){ op={cal:true,alm:true,fn:true,esc:true,dias
 /* 2.30.0: blocos giram ao entrar na tela */
 function entrarGirando(){ document.body.classList.remove('entrando'); void document.body.offsetWidth; document.body.classList.add('entrando'); clearTimeout(S._gT); S._gT=setTimeout(()=>document.body.classList.remove('entrando'),1300) }
 window.addEventListener('hashchange',()=>setTimeout(entrarGirando,30)); window.addEventListener('load',()=>setTimeout(entrarGirando,600));
+
+/* 2.33.0: tocar no colaborador abre o histórico dele (últimos 30 dias + meses do ano) */
+document.addEventListener('click',async e=>{ const tr=e.target.closest('[data-hcol]'); if(!tr||e.target.closest('a,button,input,select')) return; const cfg=cfgDe(S.posto); if(!cfg) return; const vd=String(tr.dataset.hcol), k=colab(cfg,vd)||{cod:vd,nome:vd};
+  const t=hojeReal(), dias=[]; for(let i=29;i>=0;i--){ const d=addDias(t,-i), a=colabAgg(cfg,d,d)[vd]; dias.push({d,c:a?somaG(cfg,a.v,'comb'):0,m:a?somaG(cfg,a.v,'mix'):0}) }
+  const ano=t.slice(0,4), meses=[]; for(let i=1;i<=+t.slice(5,7);i++){ const m0=`${ano}-${pad(i)}-01`, a=colabAgg(cfg,m0,i===+t.slice(5,7)?t:fimMes(m0))[vd]; meses.push({m:m0.slice(5,7)+'/'+ano.slice(2),c:a?somaG(cfg,a.v,'comb'):0,mx:a?somaG(cfg,a.v,'mix'):0,dias:a?.dias||0}) }
+  const graf=(k2,un,cor)=>{ const mx=Math.max(1,...dias.map(x=>x[k2])), W=600,H=120,bw=W/30; return `<div class="small muted" style="margin-top:8px">${k2==='c'?'Combustíveis (L)':'Mix (R$)'} por dia – últimos 30 dias</div><svg viewBox="0 0 ${W} ${H+16}" style="width:100%;height:auto">${dias.map((x,i)=>`<rect x="${i*bw+1}" y="${H-x[k2]/mx*H}" width="${bw-2}" height="${x[k2]/mx*H}" fill="${cor}"><title>${dataBR(x.d)}: ${fmtUc(x[k2],un)}</title></rect>`).join('')}${dias.filter((_,i)=>i%5===0).map((x,j)=>`<text x="${j*5*bw+2}" y="${H+13}" font-size="10" fill="#777">${x.d.slice(8)}/${x.d.slice(5,7)}</text>`).join('')}</svg>` };
+  const tot=dias.reduce((a,x)=>(a.c+=x.c,a.m+=x.m,a.n+=(x.c||x.m)?1:0,a),{c:0,m:0,n:0});
+  await dialogo(`<h3 style="margin:0 0 2px">${esc(nomeK(k))}</h3><div class="small muted">${esc([k.funcao,lideresDe(cfg,k).join(' / ')].filter(Boolean).join(' · '))}</div>
+    <div class="small" style="margin-top:6px">Últimos 30 dias: <b>${fmtUc(tot.c,'L')}</b> · <b>${fmtUc(tot.m,'R$')}</b> em <b>${tot.n}</b> dias com venda</div>
+    ${graf('c','L','#13509B')}${graf('m','R$','#E8821E')}
+    <div class="scroll" style="margin-top:8px"><table class="t"><thead><tr><th>Mês</th><th>Comb. (L)</th><th>Mix (R$)</th><th>Dias</th></tr></thead><tbody>${meses.map(x=>`<tr><td>${x.m}</td><td>${fmtUc(x.c,'L')}</td><td>${fmtUc(x.mx,'R$')}</td><td>${x.dias}</td></tr>`).join('')}</tbody></table></div>`,[{t:'Fechar',v:null}]) });
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
 function nomeK(k){ if(!k) return ''; const nome=String(k.nome||'').trim(), P=nome.split(/\s+/); if(!k.cod) return P.slice(0,2).join(' ');
