@@ -271,6 +271,9 @@ dialog{max-width:min(96vw,1100px)}
 section.blk[data-per]{position:relative} section.blk[data-per]::after{content:attr(data-per);position:absolute;top:4px;right:8px;font-size:10.5px;font-weight:700;color:var(--muted);background:var(--card);padding:1px 6px;border-radius:8px;pointer-events:none;z-index:3}
 .selBusca{display:block;width:100%;margin:0 0 4px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px}
 @media print{ #mtFil,.selBusca{display:none!important} }
+
+/* 2.42.1: campos de texto dos diálogos na largura toda */
+#dlg label.f textarea,#dlg label.f input:not([type=checkbox]):not([type=radio]){display:block;width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -397,7 +400,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.42.0';
+const VERSAO='2.42.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
