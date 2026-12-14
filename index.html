@@ -395,7 +395,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.35.0';
+const VERSAO='2.36.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -934,8 +934,8 @@ async function vMetas(){ const el=$('#v-metas');
     ${blocoPlanilha(cfg,mes,m)}<button class="btn alt sm" id="mDistrib" style="margin-top:6px">Distribuir meta do posto pelos dias de cada um</button>
     <button class="btn orange" id="mSalvar" style="width:100%;margin-top:8px">Salvar metas de ${mes.slice(5)}/${mes.slice(0,4)}</button></div>`; }
   if(!S.canEdit) h+=cardCorrMeta(cfg);
-  h='<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn alt sm" id="mTiras">🖨 Imprimir metas da equipe (tiras para recortar)</button></div>'+h; el.innerHTML=h; if($('#mTiras',el)) $('#mTiras',el).onclick=()=>pedirMetasEquipe(cfg);
-  $$('[data-mm]',el).forEach(b=>b.onclick=()=>{S.metaMed=b.dataset.mm;vMetas()});
+  h=painelLiderHtml(cfg)+h; h='<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn alt sm" id="mTiras">🖨 Imprimir metas da equipe (tiras para recortar)</button></div>'+h; el.innerHTML=h; if($('#mTiras',el)) $('#mTiras',el).onclick=()=>pedirMetasEquipe(cfg);
+  $$('[data-mm]',el).forEach(b=>b.onclick=()=>{S.metaMed=b.dataset.mm;vMetas()}); ligarPainelLider(el,cfg);
   { const fl=()=>{ const q=semAc($('#mtQ',el)?.value||''), f=$('#mtF',el)?.value||'', l=$('#mtL',el)?.value||''; $$('#mtVend tbody tr',el).forEach(tr=>{ tr.style.display=((!q||semAc(tr.textContent).includes(q))&&(!f||tr.dataset.fn===f)&&(!l||String(tr.dataset.ld||'').split('|').includes(l)))?'':'none' }) };
     ['mtQ','mtF','mtL'].forEach(i=>{ const x=$('#'+i,el); if(x) x.oninput=x.onchange=fl });
     if($('#mtPrint',el)) $('#mtPrint',el).onclick=()=>window.print();
@@ -3132,6 +3132,24 @@ function buscaSelects(raiz){ (raiz||document).querySelectorAll('select:not([data
   const inp=document.createElement('input'); inp.type='search'; inp.className='selBusca noprint'; inp.placeholder='🔎 digite código ou nome'; sl.before(inp);
   inp.oninput=()=>{ const q=semAc(inp.value); let pri=null; [...sl.options].forEach(o=>{ const ok=!q||!o.value||semAc(o.text+' '+o.value).includes(q); o.hidden=!ok; if(ok&&o.value&&!pri) pri=o }); if(q&&pri&&sl.value!==pri.value){ sl.value=pri.value; sl.dispatchEvent(new Event('change',{bubbles:true})) } } }) }
 { let tB=null; new MutationObserver(()=>{ clearTimeout(tB); tB=setTimeout(()=>buscaSelects(document),250) }).observe(document.documentElement,{childList:true,subtree:true}) }
+
+/* 2.36.0: painel de metas do líder (só leitura): mês atual por padrão, meses anteriores e ano; frentistas e horário dele */
+function painelLiderHtml(cfg){ const L=(cfg.lideres||[]).filter(l=>l.ativo!==false); if(!L.length) return '';
+  const meu=S.eu?.lider&&L.some(l=>l.id===S.eu.lider)?S.eu.lider:null; const id=S.plId&&L.some(l=>l.id===S.plId)?S.plId:(meu||L[0].id), l=L.find(x=>x.id===id);
+  const t=hojeReal(), ano=t.slice(0,4), per=S.plPer||t.slice(0,7); const de=per==='ano'?ano+'-01-01':per+'-01', fim=per==='ano'?ano+'-12-31':fimMes(de), ate=fim<t?fim:t;
+  const a=agregarLideres(cfg.codigo,de,ate)[id], nAte=nDias(de,ate), nTot=nDias(de,fim), fr=Math.max(.05,(ate<t?nAte:(nAte-1+fracHoje(cfg,'comb')))/nTot);
+  const metaDef=(g)=>{ const ms=[]; for(let m=+de.slice(5,7);m<=+fim.slice(5,7);m++) ms.push(ano+'-'+pad(m)); let s=0,ok=false; ms.forEach(m=>{ const x=cfg.metasMes?.[m]?.lid?.[id]?.[g==='comb'?'c':'m']; if(x){s+=+x;ok=true} }); return ok?s:null };
+  const lin=(g,rot,un)=>{ const feito=a?somaG(cfg,a.v,g):0, mA=a?somaG(cfg,a.m,g):0, meta=metaDef(g)??(nAte?mA*nTot/nAte:0), pj=ate<fim?feito/fr:feito, falta=Math.max(0,meta-feito), dRest=ate<fim?nDias(addDias(t,1),fim):0;
+    return `<tr><td><b>${rot}</b></td><td>${meta?fmtUc(meta,un):'–'}</td><td><b style="color:${meta?corP(feito/meta):'inherit'}">${fmtUc(feito,un)}</b>${meta?` <span class="p">${fmtP(feito/meta)}</span>`:''}</td><td>${meta?fmtUc(falta,un):'–'}${dRest&&falta?`<span class="p muted">${fmtUc(falta/dRest,un)}/dia</span>`:''}</td><td style="color:${meta?corP(pj/meta):'inherit'}">${fmtUc(pj,un)}${meta?` <span class="p">${fmtP(pj/meta)}</span>`:''}</td></tr>` };
+  const eq=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&lideresDe(cfg,k).includes(l.nome)), fr_=eq.filter(k=>/frentista/i.test(k.funcao||'')).length;
+  const hrs=l.ini&&l.fim?((hmin(l.fim)-hmin(l.ini)+1440)%1440||1440)/60:null;
+  const meses=[...Array(+t.slice(5,7))].map((_,i)=>ano+'-'+pad(i+1)).reverse();
+  return `<div class="card" id="plCard" style="padding:10px"><h3 style="margin:0 0 6px">📋 Metas do líder <span class="small muted">(só leitura)</span></h3>
+   <div class="row" style="gap:6px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="margin:0;max-width:200px">Líder<select id="plId">${L.map(x=>`<option value="${x.id}" ${x.id===id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
+   <label class="f" style="margin:0;max-width:170px">Período<select id="plPer">${meses.map(m=>`<option value="${m}" ${m===per?'selected':''}>${m.slice(5)}/${m.slice(0,4)}${m===t.slice(0,7)?' (atual)':''}</option>`).join('')}<option value="ano" ${per==='ano'?'selected':''}>Ano ${ano} (total)</option></select></label></div>
+   <p class="small" style="margin:8px 2px">Horário: <b>${l.ini&&l.fim?esc(l.ini)+'–'+esc(l.fim)+' ('+fmtN(hrs,0)+' h)':'não cadastrado'}</b> · Equipe: <b>${eq.length}</b> (${fr_} frentista${fr_===1?'':'s'}) · Dias trabalhados: <b>${a?.n||0}</b> de ${nAte} até ${dataBR(ate).slice(0,5)}${ate<fim?` · faltam <b>${nDias(addDias(t,1),fim)}</b> dias`:''}</p>
+   <div class="scroll"><table class="t small"><thead><tr><th></th><th>Meta</th><th>Feito</th><th>Falta</th><th>Projeção</th></tr></thead><tbody>${lin('comb','Combustíveis','L')}${lin('mix','Mix','R$')}</tbody></table></div></div>` }
+function ligarPainelLider(el,cfg){ const sId=$('#plId',el), sP=$('#plPer',el); if(sId) sId.onchange=()=>{S.plId=sId.value;vMetas()}; if(sP) sP.onchange=()=>{S.plPer=sP.value;vMetas()} }
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
 function nomeK(k){ if(!k) return ''; const nome=String(k.nome||'').trim(), P=nome.split(/\s+/); if(!k.cod) return P.slice(0,2).join(' ');
