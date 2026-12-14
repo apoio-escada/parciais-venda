@@ -395,7 +395,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.37.0';
+const VERSAO='2.38.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3140,17 +3140,31 @@ function painelLiderHtml(cfg){ const L=(cfg.lideres||[]).filter(l=>l.ativo!==fal
   const t=hojeReal(), ano=t.slice(0,4), per=S.plPer||t.slice(0,7); const de=per==='ano'?ano+'-01-01':per+'-01', fim=per==='ano'?ano+'-12-31':fimMes(de), ate=fim<t?fim:t;
   const a=agregarLideres(cfg.codigo,de,ate)[id], nAte=nDias(de,ate), nTot=nDias(de,fim), fr=Math.max(.05,(ate<t?nAte:(nAte-1+fracHoje(cfg,'comb')))/nTot);
   const metaDef=(g)=>{ const ms=[]; for(let m=+de.slice(5,7);m<=+fim.slice(5,7);m++) ms.push(ano+'-'+pad(m)); let s=0,ok=false; ms.forEach(m=>{ const x=cfg.metasMes?.[m]?.lid?.[id]?.[g==='comb'?'c':'m']; if(x){s+=+x;ok=true} }); return ok?s:null };
-  const lin=(g,rot,un)=>{ const feito=a?somaG(cfg,a.v,g):0, mA=a?somaG(cfg,a.m,g):0, meta=metaDef(g)??(nAte?mA*nTot/nAte:0), pj=ate<fim?feito/fr:feito, falta=Math.max(0,meta-feito), dRest=ate<fim?nDias(addDias(t,1),fim):0;
+  const IMG=[]; const lin=(g,rot,un)=>{ const feito=a?somaG(cfg,a.v,g):0, mA=a?somaG(cfg,a.m,g):0, meta=metaDef(g)??(nAte?mA*nTot/nAte:0), pj=ate<fim?feito/fr:feito, falta=Math.max(0,meta-feito), dRest=ate<fim?nDias(addDias(t,1),fim):0;
+    IMG.push({cel:[rot,meta?fmtUc(meta,un):'–',[fmtUc(feito,un),meta?fmtP(feito/meta):'',meta?corP(feito/meta):''],[meta?fmtUc(falta,un):'–',dRest&&falta?fmtUc(falta/dRest,un)+'/dia':'',''],[fmtUc(pj,un),meta?fmtP(pj/meta):'',meta?corP(pj/meta):'']]});
     return `<tr><td><b>${rot}</b></td><td>${meta?fmtUc(meta,un):'–'}</td><td><b style="color:${meta?corP(feito/meta):'inherit'}">${fmtUc(feito,un)}</b>${meta?` <span class="p">${fmtP(feito/meta)}</span>`:''}</td><td>${meta?fmtUc(falta,un):'–'}${dRest&&falta?`<span class="p muted">${fmtUc(falta/dRest,un)}/dia</span>`:''}</td><td style="color:${meta?corP(pj/meta):'inherit'}">${fmtUc(pj,un)}${meta?` <span class="p">${fmtP(pj/meta)}</span>`:''}</td></tr>` };
   const eq=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&lideresDe(cfg,k).includes(l.nome)), fr_=eq.filter(k=>/frentista/i.test(k.funcao||'')).length;
   const hrs=l.ini&&l.fim?((hmin(l.fim)-hmin(l.ini)+1440)%1440||1440)/60:null;
   const meses=[...Array(+t.slice(5,7))].map((_,i)=>ano+'-'+pad(i+1)).reverse();
+  const tabHtml=`${lin('comb','Combustíveis','L')}${lin('mix','Mix','R$')}`; const dU=parciaisOrd(S.dias[cfg.codigo+'_'+ate]).pop();
+  const crit=cfg.avalCriterios||AVAL_PADRAO, av=(cfg.avaliacoes||{})[per]?.[id], med=av?Object.values(av.notas||{}).filter(Boolean):[], media=med.length?med.reduce((x,y)=>x+ +y,0)/med.length:null;
+  S._plImg={titulo:`Líder ${l.nome} – ${cfg.nome}`,sub:`${per==='ano'?'Ano '+ano:per.slice(5)+'/'+per.slice(0,4)} · ${l.ini&&l.fim?l.ini+'–'+l.fim+' · ':''}dias trabalhados ${a?.n||0}${ate<fim?' · faltam '+nDias(addDias(t,1),fim)+' dias':''} · base: ${dataBR(ate).slice(0,5)}${dU?' '+dU.h:''}${media!=null?' · avaliação '+fmtN(media,1)+'/5':''}`,cols:[{t:'',w:220},{t:'Meta',w:200},{t:'Feito',w:220},{t:'Falta',w:220},{t:'Projeção',w:220}],linhas:IMG};
+  S._plCtx={id,per,crit};
   return `<div class="card" id="plCard" style="padding:10px"><h3 style="margin:0 0 6px">📋 Metas do líder <span class="small muted">(só leitura)</span></h3>
    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="margin:0;max-width:200px">Líder<select id="plId">${L.map(x=>`<option value="${x.id}" ${x.id===id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
    <label class="f" style="margin:0;max-width:170px">Período<select id="plPer">${meses.map(m=>`<option value="${m}" ${m===per?'selected':''}>${m.slice(5)}/${m.slice(0,4)}${m===t.slice(0,7)?' (atual)':''}</option>`).join('')}<option value="ano" ${per==='ano'?'selected':''}>Ano ${ano} (total)</option></select></label></div>
    <p class="small" style="margin:8px 2px">Horário: <b>${l.ini&&l.fim?esc(l.ini)+'–'+esc(l.fim)+' ('+fmtN(hrs,0)+' h)':'não cadastrado'}</b> · Equipe: <b>${eq.length}</b> (${fr_} frentista${fr_===1?'':'s'}) · Dias trabalhados: <b>${a?.n||0}</b> de ${nAte} até ${dataBR(ate).slice(0,5)}${ate<fim?` · faltam <b>${nDias(addDias(t,1),fim)}</b> dias`:''}</p>
-   <div class="scroll"><table class="t small"><thead><tr><th></th><th>Meta</th><th>Feito</th><th>Falta</th><th>Projeção</th></tr></thead><tbody>${lin('comb','Combustíveis','L')}${lin('mix','Mix','R$')}</tbody></table></div></div>` }
-function ligarPainelLider(el,cfg){ const sId=$('#plId',el), sP=$('#plPer',el); if(sId) sId.onchange=()=>{S.plId=sId.value;vMetas()}; if(sP) sP.onchange=()=>{S.plPer=sP.value;vMetas()} }
+   <div class="scroll"><table class="t small"><thead><tr><th></th><th>Meta</th><th>Feito</th><th>Falta</th><th>Projeção</th></tr></thead><tbody>${tabHtml}</tbody></table></div>
+   ${av?`<div class="small" style="margin:6px 2px">⭐ Avaliação do gerente: <b>${fmtN(media||0,1)}/5</b> · ${crit.map(c=>`${esc(c)} ${av.notas?.[c]||'–'}`).join(' · ')}${av.obs?`<br><i>${esc(av.obs)}</i>`:''}</div>`:''}
+   <div class="row noprint" style="gap:6px;margin-top:6px"><button class="btn alt sm" id="plImg">🖼 Imagem do líder</button>${S.canEdit&&per!=='ano'?`<button class="btn alt sm" id="plAval">⭐ ${av?'Mudar avaliação':'Avaliar líder (opcional)'}</button>`:''}</div><div id="plImgBox"></div></div>` }
+const AVAL_PADRAO=['Pontualidade','Organização da pista','Liderança da equipe','Vendas e metas','Comunicação'];
+function ligarPainelLider(el,cfg){ const sId=$('#plId',el), sP=$('#plPer',el);
+  if($('#plImg',el)) $('#plImg',el).onclick=()=>baixarImgTab($('#plImgBox',el),S._plImg,`lider_${cfg.codigo}_${S._plCtx.id}_${S._plCtx.per}.png`);
+  if($('#plAval',el)) $('#plAval',el).onclick=async()=>{ const {id,per}=S._plCtx; let crit=cfg.avalCriterios||AVAL_PADRAO; const av=(cfg.avaliacoes||{})[per]?.[id]||{notas:{}};
+    const r=await dialogo(`<h3>Avaliar líder – ${per.slice(5)}/${per.slice(0,4)}</h3><p class="small muted">Opcional. Notas de 1 a 5. Os critérios são do gerente (um por linha).</p><label class="f">Critérios<textarea id="avC" rows="5">${esc(crit.join('\n'))}</textarea></label><div id="avN">${crit.map(c=>`<label class="f">${esc(c)}<select data-avc="${esc(c)}"><option value="">–</option>${[1,2,3,4,5].map(n=>`<option ${+av.notas?.[c]===n?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div><label class="f">Observação<textarea id="avO" rows="2">${esc(av.obs||'')}</textarea></label>`,
+      [{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>({crit:$('#avC',d).value.split('\n').map(x=>x.trim()).filter(Boolean),notas:Object.fromEntries($$('[data-avc]',d).map(x=>[x.dataset.avc,x.value?+x.value:null])),obs:$('#avO',d).value.trim()})}]);
+    if(!r) return; const c=JSON.parse(JSON.stringify(cfg)); c.avalCriterios=r.crit; c.avaliacoes=c.avaliacoes||{}; c.avaliacoes[per]=c.avaliacoes[per]||{}; c.avaliacoes[per][id]={notas:Object.fromEntries(r.crit.map(k=>[k,r.notas[k]??null])),obs:r.obs,por:meuQuem(),em:new Date().toISOString()};
+    try{ await Store.salvarCfg(c); S.cfgs[S.posto]=c; _cm.clear(); ED=null; toast('Avaliação salva'); vMetas() }catch{ toast('Não salvou. Confira a internet.') } }; if(sId) sId.onchange=()=>{S.plId=sId.value;vMetas()}; if(sP) sP.onchange=()=>{S.plPer=sP.value;vMetas()} }
 
 /* 2.37.0: comparativo mês atual × mês passado × mesmo mês do ano passado (busca as parciais desses períodos), com imagem */
 async function compMes(box,cfg){ if(!box||!cfg) return; box.innerHTML='<p class="small muted">Buscando os meses para comparar…</p>';
