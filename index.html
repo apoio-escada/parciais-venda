@@ -260,6 +260,12 @@ dialog{max-width:min(96vw,1100px)}
  .tabs{display:flex!important;overflow-x:auto;scrollbar-width:none} .tabs a{flex:0 0 auto;min-width:66px!important;padding:8px 6px 9px}
 }
 @media (min-width:761px){ .tabs{display:flex!important} .tabs a{flex:1 1 0} }
+
+/* 2.32.0: botões dos atalhos menores; no celular o botão "Blocos" vira bolinha flutuante e não cobre a tela */
+.atalhos{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:2px 2px 10px}.atalho{min-height:40px;padding:5px 8px;border-radius:10px;font-size:13px}
+@media (max-width:760px){ .ladoNav{position:fixed!important;left:auto!important;right:12px;top:auto!important;bottom:calc(78px + env(safe-area-inset-bottom));width:auto!important;margin:0!important;z-index:7}
+  .ladoNav .ladoBt{display:block!important;width:46px;height:46px;border-radius:50%;padding:0;font-size:0;box-shadow:0 4px 14px rgba(0,0,0,.25)} .ladoNav .ladoBt::before{content:'☰';font-size:20px}
+  .ladoNav .ladoLista{display:none!important;position:absolute!important;right:0;left:auto;top:auto;bottom:54px;max-height:60vh!important;min-width:230px!important;box-shadow:0 8px 24px rgba(0,0,0,.2)!important} .ladoNav.aberto .ladoLista{display:block!important} }
 </style>
 </head>
 <body>
@@ -384,7 +390,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.31.0';
+const VERSAO='2.32.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -548,7 +554,7 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
     const rc=somaG(cfg,v,'comb')/metaG(cfg,'comb'), rm=somaG(cfg,v,'mix')/metaG(cfg,'mix'), shC=metaG(cfg,'comb',c=>share(S.posto,c.id,fim))/(metaG(cfg,'comb')||1), shM=metaG(cfg,'mix',c=>share(S.posto,c.id,fim))/(metaG(cfg,'mix')||1);
     h+=`<div class="row" style="justify-content:space-between;margin:4px 2px 8px"><div><b style="font:700 20px var(--fd)">${(S.dataRef||dSel!==hojeReal())?dataBR(dSel):'Hoje'} às ${sel.h}</b> <span class="muted small">${esc(sel.lider?.nome||'')}</span><div class="small" style="margin-top:2px">📌 base: parcial das <b>${sel.h}</b> ${quando} · <b>${tipoBase(sel)}</b>${temV(sel)?'':' · <span style="color:#c62828">sem vendas nesta parcial</span>'}</div></div><a class="btn sm orange" href="#enviar">Nova parcial</a></div>`+avisoFech;
     if(dSel!==hoje()) h+=`<div class="aviso" style="margin:0 2px 8px">Ainda não há venda na parcial de hoje. Mostrando a última base com vendas (${dataBR(dSel)}).</div>`;
-    h+=`<div class="agora">${[['Combustíveis',rc],['Mix de produtos',rm]].map(([r,p])=>`<div class="medidor"><div class="rot">${r}</div><div class="num" style="color:${corP(p)}">${fmtP(p)}</div><div class="small muted">da meta do dia (vendido até ${fim===1440?'o fim do dia':sel.h})</div>${fim<1440?`<div class="small">projeção do dia: <b style="color:${corP(p/Math.max(.05,r==='Combustíveis'?shC:shM))}">${fmtP(p/Math.max(.05,r==='Combustíveis'?shC:shM))}</b></div>`:''}<div class="barra"><i style="width:${Math.min(100,p*100)}%;background:${corP(p)}"></i></div></div>`).join('')}</div>`;
+    h+=`<div class="agora">${[['Combustíveis',rc],['Mix de produtos',rm]].map(([r,p])=>`<div class="medidor"><div class="rot">${r}</div><div class="num" style="color:${corP(p)}">${fmtP(p)}</div><div class="small muted">da meta do dia (vendido até ${fim===1440?'o fim do dia':sel.h})</div>${(()=>{ const esp=fim>=1440?1:Math.max(0,Math.min(1,r==='Combustíveis'?shC:shM)), dif=p-esp; if(!isFinite(dif)) return ''; return `<div class="small" style="font-weight:800;color:${dif>=0?'var(--ok)':'var(--bad)'}">${dif>=0?'▲ SOBRA':'▼ ATRASO'} ${fmtP(Math.abs(dif))} <span class="muted" style="font-weight:600">(devia estar em ${fmtP(esp)})</span></div>` })()}${fim<1440?`<div class="small">projeção do dia: <b style="color:${corP(p/Math.max(.05,r==='Combustíveis'?shC:shM))}">${fmtP(p/Math.max(.05,r==='Combustíveis'?shC:shM))}</b></div>`:''}<div class="barra"><i style="width:${Math.min(100,p*100)}%;background:${corP(p)}"></i></div></div>`).join('')}</div>`;
     if(parc.length>1) h+=`<div class="linha-tempo" role="group" aria-label="Parciais de hoje">${parc.map(p=>`<button class="lt ${p.tipo==='fech'?'fech':''}" data-k="${p.h.replace(':','')}" aria-pressed="${p===sel}"><b>${p.h}</b><span>${p.tipo==='fech'?'fecha turno':'acompanha'}</span></button>`).join('')}</div>`;
     h+=`<div class="card" style="padding:6px 6px 2px"><div class="scroll">${tabelaParcial(cfg,v,fim,sel.h)}</div></div>`;
     h+=`<div class="row" style="margin-bottom:6px"><button class="btn alt sm" id="btImgHoje">Imagem para o WhatsApp</button></div><div id="imgHoje"></div>`;
