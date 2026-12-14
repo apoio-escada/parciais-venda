@@ -285,6 +285,7 @@ section.blk[data-per]{position:relative} section.blk[data-per]::after{content:at
   <section class="v" id="v-mural"></section>
   <section class="v" id="v-chat" style="margin:0 -14px"></section>
   <section class="v" id="v-tarefas"></section>
+  <section class="v" id="v-chamados"></section>
   <section class="v" id="v-menu"></section>
   <section class="v" id="v-parciais"></section>
   <section class="v" id="v-inicio"></section>
@@ -297,6 +298,7 @@ section.blk[data-per]{position:relative} section.blk[data-per]::after{content:at
 </main>
 <nav class="tabs" aria-label="Menu">
   <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Início</a>
+  <a href="#chamados" data-v="chamados" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Chamados</a>
   <a href="#mural" data-v="mural"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>Mural</a>
   <a href="#chat" data-v="chat" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Chat</a>
   <a href="#relatorios" data-v="relatorios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>Relatórios</a>
@@ -395,7 +397,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.41.0';
+const VERSAO='2.42.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2012,13 +2014,13 @@ function preencherPostos(){ const s=$('#selPosto'); const cods=Object.keys(S.cfg
   s.innerHTML=cods.map(c=>`<option value="${esc(c)}">${esc(c+' - '+S.cfgs[c].nome)}</option>`).join('')+(cods.length>1?'<option value="REDE">Toda a rede</option>':'');
   s.value=S.posto||''; s.style.display=cods.length?'':'none';
   $('#subttl').textContent=(S.posto==='REDE'?'Toda a rede Pichilau':S.posto?`${S.posto} - ${S.cfgs[S.posto].nome}`:'Postos Pichilau')+(S.eu?.nome?' · '+S.eu.nome:'') }
-const VIEWS={chat:vChat,mural:()=>vInicio($('#v-mural'),'mural'),tarefas:vTarefas,parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
+const VIEWS={chamados:()=>vChamados(),chat:vChat,mural:()=>vInicio($('#v-mural'),'mural'),tarefas:vTarefas,parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
 function rota(){ let v=(location.hash||'#inicio').slice(1); const cust=v.startsWith('m-')&&(cfgDe(S.posto)?.layout?.menus||[]).some(m=>'m-'+m.id===v); if(!VIEWS[v]&&!cust) v='inicio';
   montarNav(); chatBadge(); document.body.classList.toggle('emChat',v==='chat'); $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+(cust?'menu':v))); $$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)); $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page')});
   window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null;
   if(cust) return vInicio($('#v-menu'),v);
   /* 2.24.0: blocos que o gerente pôs neste menu aparecem embaixo da tela dele */
-  Promise.resolve(VIEWS[v]()).then(()=>{ const cfg=cfgDe(S.posto); if(v==='inicio') setTimeout(()=>{ muralRodizio(cfg); inicioExtras(cfg) },300); if(!cfg||v==='inicio'||v==='mural'||S.posto==='REDE') return; const ids=Object.entries(cfg.layout?.bloco||{}).filter(([,m])=>m===v).map(([id])=>id); if(!ids.length) return;
+  Promise.resolve(VIEWS[v]()).then(()=>{ const cfg=cfgDe(S.posto); if(v==='inicio') setTimeout(()=>{ muralRodizio(cfg); inicioExtras(cfg); chAvisoInicio(cfg) },300); else if(v!=='chamados') chBadge(); if(!cfg||v==='inicio'||v==='mural'||S.posto==='REDE') return; const ids=Object.entries(cfg.layout?.bloco||{}).filter(([,m])=>m===v).map(([id])=>id); if(!ids.length) return;
     const sec=$('#v-'+v); if(!sec||sec.querySelector('#blkExtra')) return; const d=document.createElement('div'); d.id='blkExtra'; sec.appendChild(d); vInicio(d,v) }).catch(e=>console.error(e)) }
 $('#selPosto').onchange=e=>{S.posto=e.target.value;lsSet('posto',S.posto);S.parcSel=null;ED=null;preencherPostos();rota();if($('#notas'))notasRender()};
 addEventListener('hashchange',rota);
@@ -3246,6 +3248,79 @@ async function inicioExtras(cfg){ const box=$('#muRod'); if(!box||!cfg||S.mode!=
   if(souLider()||souGer()){ const r=document.createElement('div'); r.className='row'; r.style.cssText='gap:6px;margin:0 2px 10px;flex-wrap:wrap'; r.innerHTML=`<button class="btn alt sm" id="xMsg">💬 Mensagem para a equipe</button><button class="btn alt sm" id="xCham">✅ Chamada de presença</button><button class="btn alt sm" id="xHist">📋 Presenças (14 dias)</button>`; ex.appendChild(r);
     $('#xMsg').onclick=()=>msgLiderNova(cfg); $('#xCham').onclick=()=>chamada(cfg); $('#xHist').onclick=async()=>{ const d=dialogo('<h3>📋 Presenças – últimos 14 dias</h3><div id="phBox"><p class="muted small">Carregando…</p></div>',[{t:'Fechar',v:null}]); await new Promise(r=>setTimeout(r,50)); presencaHist(cfg,$('#phBox')); await d } }
   msgLiderVer(cfg,ex) }
+
+/* ===== 2.42.0: CHAMADOS / OCORRÊNCIAS – foto, vídeo, áudio, texto; status; quem abriu, quem está com a tarefa, quem concluiu; bico/bomba lacrado no Início ===== */
+const CH_ST={aberto:['🔴','Aberto'],andamento:['🟡','Em andamento'],aguardando:['🟠','Aguardando peça/técnico'],concluido:['🟢','Concluído'],cancelado:['⚪','Cancelado']};
+const CH_TIPOS=['Manutenção de bomba/bico','Ocorrência na pista','Equipamento / elétrica','Limpeza / estrutura','Sistema / TI','Segurança','Cliente','Outro'];
+const euNome=()=>S.eu?.nome||meuQuem(); const chHora=()=>new Date().toISOString();
+async function chLer(f){ return (await regLer('chamado',{de:addDias(hojeReal(),-180),forcar:!!f})).sort((a,b)=>String(b.em).localeCompare(String(a.em))) }
+const chAberto=c=>!['concluido','cancelado'].includes(c.st||'aberto');
+async function chGravar(c,acao,txt,arqs){ const reg={...c}; delete reg.arquivos; reg.hist=[...(c.hist||[]),{em:chHora(),por:euNome(),acao,txt:txt||''}]; const r=await regSalvar('chamado',reg,arqs&&arqs.length?await arqsParaEnviar(arqs):[]); chBadge(); return r }
+async function chBadge(L){ const a=$('.tabs a[data-v="chamados"]'); if(!a||S.mode!=='api') return; try{ L=L||await chLer(); }catch{ return } const n=L.filter(chAberto).length, lac=L.filter(c=>chAberto(c)&&c.lacrado).length;
+  let b=a.querySelector('.bdg'); if(!b){ b=document.createElement('span'); b.className='bdg'; a.appendChild(b) } b.textContent=n||''; b.style.display=n?'':'none'; b.style.background=lac?'#c62828':''; return L }
+function chGravador(alvo,lista){ const bt=document.createElement('button'); bt.type='button'; bt.className='btn alt sm'; bt.textContent='🎙 Gravar áudio'; let rec=null, partes=[];
+  bt.onclick=async()=>{ if(rec){ rec.stop(); return } try{ const st=await navigator.mediaDevices.getUserMedia({audio:true}); rec=new MediaRecorder(st); partes=[]; rec.ondataavailable=e=>partes.push(e.data);
+    rec.onstop=()=>{ st.getTracks().forEach(t=>t.stop()); const tipo=rec.mimeType||'audio/webm', f=new File(partes,`audio_${Date.now()}.${/ogg/.test(tipo)?'ogg':/mp4/.test(tipo)?'m4a':'webm'}`,{type:tipo}); lista.push(f); const au=document.createElement('audio'); au.controls=true; au.src=URL.createObjectURL(f); au.style.cssText='width:100%;margin-top:4px'; alvo.appendChild(au); rec=null; bt.textContent='🎙 Gravar outro áudio' };
+    rec.start(); bt.textContent='⏹ Parar gravação' }catch(e){ toast('Não consegui usar o microfone. Use "Anexar" e escolha um áudio.') } }; return bt }
+async function chLocais(){ try{ const r=await tanquesCfg(); return (r?.bicos||[]).map(b=>`Bico ${b.n}${b.bomba?' · Bomba '+b.bomba:''}${b.tq?' · '+b.tq:''}`) }catch{ return [] } }
+async function chNovo(cfg,base){ const locais=await chLocais(), extra=[];
+  const r=await dialogo(`<h3>🛠 ${base?'Editar':'Novo'} chamado</h3>
+    <label class="f">O que aconteceu (título)<input id="chT" maxlength="90" value="${esc(base?.titulo||'')}" placeholder="Ex.: Bico 3 vazando / bomba 2 travada"></label>
+    <div class="grid2"><label class="f">Tipo<select id="chTp">${CH_TIPOS.map(t=>`<option ${base?.tipoCh===t?'selected':''}>${t}</option>`).join('')}</select></label><label class="f">Prioridade<select id="chP">${['Normal','Alta','Urgente','Baixa'].map(t=>`<option ${base?.prio===t?'selected':''}>${t}</option>`).join('')}</select></label></div>
+    <label class="f">Local / bico / bomba<input id="chL" list="chLs" value="${esc(base?.local||'')}" placeholder="Ex.: Bico 3 · Bomba 2 ou Loja, Banheiro…"><datalist id="chLs">${locais.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>
+    <label class="f" style="display:flex;gap:8px;align-items:center;color:#c62828;font-weight:700"><input type="checkbox" id="chLac" style="width:auto" ${base?.lacrado?'checked':''}> 🔒 Bico/bomba LACRADO ou PARADO (aparece no Início até concluir)</label>
+    <label class="f">Descrição<textarea id="chX" rows="3" maxlength="2000">${esc(base?.texto||'')}</textarea></label>
+    ${base?'':`<label class="f">Fotos, vídeos ou áudios<input type="file" id="chF" accept="image/*,video/*,audio/*" multiple></label><div class="row" style="gap:6px" id="chRecB"></div><div id="chRecL"></div><p class="small muted">Até 10 arquivos de 25 MB. Vídeo curto (até ~1 min) envia mais rápido.</p>`}`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:base?'Salvar':'Abrir chamado',ler:d=>({titulo:$('#chT',d).value.trim(),tipoCh:$('#chTp',d).value,prio:$('#chP',d).value,local:$('#chL',d).value.trim(),lacrado:$('#chLac',d).checked,texto:$('#chX',d).value.trim(),fs:base?[]:[...$('#chF',d).files,...extra]})}],
+    d=>{ const b=$('#chRecB',d); if(b) b.appendChild(chGravador($('#chRecL',d),extra)) });
+  if(!r) return; if(!r.titulo&&!r.texto&&!r.fs.length) return toast('Escreva o que aconteceu ou anexe uma foto.');
+  toast(r.fs.length?'Enviando os arquivos…':'Salvando…');
+  try{ if(base){ await chGravar({...base,...r,fs:undefined},'editou') } else { await chGravar({data:hojeReal(),titulo:r.titulo||r.tipoCh,tipoCh:r.tipoCh,prio:r.prio,local:r.local,lacrado:r.lacrado,texto:r.texto,st:'aberto',abertoPor:euNome(),abertoCod:String(S.eu?.codigo||''),abertoEm:chHora(),hist:[]},'abriu',r.texto,r.fs) }
+    toast('Chamado salvo'); vChamados() }catch(e){ toast(e.message||'Não salvou') } }
+function chQuando(iso){ return iso?dataBR(String(iso).slice(0,10)).slice(0,5)+' '+String(iso).slice(11,16):'' }
+function chCard(c){ const [ic,nm]=CH_ST[c.st||'aberto']||CH_ST.aberto, nA=(c.arquivos||[]).length;
+  return `<div class="card" data-ch="${esc(c.id)}" style="padding:9px 10px;margin:0 0 8px;cursor:pointer;border-left:5px solid ${c.lacrado&&chAberto(c)?'#c62828':c.st==='concluido'?'var(--ok)':c.st==='andamento'?'#f9a825':'var(--orange)'}">
+    <div class="row" style="justify-content:space-between;gap:6px"><b>${c.lacrado&&chAberto(c)?'🔒 ':''}${esc(c.titulo||'Chamado')}</b><span class="small" style="white-space:nowrap">${ic} ${nm}</span></div>
+    <div class="small muted">${esc(c.tipoCh||'')}${c.local?' · 📍 '+esc(c.local):''}${c.prio&&c.prio!=='Normal'?' · ⚠ '+esc(c.prio):''}${nA?' · 📎 '+nA:''}</div>
+    <div class="small">Aberto por <b>${esc(c.abertoPor||c.por||'')}</b> ${chQuando(c.abertoEm||c.em)}${c.resp?` · 👷 Com: <b>${esc(c.resp)}</b>`:' · <span style="color:#c62828">sem responsável</span>'}${c.conclPor?` · ✅ Concluído por <b>${esc(c.conclPor)}</b> ${chQuando(c.conclEm)}`:''}</div></div>` }
+async function chAbrir(cfg,c){ const pode=S.mode==='api', ger=souGer(), L=(cfg.colaboradores||[]).filter(k=>k.ativo!==false).sort((a,b)=>semAc(a.nome).localeCompare(semAc(b.nome)));
+  const [ic,nm]=CH_ST[c.st||'aberto']||CH_ST.aberto;
+  const d0=dialogo(`<h3 style="margin:0">${c.lacrado&&chAberto(c)?'🔒 ':''}${esc(c.titulo||'Chamado')}</h3><div class="small muted">${esc(c.tipoCh||'')}${c.local?' · 📍 '+esc(c.local):''} · ${esc(c.prio||'Normal')} · nº ${esc(String(c.id).slice(4))}</div>
+    <div style="margin:6px 0"><b>${ic} ${nm}</b></div>
+    <table class="t small"><tr><td>Abriu</td><td><b>${esc(c.abertoPor||c.por||'')}</b> ${chQuando(c.abertoEm||c.em)}</td></tr><tr><td>Com a tarefa</td><td><b>${esc(c.resp||'—')}</b>${c.respEm?' desde '+chQuando(c.respEm):''}</td></tr><tr><td>Concluiu</td><td><b>${esc(c.conclPor||'—')}</b> ${chQuando(c.conclEm)}</td></tr></table>
+    ${c.texto?`<p style="white-space:pre-line;margin:8px 0">${esc(c.texto)}</p>`:''}<div id="chMid"><p class="small muted">${(c.arquivos||[]).length?'Carregando anexos…':'Sem anexos.'}</p></div>
+    <h4 style="margin:10px 0 4px">Histórico</h4><div class="small">${(c.hist||[]).map(h=>`<div style="border-top:1px solid var(--line);padding:3px 0"><b>${esc(h.por)}</b> ${esc(h.acao)} · ${chQuando(h.em)}${h.txt?`<br>${esc(h.txt)}`:''}</div>`).join('')||'—'}</div>
+    ${pode?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">${chAberto(c)?`<button class="btn sm" data-ca="assumir">👷 Assumir</button><button class="btn alt sm" data-ca="passar">↪ Passar para…</button><button class="btn alt sm" data-ca="aguardando">🟠 Aguardando peça/técnico</button><button class="btn alt sm" data-ca="comentar">💬 Comentar / anexar</button><button class="btn ok sm" data-ca="concluir" style="background:var(--ok);color:#fff">✅ Concluir</button>`:`<button class="btn alt sm" data-ca="reabrir">↩ Reabrir</button>`}<button class="btn alt sm" data-ca="editar">✏ Editar</button>${ger&&chAberto(c)?'<button class="btn alt sm" data-ca="cancelar">Cancelar chamado</button>':''}</div>`:''}`,
+    [{t:'Fechar',v:null}],d=>{
+      midiaHtml(c).then(h=>{ const m=$('#chMid',d); if(m) m.innerHTML=h||'<p class="small muted">Sem anexos.</p>' });
+      $$('[data-ca]',d).forEach(b=>b.onclick=async()=>{ const a=b.dataset.ca; d.close?.(); $('#dlg')?.close?.();
+        try{
+          if(a==='assumir'){ await chGravar({...c,st:'andamento',resp:euNome(),respEm:chHora()},'assumiu a tarefa') }
+          else if(a==='passar'){ const r=await dialogo(`<h3>Passar o chamado</h3><label class="f">Para quem<select id="cpQ">${L.map(k=>`<option value="${esc(nomeKc(k))}">${esc(nomeKc(k))}</option>`).join('')}<option value="Técnico externo">Técnico externo</option></select></label><label class="f">Recado<textarea id="cpX" rows="2"></textarea></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Passar',ler:x=>({q:$('#cpQ',x).value,t:$('#cpX',x).value.trim()})}]); if(!r) return; await chGravar({...c,st:'andamento',resp:r.q,respEm:chHora()},'passou para '+r.q,r.t) }
+          else if(a==='aguardando'){ const r=await dialogo(`<h3>Aguardando</h3><label class="f">O quê? (peça, técnico, autorização…)<textarea id="caX" rows="2"></textarea></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:x=>$('#caX',x).value.trim()}]); if(r===null) return; await chGravar({...c,st:'aguardando'},'marcou aguardando',r) }
+          else if(a==='comentar'){ const ex=[]; const r=await dialogo(`<h3>💬 Comentar / anexar</h3><label class="f">Comentário<textarea id="ccX" rows="3"></textarea></label><label class="f">Fotos, vídeos ou áudios<input type="file" id="ccF" accept="image/*,video/*,audio/*" multiple></label><div id="ccRB"></div><div id="ccRL"></div>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:x=>({t:$('#ccX',x).value.trim(),fs:[...$('#ccF',x).files,...ex]})}],x=>$('#ccRB',x).appendChild(chGravador($('#ccRL',x),ex))); if(!r||(!r.t&&!r.fs.length)) return; toast('Enviando…'); await chGravar(c,'comentou',r.t,r.fs) }
+          else if(a==='concluir'){ const ex=[]; const r=await dialogo(`<h3>✅ Concluir chamado</h3><label class="f">O que foi feito (solução)<textarea id="cfX" rows="3"></textarea></label>${c.lacrado?'<p class="small" style="color:#c62828">🔒 Ao concluir, o bico/bomba sai do aviso do Início (liberado).</p>':''}<label class="f">Foto/vídeo do serviço pronto (opcional)<input type="file" id="cfF" accept="image/*,video/*,audio/*" multiple></label><div id="cfRB"></div><div id="cfRL"></div>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Concluir',ler:x=>({t:$('#cfX',x).value.trim(),fs:[...$('#cfF',x).files,...ex]})}],x=>$('#cfRB',x).appendChild(chGravador($('#cfRL',x),ex))); if(!r) return; if(!r.t) return toast('Escreva o que foi feito.'); toast('Salvando…'); await chGravar({...c,st:'concluido',conclPor:euNome(),conclEm:chHora(),solucao:r.t,resp:c.resp||euNome()},'concluiu',r.t,r.fs) }
+          else if(a==='reabrir'){ const r=await dialogo(`<h3>Reabrir</h3><label class="f">Motivo<textarea id="crX" rows="2"></textarea></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Reabrir',ler:x=>$('#crX',x).value.trim()}]); if(r===null) return; await chGravar({...c,st:'aberto',conclPor:'',conclEm:''},'reabriu',r) }
+          else if(a==='cancelar'){ const r=await dialogo(`<h3>Cancelar chamado</h3><label class="f">Motivo<textarea id="cxX" rows="2"></textarea></label>`,[{t:'Voltar',cls:'alt',v:null},{t:'Cancelar chamado',ler:x=>$('#cxX',x).value.trim()}]); if(r===null) return; await chGravar({...c,st:'cancelado'},'cancelou',r) }
+          else if(a==='editar'){ return chNovo(cfg,c) }
+          toast('Chamado atualizado'); vChamados() }catch(e){ toast(e.message||'Não salvou') } }) });
+  await d0 }
+async function vChamados(){ const el=$('#v-chamados'), cfg=cfgDe(S.posto); if(!el) return; if(!cfg||S.posto==='REDE'){ el.innerHTML='<div class="card"><p>Escolha um posto.</p></div>'; return } if(S.mode!=='api'){ el.innerHTML='<div class="card"><p>Os chamados precisam do servidor.</p></div>'; return }
+  el.innerHTML='<p class="muted">Carregando chamados…</p>'; let L=[]; try{ L=await chLer(true) }catch(e){ el.innerHTML=`<div class="card"><p>${esc(e.message||'Erro')}</p></div>`; return } chBadge(L);
+  const F=S.chF||'abertos', q=semAc(S.chQ||''), eu=semAc(euNome());
+  const filt=L.filter(c=>(F==='todos'||(F==='abertos'&&chAberto(c))||(F==='meus'&&chAberto(c)&&semAc(c.resp||'').includes(eu))||(F==='lacrados'&&chAberto(c)&&c.lacrado)||(F==='concluidos'&&c.st==='concluido'))&&(!q||semAc([c.titulo,c.local,c.texto,c.resp,c.abertoPor,c.tipoCh].join(' ')).includes(q)));
+  const cont=k=>L.filter(c=>k==='abertos'?chAberto(c):k==='meus'?chAberto(c)&&semAc(c.resp||'').includes(eu):k==='lacrados'?chAberto(c)&&c.lacrado:k==='concluidos'?c.st==='concluido':true).length;
+  el.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin:0 2px 8px"><h2 style="margin:0">🛠 Chamados e ocorrências</h2><button class="btn orange" id="chNovoB">+ Novo chamado</button></div>
+   <div class="row" style="gap:6px;flex-wrap:wrap;margin:0 2px 8px">${[['abertos','Abertos'],['meus','Comigo'],['lacrados','🔒 Lacrados'],['concluidos','Concluídos'],['todos','Todos']].map(([k,n])=>`<button class="btn sm ${F===k?'':'alt'}" data-chf="${k}">${n} (${cont(k)})</button>`).join('')}<input type="search" id="chQ" placeholder="🔎 procurar" value="${esc(S.chQ||'')}" style="max-width:180px"></div>
+   ${filt.map(chCard).join('')||'<div class="card"><p class="muted">Nenhum chamado aqui.</p></div>'}`;
+  $('#chNovoB',el).onclick=()=>chNovo(cfg); $$('[data-chf]',el).forEach(b=>b.onclick=()=>{ S.chF=b.dataset.chf; vChamados() });
+  $('#chQ',el).onchange=e=>{ S.chQ=e.target.value; vChamados() }; $$('[data-ch]',el).forEach(x=>x.onclick=()=>{ const c=L.find(y=>y.id===x.dataset.ch); if(c) chAbrir(cfg,c) }) }
+async function chAvisoInicio(cfg){ const box=$('#muRod'); if(!box||!cfg||S.mode!=='api'||S.posto==='REDE') return; let L=[]; try{ L=await chLer() }catch{ return } chBadge(L);
+  const lac=L.filter(c=>chAberto(c)&&c.lacrado), urg=L.filter(c=>chAberto(c)&&!c.lacrado&&c.prio==='Urgente'); let av=$('#chAviso'); if(!av){ av=document.createElement('div'); av.id='chAviso'; const vi=$('#v-inicio'); (vi||box.parentNode).prepend(av) }
+  if(!lac.length&&!urg.length){ av.innerHTML=''; return }
+  av.innerHTML=`<a href="#chamados" class="card" style="display:block;padding:9px 10px;margin:0 2px 10px;text-decoration:none;color:inherit;background:#fdecea;border-left:6px solid #c62828">
+   <b style="color:#c62828">${lac.length?`🔒 ${lac.length} bico${lac.length>1?'s':''}/bomba${lac.length>1?'s':''} lacrado${lac.length>1?'s':''} em manutenção`:''}${lac.length&&urg.length?' · ':''}${urg.length?`⚠ ${urg.length} chamado${urg.length>1?'s':''} urgente${urg.length>1?'s':''}`:''} – verificar chamados</b>
+   ${[...lac,...urg].slice(0,4).map(c=>`<div class="small">• ${esc(c.local||c.titulo)}${c.local&&c.titulo?' – '+esc(c.titulo):''} · desde ${chQuando(c.abertoEm||c.em)} · ${c.resp?'com '+esc(c.resp):'<b>sem responsável</b>'} · ${(CH_ST[c.st]||CH_ST.aberto)[1]}</div>`).join('')}</a>` }
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
 function nomeK(k){ if(!k) return ''; const nome=String(k.nome||'').trim(), P=nome.split(/\s+/); if(!k.cod) return P.slice(0,2).join(' ');
