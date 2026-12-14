@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.18.0'; // 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
+const VERSAO='1.19.0'; // 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
 const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista','auditoria','financeiro'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -206,21 +206,21 @@ function planilhaBaixar_(u){ if(!/^https:\/\//i.test(u)) throw erro_('Link invá
 
 /* ===== Registros (1.7.0): contatos, anotações compartilhadas, encerrantes, recebimentos, contagens, "como você faz", tanques ===== */
 ABAS.Registros=['Id','Posto','Tipo','Data','Em','Por','Usuario','JSON','Arquivos'];
-const REG_TIPOS=['contato','nota','encerrante','recComb','recProd','contagem','comoFaz','tanques','feed','pedidoApp','tarefa','equipeMes','precoSug','presenca','msgLider']; // 1.18.0: sugestão de preço, chamada de presença, mensagem do líder
+const REG_TIPOS=['contato','nota','encerrante','recComb','recProd','contagem','comoFaz','tanques','feed','pedidoApp','tarefa','equipeMes','precoSug','presenca','msgLider','chamado']; // 1.19.0: chamado (ocorrências). 1.18.0: sugestão de preço, chamada de presença, mensagem do líder
 function regPub_(r){ let d={}, f=[]; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} try{ f=JSON.parse(r[8]||'[]'); }catch(e){}
   return Object.assign(d,{id:String(r[0]),tipo:String(r[2]),data:String(r[3]),em:String(r[4]),por:String(r[5]),usuario:String(r[6]),arquivos:f}); }
 /** 1.17.0: anotação com "para" (uma pessoa) só aparece para quem escreveu e quem recebe; anotação do app também para gerente e administrador. */
 function notaVe_(a,r){ let d={}; try{ d=JSON.parse(r[7]||'{}'); }catch(e){} if(!d.para) return true; if(String(r[6])===quem_(a)) return true;
   if(String(d.para).toLowerCase()===String(a.codigo||'').toLowerCase()||(a.admin&&String(d.para)==='admin')) return true;
   return d.kind==='app'&&(a.admin||a.papel==='gerente'); }
-function regEdita_(a,r){ return a.admin||a.papel==='gerente'||String(r[6])===quem_(a); }
+function regEdita_(a,r){ return a.admin||a.papel==='gerente'||String(r[6])===quem_(a)||String(r[2])==='chamado'; } // 1.19.0: chamado – qualquer login do posto assume, comenta e conclui
 function pastaReg_(posto,tipo){ const pr=PR(); let raiz=null; const id=pr.getProperty('REG_PASTA_ID');
   if(id){ try{ raiz=DriveApp.getFolderById(id); }catch(e){} }
   if(!raiz){ const it=DriveApp.getFoldersByName('Parciais de Venda - Registros'); raiz=it.hasNext()?it.next():DriveApp.createFolder('Parciais de Venda - Registros'); pr.setProperty('REG_PASTA_ID',raiz.getId()); }
   const sp=raiz.getFoldersByName(String(posto)), p=sp.hasNext()?sp.next():raiz.createFolder(String(posto));
   const st=p.getFoldersByName(tipo); return st.hasNext()?st.next():p.createFolder(tipo); }
 function reg_(A,b,a){ const posto=String(b.posto||a.posto||''); pode_(a,posto);
-  if(a.papel==='lider'&&A==='regSalvar'&&['nota','comoFaz','pedidoApp','equipeMes','precoSug','presenca','msgLider'].indexOf(String(b.tipo||''))<0) throw erro_('Líder só anexa e faz anotações. Para corrigir um dado, escreva em Anotações para o gerente.','perm');
+  if(a.papel==='lider'&&A==='regSalvar'&&['nota','comoFaz','pedidoApp','equipeMes','precoSug','presenca','msgLider','chamado'].indexOf(String(b.tipo||''))<0) throw erro_('Líder só anexa e faz anotações. Para corrigir um dado, escreva em Anotações para o gerente.','perm');
   if(A==='regLer'){ const tipo=String(b.tipo||''), de=String(b.de||''), ate=String(b.ate||'9999-99-99');
     const L=linhas_('Registros').filter(function(r){ return String(r[1])===posto&&(!tipo||String(r[2])===tipo)&&String(r[3])>=de&&String(r[3])<=ate; });
     return L.filter(function(r){ return String(r[2])!=='nota'||notaVe_(a,r); }).slice(-(Number(b.max)||800)).map(function(r){ const x=regPub_(r); if(x.tipo==='nota') x.meu=String(r[6])===quem_(a); return x; }); }
