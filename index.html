@@ -403,7 +403,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.43.2';
+const VERSAO='2.43.3';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3364,10 +3364,11 @@ const PLM_CSS=`table.plm{border-collapse:collapse;table-layout:fixed;font-family
  table.plm td{-webkit-print-color-adjust:exact;print-color-adjust:exact}`;
 async function blocoPlanilhaMetas(box,cfg){ if(!box||!cfg) return; const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false&&!/caixa/i.test(l.nome));
   const lid=souLider()?S.eu.lider:(S.plmLid&&ls.some(l=>l.id===S.plmLid)?S.plmLid:ls[0]?.id), d=S.plmData||hoje(), mes=d.slice(0,7); if(!lid){ box.innerHTML='<p class="muted">Cadastre os líderes.</p>'; return }
-  try{ await carregarEquipesMes(cfg,mes); await carregarDias([cfg.codigo],d.slice(0,8)+'01',d) }catch{}
-  const l=(cfg.lideres||[]).find(x=>x.id===lid), K=plmEquipe(cfg,lid,mes);
+  const ch=cfg.codigo+'_'+d; if(!S._plmOk?.[ch]){ S._plmOk=S._plmOk||{}; plmPinta(box,cfg,ls,lid,d,mes,true); try{ await carregarEquipesMes(cfg,mes); await carregarDias([cfg.codigo],d.slice(0,8)+'01',d); S._plmOk[ch]=1 }catch{} if(!document.body.contains(box)) return }
+  plmPinta(box,cfg,ls,lid,d,mes,false) }
+function plmPinta(box,cfg,ls,lid,d,mes,carregando){ const l=(cfg.lideres||[]).find(x=>x.id===lid), K=plmEquipe(cfg,lid,mes);
   box.innerHTML=`<div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin:4px 0 8px">${souLider()?'':`<label class="f" style="margin:0;max-width:220px">Líder<select id="plmL">${ls.map(x=>`<option value="${x.id}" ${x.id===lid?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`}<label class="f" style="margin:0;max-width:160px">Dia<input type="date" id="plmD" value="${d}"></label><button class="btn orange" id="plmP">🖨 Imprimir planilha da equipe</button></div>
-   <p class="small muted" style="margin:0 2px 6px">Igual à aba do líder da planilha de vendas: <b>META DIA</b> = o que falta para a meta do mês ÷ dias de escala que faltam (com hoje); se o mês já foi batido, meta do mês ÷ dias de escala. <b>REALIZADO</b> do dia fica em branco para anotar. Realizado do mês = até ontem. ${K.length} colaborador${K.length===1?'':'es'}.</p>
+   <p class="small muted" style="margin:0 2px 6px">Igual à aba do líder da planilha de vendas: <b>META DIA</b> = o que falta para a meta do mês ÷ dias de escala que faltam (com hoje); se o mês já foi batido, meta do mês ÷ dias de escala. <b>REALIZADO</b> do dia fica em branco para anotar. Realizado do mês = até ontem. ${K.length} colaborador${K.length===1?'':'es'}.${carregando?' <b>Atualizando as vendas do mês…</b>':''}</p>
    <style>${PLM_CSS}</style><div class="scroll" id="plmTela" style="background:#fff;padding:6px">${K.map(k=>plmCartao(cfg,k,l?.nome||'',d)).join('')||'<p class="muted">Nenhum colaborador na equipe deste líder.</p>'}</div>`;
   if($('#plmL',box)) $('#plmL',box).onchange=e=>{ S.plmLid=e.target.value; blocoPlanilhaMetas(box,cfg) };
   $('#plmD',box).onchange=e=>{ S.plmData=e.target.value||null; blocoPlanilhaMetas(box,cfg) };
