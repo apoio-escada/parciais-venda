@@ -403,7 +403,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.43.1';
+const VERSAO='2.43.2';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3374,9 +3374,16 @@ async function blocoPlanilhaMetas(box,cfg){ if(!box||!cfg) return; const ls=(cfg
   $('#plmP',box).onclick=()=>{ const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.'); w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Metas ${esc(l?.nome||'')} ${dataBR(d)}</title><style>@page{size:A4 landscape;margin:10mm 6mm 6mm 6mm}body{margin:0}${PLM_CSS} table.plm{page-break-inside:avoid;break-inside:avoid}</style></head><body>${$('#plmTela',box).innerHTML}</body></html>`); w.document.close(); setTimeout(()=>{ w.focus(); w.print() },400) } }
 
 /* 2.43.0: masonry do Início – cada bloco ocupa só a altura que precisa */
-function ajustarGradeInicio(){ const g=$('#v-inicio .blkgrid'); if(!g) return; const larga=innerWidth>=1100; g.classList.toggle('mason',larga);
-  [...g.children].forEach(c=>{ if(!larga){ c.style.gridRowEnd=''; return } const h=c.getBoundingClientRect().height+14; c.style.gridRowEnd='span '+Math.max(1,Math.ceil(h/4)) });
-  if(!g._ro&&'ResizeObserver' in window){ g._ro=new ResizeObserver(()=>{ clearTimeout(g._t); g._t=setTimeout(ajustarGradeInicio,80) }); [...g.children].forEach(c=>g._ro.observe(c)) } }
+function ajustarGradeInicio(){ const g=$('#v-inicio .blkgrid'); if(!g) return; const larga=innerWidth>=1100; g.classList.toggle('mason',larga); const kids=[...g.children];
+  if(!larga){ kids.forEach(c=>{ c.style.gridRowEnd=''; c.style.alignSelf='' }); return }
+  /* altura do conteúdo (não da caixa esticada), para não entrar em laço com o ResizeObserver */
+  const nat=kids.map(c=>{ const t=c.getBoundingClientRect().top; let b=t; [...c.children].forEach(x=>{ if(getComputedStyle(x).position==='absolute') return; b=Math.max(b,x.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(x).marginBottom)||0)) }); return Math.max(20,b-t) });
+  kids.forEach((c,i)=>{ c.style.alignSelf=''; c.style.gridRowEnd='span '+Math.max(1,Math.ceil((nat[i]+14)/4)) });
+  /* 2.43.2: bloco de meia largura que ficaria com um vão embaixo (antes de um bloco largo) estica até o próximo, e os cartões terminam alinhados */
+  const R=kids.map(c=>({c,r:c.getBoundingClientRect(),full:c.classList.contains('full')||getComputedStyle(c).gridColumnStart==='1'&&getComputedStyle(c).gridColumnEnd==='-1'}));
+  R.forEach((a,i)=>{ if(a.full) return; let minY=Infinity; R.forEach(b=>{ if(b===a) return; if(b.r.left<a.r.right-2&&a.r.left<b.r.right-2&&b.r.top>=a.r.bottom-2) minY=Math.min(minY,b.r.top) });
+    if(minY<Infinity&&minY-a.r.bottom-14>24){ a.c.style.gridRowEnd='span '+Math.max(1,Math.round((minY-a.r.top)/4)); a.c.style.alignSelf='stretch' } });
+  if(!g._ro&&'ResizeObserver' in window){ g._ro=new ResizeObserver(()=>{ clearTimeout(g._t); g._t=setTimeout(ajustarGradeInicio,120) }); kids.forEach(c=>g._ro.observe(c)) } }
 addEventListener('resize',()=>{ clearTimeout(window._agT); window._agT=setTimeout(ajustarGradeInicio,150) });
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
