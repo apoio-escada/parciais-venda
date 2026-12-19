@@ -274,6 +274,9 @@ section.blk[data-per]{position:relative} section.blk[data-per]::after{content:at
 
 /* 2.42.1: campos de texto dos diálogos na largura toda */
 #dlg label.f textarea,#dlg label.f input:not([type=checkbox]):not([type=radio]){display:block;width:100%;box-sizing:border-box}
+
+/* 2.43.0: blocos do Início se encaixam sem buracos grandes (2 ou 3 colunas) */
+@media (min-width:1100px){ #v-inicio .blkgrid.mason{grid-auto-rows:4px;row-gap:0} #v-inicio .blkgrid.mason>section.blk{margin-bottom:14px} }
 </style>
 </head>
 <body>
@@ -400,7 +403,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.42.1';
+const VERSAO='2.43.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -940,8 +943,8 @@ async function vMetas(){ const el=$('#v-metas');
     ${blocoPlanilha(cfg,mes,m)}<button class="btn alt sm" id="mDistrib" style="margin-top:6px">Distribuir meta do posto pelos dias de cada um</button>
     <button class="btn orange" id="mSalvar" style="width:100%;margin-top:8px">Salvar metas de ${mes.slice(5)}/${mes.slice(0,4)}</button></div>`; }
   if(!S.canEdit) h+=cardCorrMeta(cfg);
-  h=painelLiderHtml(cfg)+h; h='<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn alt sm" id="mTiras">🖨 Imprimir metas da equipe (tiras para recortar)</button></div>'+h; el.innerHTML=h; if($('#mTiras',el)) $('#mTiras',el).onclick=()=>pedirMetasEquipe(cfg);
-  $$('[data-mm]',el).forEach(b=>b.onclick=()=>{S.metaMed=b.dataset.mm;vMetas()}); ligarPainelLider(el,cfg);
+  h=painelLiderHtml(cfg)+`<div class="card" id="plmCard" style="padding:10px"><h3 style="margin:0 0 4px">🖨 Planilha de metas da equipe (para imprimir)</h3><div id="plmBox"><p class="muted small">Carregando…</p></div></div>`+h; h='<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn alt sm" id="mTiras">🖨 Imprimir metas da equipe (tiras para recortar)</button></div>'+h; el.innerHTML=h; if($('#mTiras',el)) $('#mTiras',el).onclick=()=>pedirMetasEquipe(cfg);
+  $$('[data-mm]',el).forEach(b=>b.onclick=()=>{S.metaMed=b.dataset.mm;vMetas()}); ligarPainelLider(el,cfg); blocoPlanilhaMetas($('#plmBox',el),cfg);
   { const fl=()=>{ const q=semAc($('#mtQ',el)?.value||''), f=$('#mtF',el)?.value||'', l=$('#mtL',el)?.value||''; $$('#mtVend tbody tr',el).forEach(tr=>{ tr.style.display=((!q||semAc(tr.textContent).includes(q))&&(!f||tr.dataset.fn===f)&&(!l||String(tr.dataset.ld||'').split('|').includes(l)))?'':'none' }) };
     ['mtQ','mtF','mtL'].forEach(i=>{ const x=$('#'+i,el); if(x) x.oninput=x.onchange=fl });
     if($('#mtPrint',el)) $('#mtPrint',el).onclick=()=>window.print(); if($('#mtLote',el)) $('#mtLote',el).onclick=()=>metasIndLote(cfg);
@@ -2023,7 +2026,7 @@ function rota(){ let v=(location.hash||'#inicio').slice(1); const cust=v.startsW
   window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null;
   if(cust) return vInicio($('#v-menu'),v);
   /* 2.24.0: blocos que o gerente pôs neste menu aparecem embaixo da tela dele */
-  Promise.resolve(VIEWS[v]()).then(()=>{ const cfg=cfgDe(S.posto); if(v==='inicio') setTimeout(()=>{ muralRodizio(cfg); inicioExtras(cfg); chAvisoInicio(cfg) },300); else if(v!=='chamados') chBadge(); if(!cfg||v==='inicio'||v==='mural'||S.posto==='REDE') return; const ids=Object.entries(cfg.layout?.bloco||{}).filter(([,m])=>m===v).map(([id])=>id); if(!ids.length) return;
+  Promise.resolve(VIEWS[v]()).then(()=>{ const cfg=cfgDe(S.posto); if(v==='inicio') setTimeout(()=>{ muralRodizio(cfg); inicioExtras(cfg); chAvisoInicio(cfg); ajustarGradeInicio(); setTimeout(ajustarGradeInicio,1500); setTimeout(ajustarGradeInicio,4000) },300); else if(v!=='chamados') chBadge(); if(!cfg||v==='inicio'||v==='mural'||S.posto==='REDE') return; const ids=Object.entries(cfg.layout?.bloco||{}).filter(([,m])=>m===v).map(([id])=>id); if(!ids.length) return;
     const sec=$('#v-'+v); if(!sec||sec.querySelector('#blkExtra')) return; const d=document.createElement('div'); d.id='blkExtra'; sec.appendChild(d); vInicio(d,v) }).catch(e=>console.error(e)) }
 $('#selPosto').onchange=e=>{S.posto=e.target.value;lsSet('posto',S.posto);S.parcSel=null;ED=null;preencherPostos();rota();if($('#notas'))notasRender()};
 addEventListener('hashchange',rota);
@@ -2807,7 +2810,10 @@ function conferenciaVend(cfg,d){ const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv)
 function htmlConferencia(cfg,d){ const c=conferenciaVend(cfg,d); if(!c) return ''; if(c.sem) return `<p class="small muted">Relatório de vendedores das ${esc(c.h)}: não há parcial do B2Click no mesmo horário para conferir.</p>`;
   return c.ok?`<p class="small" style="color:var(--ok,#1C7A33)">✓ Vendedores das ${esc(c.h)} batem com a parcial das ${esc(c.hp)}.</p>`:`<p class="small" style="color:#C62828">⚠ Vendedores das ${esc(c.h)} não batem com a parcial das ${esc(c.hp)}: diferença ${sinal(c.dc,'L')} em combustível e ${sinal(c.dx,'R$')} no mix.</p>` }
 /** Bloco: vendas da equipe (ou de todos) no formato da parcial, filtro dia/mês/ano, imagem por colaborador ou total. */
-async function blocoVendasEquipe(box,cfg){ if(!box) return; const k=S.veqPer||'dia', P=perDatas(k), ls=(cfg.lideres||[]).filter(l=>l.ativo!==false);
+async function blocoVendasEquipe(box,cfg){ if(!box) return; const k=S.veqPer||'dia'; let P=perDatas(k), avBase=''; const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false);
+  /* 2.43.0: no começo do plantão o dia ainda não tem parcial → mostrava tudo zerado (venda, falta, projeção). Agora mostra a última base com venda. */
+  if(k==='dia'&&!S.dataRef){ const temV=d=>parciaisOrd(S.dias[cfg.codigo+'_'+d]).some(p=>(p.itens||[]).some(i=>+i.v>0||+i.q>0))||!!ultimo(S.vend[cfg.codigo+'_'+d]);
+    if(!temV(P.de)){ const u=Object.values(S.dias).filter(x=>x&&x.posto===cfg.codigo&&x.data<P.de&&temV(x.data)).map(x=>x.data).sort().pop(); if(u){ P=perDatas('dia',u); avBase=`<div class="aviso" style="margin:6px 0">Hoje (${dataBR(hoje()).slice(0,5)}) ainda não tem parcial com venda. Mostrando <b>${dataBR(u)}</b>, a última base com vendas. Quando a primeira parcial de hoje chegar, a tela passa para hoje.</div>` } } }
   let lid=souLider()?S.eu.lider:(S.veqLid??'*'); if(k!=='dia'){ try{ await carregarDias([cfg.codigo],P.de,P.ate) }catch{} }
   const ca=colabAgg(cfg,P.de,P.ate); let K=(cfg.colaboradores||[]).filter(x=>x.ativo!==false&&vendeK(cfg,x)&&!ehLiderK(cfg,x));
   const mes=P.ate.slice(0,7); try{ await carregarEquipesMes(cfg,mes) }catch{} const conf=lid&&lid!=='*'?equipeConfirmada(cfg,lid,mes):null;
@@ -2823,7 +2829,7 @@ async function blocoVendasEquipe(box,cfg){ if(!box) return; const k=S.veqPer||'d
   if(ordK==='minha') L=aplicarOrdem(L,oM,x=>String(x.k.cod)); if(ordK==='gerente') L=aplicarOrdem(L,oG,x=>String(x.k.cod));
   let colsV=null; try{ colsV=JSON.parse(lsGet('veqCols_'+meuQuem())||'null') }catch{} const colsT=colunasTabela(cfg), cols=colsV?colsT.filter(c=>colsV.includes(c)):colsT;
   const tot=somaO(cfg,L.map(x=>x.o)), nomeL=lid==='*'?'Todos os colaboradores':(ls.find(l=>l.id===lid)?.nome||''), per=k==='dia'?dataBR(P.de):nomePer(P.de,P.fim);
-  box.innerHTML=`${chipsHtml([['dia','Dia'],['mes','Mês'],['ano','Ano'],['faixa','📅 De/até']],k,'data-veq')}${souLider()?'':`<label class="f" style="max-width:280px;margin:6px 0">Equipe<select id="veqL"><option value="*">Todos os colaboradores</option>${ls.map(l=>`<option value="${l.id}" ${l.id===lid?'selected':''}>${esc(l.nome)}</option>`).join('')}</select></label>`}
+  box.innerHTML=`${chipsHtml([['dia','Dia'],['mes','Mês'],['ano','Ano'],['faixa','📅 De/até']],k,'data-veq')}${avBase}${souLider()?'':`<label class="f" style="max-width:280px;margin:6px 0">Equipe<select id="veqL"><option value="*">Todos os colaboradores</option>${ls.map(l=>`<option value="${l.id}" ${l.id===lid?'selected':''}>${esc(l.nome)}</option>`).join('')}</select></label>`}
    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin:4px 0"><label class="f" style="margin:0;max-width:200px">Ordem<select id="veqO">${[['venda','Por venda'],['nome','Alfabética'],['horario','Por horário'],['equipe','Por equipe'],['minha','A minha ordem'],['gerente','Padrão do gerente']].map(([v,n])=>`<option value="${v}" ${v===ordK?'selected':''}>${n}</option>`).join('')}</select></label>
      <span class="small">Colunas: ${colsT.map(c=>`<label class="ck" style="display:inline-block;margin-right:6px"><input type="checkbox" data-veqc="${c}" ${cols.includes(c)?'checked':''}> ${Object.fromEntries(COLS_TAB)[c]}</label>`).join('')}</span>
      ${lid&&lid!=='*'&&(souLider()||S.canEdit)?`<button class="btn alt sm" id="veqEq">👥 ${conf?'Equipe confirmada · mudar':'Confirmar equipe do mês'}</button>`:''}</div>
@@ -3324,6 +3330,53 @@ async function chAvisoInicio(cfg){ const box=$('#muRod'); if(!box||!cfg||S.mode!
   av.innerHTML=`<a href="#chamados" class="card" style="display:block;padding:9px 10px;margin:0 2px 10px;text-decoration:none;color:inherit;background:#fdecea;border-left:6px solid #c62828">
    <b style="color:#c62828">${lac.length?`🔒 ${lac.length} bico${lac.length>1?'s':''}/bomba${lac.length>1?'s':''} lacrado${lac.length>1?'s':''} em manutenção`:''}${lac.length&&urg.length?' · ':''}${urg.length?`⚠ ${urg.length} chamado${urg.length>1?'s':''} urgente${urg.length>1?'s':''}`:''} – verificar chamados</b>
    ${[...lac,...urg].slice(0,4).map(c=>`<div class="small">• ${esc(c.local||c.titulo)}${c.local&&c.titulo?' – '+esc(c.titulo):''} · desde ${chQuando(c.abertoEm||c.em)} · ${c.resp?'com '+esc(c.resp):'<b>sem responsável</b>'} · ${(CH_ST[c.st]||CH_ST.aberto)[1]}</div>`).join('')}</a>` }
+
+/* ===== 2.43.0: PLANILHA DE METAS DA EQUIPE – igual à aba LÍDER_x da planilha "MM.AAAA vendas - Escada BR" (cartão META DIA × META MÊS por colaborador), com impressão nos mesmos tamanhos ===== */
+const PLM_COLS=[['R',13.25],['S',13.25],['T',16.75],['W',1.5],['X',15.88],['Y',14.25],['Z',13.76],['AA',13.76],['AB',10.75]];
+const plmPx=w=>Math.trunc(w*7+5);
+const PLM_LIN=[['COMBUSTIVEL','comb','L'],['LUBRIFICANTE','lub','R$'],['ADITIVOS','adt','R$'],['CAR CARE','car','R$'],['PEÇAS','pec','R$'],['ARLA','arla','R$'],['DURAMAIS','gd','L']];
+function plmVal(cfg,o,id){ return id==='comb'?somaG(cfg,o,'comb'):(+o?.[id]||0) }
+function plmNum(v,un,dec){ const n=(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec}); return un==='R$'?(v<0?'-R$ '+n.replace('-',''):'R$ '+n):n }
+function plmEquipe(cfg,lid,mes){ const conf=equipeConfirmada(cfg,lid,mes); let K=(cfg.colaboradores||[]).filter(x=>x.ativo!==false&&vendeK(cfg,x)&&!ehLiderK(cfg,x));
+  K=conf?K.filter(x=>conf.includes(String(x.cod))):K.filter(x=>x.lider===lid||(x.lideres||[]).includes(lid)); return K.sort((a,b)=>semAc(a.nome).localeCompare(semAc(b.nome))) }
+function plmDados(cfg,k,d){ const m0=d.slice(0,8)+'01', fm=fimMes(d), ont=addDias(d,-1), vd=String(k.cod);
+  const meta=metaColPer(cfg,k,m0,fm)||zeros(cfg), real=d>m0?(colabAgg(cfg,m0,ont)[vd]?.v||zeros(cfg)):zeros(cfg);
+  let dRest=0,dMes=0; for(let x=m0;x<=fm;x=addDias(x,1)){ if(trabalha(k,x)){ dMes++; if(x>=d) dRest++ } }
+  return PLM_LIN.map(([rot,id,un])=>{ const Y=plmVal(cfg,meta,id), E=plmVal(cfg,real,id), bat=Y>0&&E>=Y; const S_=Y?(bat?Y/Math.max(1,dMes):(Y-E)/Math.max(1,dRest)):0;
+    return {rot,un,dec:un==='L'?3:2,metaDia:S_,metaMes:Y,real:E,dif:Y?(E>Y?'MÊS BATIDO':E-Y):null,pct:Y?E/Y:null} }) }
+function plmCartao(cfg,k,lidNome,d){ const L=plmDados(cfg,k,d), nm=String(k.nome||'').toUpperCase(), dt=dataBR(d).slice(0,6)+dataBR(d).slice(8);
+  const cz=i=>i%2===1; /* linhas 5, 7 e 9 da planilha ficam cinza */
+  return `<table class="plm" style="width:${PLM_COLS.reduce((t,[,w])=>t+plmPx(w),0)}px"><colgroup>${PLM_COLS.map(([,w])=>`<col style="width:${plmPx(w)}px">`).join('')}</colgroup><tbody>
+   <tr><td class="b0"></td><td colspan="2" class="lid">${esc(lidNome)}</td><td class="sp"></td><td class="bt"></td><td class="btr"></td><td colspan="3" class="lid">${esc(lidNome)}</td></tr>
+   <tr><td rowspan="2" class="am c">META DIA</td><td colspan="2" class="am l">${esc(nm)}</td><td class="sp"></td><td rowspan="2" class="am c">META MÊS</td><td colspan="2" class="am c">${esc(nm)}</td><td class="am c">${dt}</td></tr>
+   <tr><td class="la c">META DIA</td><td class="la c">REALIZADO</td><td class="sp"></td><td class="az c">META MÊS</td><td class="az c">REALIZADO</td><td class="az c">DIFERENÇA</td><td class="az c p8">REALIZADO %</td></tr>
+   ${L.map((x,i)=>`<tr><td class="rl">${x.rot}</td><td class="n bd${cz(i)?' g1':''}">${x.metaMes?plmNum(x.metaDia,x.un,x.dec):x.un==='L'?'0,000':'R$ 0,00'}</td><td class="n${cz(i)?' g2':''}"></td><td class="sp"></td><td class="rlz">${x.rot}</td><td class="n${cz(i)?' g2':''}">${plmNum(x.metaMes,x.un,2)}</td><td class="n${cz(i)?' g2':''}">${plmNum(x.real,x.un,2)}</td><td class="n${x.dif==='MÊS BATIDO'?' ok':''}">${x.dif==null?'':x.dif==='MÊS BATIDO'?'MÊS BATIDO':plmNum(x.dif,'',x.dec)}</td><td class="c${cz(i)?' g2':''}">${x.pct==null?'':(x.pct*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</td></tr>`).join('')}
+   <tr class="vz"><td colspan="9"></td></tr></tbody></table>` }
+const PLM_CSS=`table.plm{border-collapse:collapse;table-layout:fixed;font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#000;background:#fff;margin:0}
+ table.plm td{height:17px;padding:0 2px;border:1px solid #000;white-space:nowrap;overflow:hidden;line-height:15px;font-size:11pt}
+ table.plm td.sp,table.plm tr.vz td{border:none;padding:0} table.plm tr.vz td{height:17px}
+ table.plm td.b0{border:none;border-left:1px solid #000;border-top:1px solid #000} table.plm td.bt{border:none;border-top:1px solid #000} table.plm td.btr{border:none;border-top:1px solid #000;border-right:1px solid #000}
+ table.plm td.lid{text-align:center;font-weight:700;font-size:10pt} table.plm td.am{background:#FFFF00;font-weight:700;border-top:2px solid #000} table.plm td.am.c{text-align:center} table.plm td.am.l{text-align:left}
+ table.plm td.la{background:#F07D31;color:#fff;font-weight:700} table.plm td.az{background:#4472C4;color:#fff;font-weight:700} table.plm td.p8{font-size:8pt}
+ table.plm td.rl{background:#F07D31;color:#fff;font-weight:700;font-size:9pt;text-align:right} table.plm td.rlz{background:#4472C4;color:#fff;font-weight:700;font-size:9pt;text-align:right}
+ table.plm td.n{text-align:right} table.plm td.bd{font-weight:700} table.plm td.c{text-align:center} table.plm td.g1{background:#D9D9D9} table.plm td.g2{background:#DDDDDE} table.plm td.ok{background:#81D41A}
+ table.plm td{-webkit-print-color-adjust:exact;print-color-adjust:exact}`;
+async function blocoPlanilhaMetas(box,cfg){ if(!box||!cfg) return; const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false&&!/caixa/i.test(l.nome));
+  const lid=souLider()?S.eu.lider:(S.plmLid&&ls.some(l=>l.id===S.plmLid)?S.plmLid:ls[0]?.id), d=S.plmData||hoje(), mes=d.slice(0,7); if(!lid){ box.innerHTML='<p class="muted">Cadastre os líderes.</p>'; return }
+  try{ await carregarEquipesMes(cfg,mes); await carregarDias([cfg.codigo],d.slice(0,8)+'01',d) }catch{}
+  const l=(cfg.lideres||[]).find(x=>x.id===lid), K=plmEquipe(cfg,lid,mes);
+  box.innerHTML=`<div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin:4px 0 8px">${souLider()?'':`<label class="f" style="margin:0;max-width:220px">Líder<select id="plmL">${ls.map(x=>`<option value="${x.id}" ${x.id===lid?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`}<label class="f" style="margin:0;max-width:160px">Dia<input type="date" id="plmD" value="${d}"></label><button class="btn orange" id="plmP">🖨 Imprimir planilha da equipe</button></div>
+   <p class="small muted" style="margin:0 2px 6px">Igual à aba do líder da planilha de vendas: <b>META DIA</b> = o que falta para a meta do mês ÷ dias de escala que faltam (com hoje); se o mês já foi batido, meta do mês ÷ dias de escala. <b>REALIZADO</b> do dia fica em branco para anotar. Realizado do mês = até ontem. ${K.length} colaborador${K.length===1?'':'es'}.</p>
+   <style>${PLM_CSS}</style><div class="scroll" id="plmTela" style="background:#fff;padding:6px">${K.map(k=>plmCartao(cfg,k,l?.nome||'',d)).join('')||'<p class="muted">Nenhum colaborador na equipe deste líder.</p>'}</div>`;
+  if($('#plmL',box)) $('#plmL',box).onchange=e=>{ S.plmLid=e.target.value; blocoPlanilhaMetas(box,cfg) };
+  $('#plmD',box).onchange=e=>{ S.plmData=e.target.value||null; blocoPlanilhaMetas(box,cfg) };
+  $('#plmP',box).onclick=()=>{ const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.'); w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Metas ${esc(l?.nome||'')} ${dataBR(d)}</title><style>@page{size:A4 landscape;margin:10mm 6mm 6mm 6mm}body{margin:0}${PLM_CSS} table.plm{page-break-inside:avoid;break-inside:avoid}</style></head><body>${$('#plmTela',box).innerHTML}</body></html>`); w.document.close(); setTimeout(()=>{ w.focus(); w.print() },400) } }
+
+/* 2.43.0: masonry do Início – cada bloco ocupa só a altura que precisa */
+function ajustarGradeInicio(){ const g=$('#v-inicio .blkgrid'); if(!g) return; const larga=innerWidth>=1100; g.classList.toggle('mason',larga);
+  [...g.children].forEach(c=>{ if(!larga){ c.style.gridRowEnd=''; return } const h=c.getBoundingClientRect().height+14; c.style.gridRowEnd='span '+Math.max(1,Math.ceil(h/4)) });
+  if(!g._ro&&'ResizeObserver' in window){ g._ro=new ResizeObserver(()=>{ clearTimeout(g._t); g._t=setTimeout(ajustarGradeInicio,80) }); [...g.children].forEach(c=>g._ro.observe(c)) } }
+addEventListener('resize',()=>{ clearTimeout(window._agT); window._agT=setTimeout(ajustarGradeInicio,150) });
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
 function nomeK(k){ if(!k) return ''; const nome=String(k.nome||'').trim(), P=nome.split(/\s+/); if(!k.cod) return P.slice(0,2).join(' ');
