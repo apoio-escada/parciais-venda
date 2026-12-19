@@ -403,7 +403,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.43.0';
+const VERSAO='2.43.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2811,16 +2811,17 @@ function htmlConferencia(cfg,d){ const c=conferenciaVend(cfg,d); if(!c) return '
   return c.ok?`<p class="small" style="color:var(--ok,#1C7A33)">✓ Vendedores das ${esc(c.h)} batem com a parcial das ${esc(c.hp)}.</p>`:`<p class="small" style="color:#C62828">⚠ Vendedores das ${esc(c.h)} não batem com a parcial das ${esc(c.hp)}: diferença ${sinal(c.dc,'L')} em combustível e ${sinal(c.dx,'R$')} no mix.</p>` }
 /** Bloco: vendas da equipe (ou de todos) no formato da parcial, filtro dia/mês/ano, imagem por colaborador ou total. */
 async function blocoVendasEquipe(box,cfg){ if(!box) return; const k=S.veqPer||'dia'; let P=perDatas(k), avBase=''; const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false);
-  /* 2.43.0: no começo do plantão o dia ainda não tem parcial → mostrava tudo zerado (venda, falta, projeção). Agora mostra a última base com venda. */
-  if(k==='dia'&&!S.dataRef){ const temV=d=>parciaisOrd(S.dias[cfg.codigo+'_'+d]).some(p=>(p.itens||[]).some(i=>+i.v>0||+i.q>0))||!!ultimo(S.vend[cfg.codigo+'_'+d]);
-    if(!temV(P.de)){ const u=Object.values(S.dias).filter(x=>x&&x.posto===cfg.codigo&&x.data<P.de&&temV(x.data)).map(x=>x.data).sort().pop(); if(u){ P=perDatas('dia',u); avBase=`<div class="aviso" style="margin:6px 0">Hoje (${dataBR(hoje()).slice(0,5)}) ainda não tem parcial com venda. Mostrando <b>${dataBR(u)}</b>, a última base com vendas. Quando a primeira parcial de hoje chegar, a tela passa para hoje.</div>` } } }
   let lid=souLider()?S.eu.lider:(S.veqLid??'*'); if(k!=='dia'){ try{ await carregarDias([cfg.codigo],P.de,P.ate) }catch{} }
-  const ca=colabAgg(cfg,P.de,P.ate); let K=(cfg.colaboradores||[]).filter(x=>x.ativo!==false&&vendeK(cfg,x)&&!ehLiderK(cfg,x));
+  let ca=colabAgg(cfg,P.de,P.ate); let K=(cfg.colaboradores||[]).filter(x=>x.ativo!==false&&vendeK(cfg,x)&&!ehLiderK(cfg,x));
   const mes=P.ate.slice(0,7); try{ await carregarEquipesMes(cfg,mes) }catch{} const conf=lid&&lid!=='*'?equipeConfirmada(cfg,lid,mes):null;
   if(conf) K=K.filter(x=>conf.includes(String(x.cod)));
   else if(lid&&lid!=='*'){ const ag=agregarLideres(cfg.codigo,P.de,P.ate), dono={}; for(const id in ag){ for(const vd in ag[id].equipe||{}){ const e=ag[id].equipe[vd], w=somaG(cfg,e.v,'comb')+somaG(cfg,e.m,'comb')+somaG(cfg,e.v,'mix')/10; if(!dono[vd]||w>dono[vd].w) dono[vd]={id,w} } }
     K=K.filter(x=>dono[String(x.cod)]?.id===lid||(!dono[String(x.cod)]&&(x.lider===lid||(x.lideres||[]).includes(lid)))) }
   let L=K.map(x=>({k:x,o:numColab(cfg,x,P,ca)})).filter(x=>conf||somaG(cfg,x.o.v,'comb')+somaG(cfg,x.o.v,'mix')+somaG(cfg,x.o.m,'comb')>0);
+  /* 2.43.1: no começo do plantão a equipe ainda não tem venda hoje → mostrava tudo zerado. Agora mostra o último dia em que a EQUIPE vendeu (12x36: o plantão anterior do líder). */
+  if(k==='dia'&&!S.dataRef){ const vv=v=>v?somaG(cfg,v,'comb')+somaG(cfg,v,'mix'):0; if(!L.some(x=>vv(x.o.v)>0)){ for(let i=1;i<=10;i++){ const d=addDias(hoje(),-i), c2=colabAgg(cfg,d,d); if(K.some(x=>vv(c2[String(x.cod)]?.v)>0)){ P=perDatas('dia',d); ca=c2;
+      L=K.map(x=>({k:x,o:numColab(cfg,x,P,ca)})).filter(x=>conf||somaG(cfg,x.o.v,'comb')+somaG(cfg,x.o.v,'mix')+somaG(cfg,x.o.m,'comb')>0);
+      avBase=`<div class="aviso" style="margin:6px 0">Hoje (${dataBR(hoje()).slice(0,5)}) a equipe ainda não tem venda. Mostrando <b>${dataBR(d)}</b>, o último dia com vendas da equipe. Quando a primeira parcial de hoje chegar, a tela passa para hoje.</div>`; break } } } }
   /* 2.25.0: ordem escolhida (venda, nome, horário, equipe, a minha ou a do gerente) e colunas que cada um quer ver */
   const chO='veq'+(lid||'*'), oG=(cfg.ordVeq||{})[lid||'*'], oM=ordemPessoal(chO); let ordK=S.veqOrd||(oM?'minha':oG?'gerente':'venda');
   const nomeLid=x=>{ const id=liderConfirmadoDe(cfg,x.k.cod,mes)||x.k.lider; return (cfg.lideres||[]).find(l=>l.id===id)?.nome||'zz' };
