@@ -4,8 +4,8 @@
 <title>Recolha NF-e · Postos Pichilau</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="config.js?v=1.1.1"></script>
-<script src="../login-unico.js?v=1.1.0"></script>
+<script src="config.js?v=1.2.0"></script>
+<script src="../login-unico.js?v=1.1.2"></script>
 <style>
 :root{--v:#F07F00;--vd:#0A3A8C;--bg:#F2F5F9;--card:#fff;--tx:#14213D;--mu:#5B6B85;--ln:#D5DDE8;--azul:#0A3A8C;--azul-claro:#E3EBF7;--laranja:#F07F00;--cond:'Barlow Condensed','Arial Narrow',Arial,sans-serif;--corpo:'Barlow','Segoe UI',Arial,sans-serif}
 *{box-sizing:border-box}body{margin:0;font-family:var(--corpo);background:var(--bg);color:var(--tx);font-size:15px;line-height:1.4}
@@ -39,32 +39,48 @@ th{font-size:12px;color:var(--mu);background:#fafbfa;cursor:grab;user-select:non
 textarea.filtro{width:100%;min-height:70px;font:inherit}
 dialog{border:0;border-radius:14px;padding:20px;max-width:560px;width:calc(100% - 32px);color:var(--tx)}dialog::backdrop{background:rgba(7,42,102,.45)}dialog h3{font-family:var(--cond);font-size:26px;margin:0 0 10px}
 #semAcesso{max-width:460px;margin:14vh auto;padding:0 16px;text-align:center}
-@media (max-width:640px){header{position:static}header h1{font-size:22px}.card{padding:14px}}
+header .tl{flex:1;min-width:220px}header .conta{background:none;border:0;color:#fff;opacity:.85;padding:0;font-size:13px;font-weight:600;cursor:pointer;text-align:left}header .conta:hover{opacity:1;text-decoration:underline}
+header .menu{width:100%;display:flex;gap:4px;flex-wrap:wrap;margin:2px -4px -4px}header .menu .aba{color:#fff;opacity:.8;border:0;border-radius:18px;padding:7px 14px;margin:0;background:transparent;font-weight:600}header .menu .aba.on{opacity:1;background:var(--laranja)}header .menu .aba:hover{opacity:1}
+.badge{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#E53935;color:#fff;font-size:11px;font-weight:700;padding:0 5px;margin-left:3px;vertical-align:top}
+.velho{background:#FFF8EC;border:1px solid #F5D9A8;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px}.velho b{color:#9A5B00}.velho li{margin:3px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--ln);background:#fff;border-radius:16px;padding:5px 12px;cursor:pointer;font-weight:600;color:var(--azul)}.chip.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+.nota .mini{max-width:240px;border:1px solid var(--ln);border-radius:6px;margin-top:6px;cursor:zoom-in}.nota .resp{border-left:3px solid var(--azul-claro);margin:6px 0 0 4px;padding:2px 8px;font-size:13px}.nota .resp .q{font-size:11px}
+.st{font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;margin-left:4px}.st-aberto{background:#FFE9CC;color:#9A5B00}.st-analise{background:#E3EBF7;color:#0A3A8C}.st-ajustado{background:#dff5e6;color:#0b6b2c}.st-concluido{background:#eef0ef;color:#555}
+#mConta{position:fixed;z-index:20;background:#fff;border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 30px #0003;padding:8px;min-width:230px}#mConta button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--tx)}#mConta button:hover{background:var(--azul-claro)}
+@media (max-width:640px){header{position:static}header h1{font-size:22px}.card{padding:14px}header .menu .aba{padding:6px 10px;font-size:13px}}
 </style></head><body>
 <div id="semAcesso" style="display:none"><h2 style="font-family:var(--cond);font-size:34px;color:var(--azul)">Recolha NF-e</h2><p id="semAcessoMsg"></p><p><button class="b" onclick="LU.menuApps()">▦ Outros apps</button> <button class="b sec" onclick="LU.sair()">Sair</button></p></div>
-<header id="topo"><h1>Recolha NF-e <small id="tUser"></small></h1><span class="sinal" id="tRobo" title="">Robô</span><nav class="topnav"><a href="relatorios.html" title="Abrir o app de relatórios Pró-Frotas">📈 Relatórios Pró-Frotas</a><button onclick="LU.menuApps()" title="Outros apps, trocar senha, sair">▦ Apps</button></nav>
-<div class="portais"><button class="portal on" data-p="TODOS" onclick="portal(this)">Todos</button><button class="portal" data-p="TRUCKPAG" onclick="portal(this)">TruckPag</button><button class="portal" data-p="GASOLA" onclick="portal(this)">Gasola</button><button class="portal" data-p="REDEFROTA" onclick="portal(this)">Rede Frota</button><button class="portal" data-p="PROFROTAS" onclick="portal(this)">Pró-Frotas</button><button class="portal" data-p="CTF" onclick="portal(this)" style="border-color:#c9b6f2;font-weight:600" title="Recolha individual: 1 XML por abastecimento">CTF</button><button class="portal" data-p="TICKETLOG" onclick="portal(this)">Ticket Log</button></div></header>
+<header id="topo"><div class="tl"><h1>Recolha NF-e</h1><button class="conta" onclick="menuConta()" title="Redefinir senha, outros apps, sair"><span id="tPosto">16 - ESCADA BR</span> · <span id="tUser">…</span> ▾</button></div>
+<span class="sinal" id="tRobo" title="">Robô</span>
+<nav class="topnav"><button onclick="LU.menuApps()" title="Outros apps">▦ Apps</button><a href="../chat.html" target="_blank" title="Chat de todos os apps">💬 Chat</a><button onclick="aba(document.querySelector('.aba[data-a=not]'))" title="Anotações">📝<span id="notN" class="badge" style="display:none"></span></button></nav>
+<nav class="menu"><button class="aba on" data-a="pend" onclick="aba(this)">📋 Pendentes</button><button class="aba" data-a="xml" onclick="aba(this)">⬆️ Enviar XML</button><button class="aba" data-a="anx" onclick="aba(this)">✅ Anexados</button><button class="aba" data-a="tar" onclick="aba(this)">⏱ Tarefas</button><button class="aba" data-a="not" onclick="aba(this)">📝 Anotações</button><button class="aba" data-a="cfg" onclick="aba(this)">⚙️ Configurações</button></nav>
+</header>
 <main>
 <div class="card"><div class="barra">
 <div class="info">Última consulta: <b id="ult">–</b> · Robô visto: <span id="robo">–</span><br><span id="prog"></span><span id="relog" style="margin-left:8px;font-weight:600"></span>
 <div id="barra" style="display:none;height:6px;background:#e2e7e4;border-radius:3px;margin-top:6px;max-width:420px"><div id="barraIn" style="height:6px;background:var(--v);border-radius:3px;width:0;transition:width .5s"></div></div></div>
 
 <button class="b sec" onclick="atualizar()">🔄 Atualizar</button><button class="b sec" id="bc" onclick="consultar()">Consultar agora</button><button class="b" id="btela" onclick="abrirTela()" style="display:none;background:#f0ad4e">🖥️ Tela do robô</button><button class="b" id="bp" onclick="parar()" style="display:none;background:#d9534f">⏹ Parar consulta/anexo</button></div>
-<div class="kpis" id="kpis"></div><div id="foraRel" class="mot" style="margin-top:8px"></div></div>
+<div class="kpis" id="kpis"></div><div id="foraRel" class="mot" style="margin-top:8px"></div><div id="velhos"></div></div>
 <div class="card">
-<div class="abas"><button class="aba on" data-a="pend" onclick="aba(this)">Pendentes</button><button class="aba" data-a="xml" onclick="aba(this)">XMLs enviados</button><button class="aba" data-a="anx" onclick="aba(this)">Anexados</button><button class="aba" data-a="tar" onclick="aba(this)">Tarefas</button><button class="aba" data-a="not" onclick="aba(this)">📝 Anotações <span id="notN" class="ano-n" style="display:none"></span></button><button class="aba" data-a="cfg" onclick="aba(this)">⚙️ Configurações</button></div>
-<div id="a-pend"><div class="barra" style="margin-bottom:8px"><input class="filtro" id="fil" placeholder="Filtrar cliente, placa, transação, NF…" oninput="desenhar()"><select class="filtro" id="fpt" onchange="desenhar()" style="min-width:160px"><option value="">Todos os portais</option><option value="TRUCKPAG">TruckPag</option><option value="GASOLA">Gasola</option><option value="REDEFROTA">Rede Frota</option><option value="PROFROTAS">Pró-Frotas</option><option value="CTF">CTF</option><option value="TICKETLOG">Ticket Log</option></select><button class="b sec" onclick="document.getElementById('arq').click()">⬆️ Enviar XML</button><button class="b sec" onclick="selAptas()">Marcar aptas</button><button class="b" id="ba" onclick="anexar()">Anexar XML marcados</button>
+<div id="a-pend"><div class="barra" style="margin-bottom:8px"><input class="filtro" id="fil" placeholder="Filtrar cliente, placa, transação, NF…" oninput="desenhar()"><select class="filtro" id="fpt" onchange="trocarFiltro()" style="min-width:160px"><option value="">Todos os portais</option><option value="TRUCKPAG">TruckPag</option><option value="GASOLA">Gasola</option><option value="REDEFROTA">Rede Frota</option><option value="PROFROTAS">Pró-Frotas</option><option value="CTF">CTF</option><option value="TICKETLOG">Ticket Log</option></select><button class="b sec" onclick="document.getElementById('arq').click()">⬆️ Enviar XML</button><button class="b sec" onclick="selAptas()">Marcar aptas</button><button class="b" id="ba" onclick="anexar()">Anexar XML marcados</button>
 <span class="mot">Clique em CNPJ, placa, litros ou valor para copiar. Arraste os títulos para mudar a ordem das colunas.</span></div>
 <div class="tw"><table><thead><tr id="cab"></tr></thead><tbody id="tb"><tr><td>Carregando…</td></tr></tbody></table></div></div>
-<div id="a-xml" style="display:none"><p class="barra" style="margin:0 0 8px"><button class="b sec" onclick="limparXml(false)">🧹 Apagar XML já anexados</button><button class="b sec" onclick="limparXml(true)">🗑️ Apagar TODOS os XML salvos</button><span class="mot">vão para a lixeira do Drive (dá para recuperar por 30 dias) · vale para o portal escolhido no topo</span></p><div id="drop" onclick="document.getElementById('arq').click()">⬆️ Arraste aqui os XML (.xml, .zip ou .rar) ou toque para escolher — funciona no celular<input type="file" id="arq" multiple accept=".xml,.zip,.rar" style="display:none" onchange="enviar(this.files)"></div>
+<div id="a-xml" style="display:none"><p class="barra" style="margin:0 0 8px"><button class="b sec" onclick="limparXml(false)">🧹 Apagar XML já anexados</button><button class="b sec" onclick="limparXml(true)">🗑️ Apagar TODOS os XML salvos</button><span class="mot">vão para a lixeira do Drive (dá para recuperar por 30 dias)</span></p><div id="drop" onclick="document.getElementById('arq').click()">⬆️ Arraste aqui os XML (.xml ou .zip) ou toque para escolher — funciona no celular<br><span class="mot">Só sobem os XML que batem com uma transação pendente (CNPJ e valor). O XML é apagado sozinho depois de anexado no portal; os que não forem usados saem em 7 dias.</span><input type="file" id="arq" multiple accept=".xml,.zip" style="display:none" onchange="enviar(this.files)"></div>
 <div class="tw"><table><thead><tr><th>Arquivo</th><th>Enviado em</th><th>Situação</th><th></th></tr></thead><tbody id="tx"></tbody></table></div>
 <p class="mot">O XML é apagado sozinho depois que o anexo for confirmado no portal. XML já recebido/utilizado vai para a subpasta SUPORTE.</p></div>
 <div id="a-anx" style="display:none"><input class="filtro" id="fila" placeholder="Filtrar transação, cliente, NF…" oninput="desenharAnx()" style="margin-bottom:8px">
 <div class="tw"><table><thead><tr><th>Quando</th><th>Transação</th><th>Cliente</th><th>Valor</th><th>NF-e</th><th>Resultado</th><th>Mensagem</th></tr></thead><tbody id="ta"></tbody></table></div></div>
 <div id="a-tar" style="display:none"><div class="tw"><table><thead><tr><th>Id</th><th>Tipo</th><th>Status</th><th>Criada</th><th>Fim</th><th>Duração</th><th>Mensagem</th></tr></thead><tbody id="tt"></tbody></table></div>
 </div>
-<div id="a-not" style="display:none"><div class="barra" style="align-items:flex-start"><textarea class="filtro" id="notTxt" placeholder="Anotação para a equipe (ex.: cliente pediu NF em outro CNPJ, combinado com o financeiro…)"></textarea></div>
-<div class="barra" style="margin:8px 0"><button class="b" onclick="novaNota('')">Salvar anotação</button><label class="sw"><input type="checkbox" id="notRes" onchange="desenharNotas()"> Mostrar resolvidas</label><input class="filtro" id="notFil" placeholder="Filtrar anotações…" oninput="desenharNotas()"></div>
+<div id="a-not" style="display:none">
+<div class="nota" style="background:var(--azul-claro)"><textarea class="filtro" id="notTxt" placeholder="Anotação (ex.: cliente pediu NF em outro CNPJ, combinado com o financeiro…)"></textarea>
+<div class="barra" style="margin-top:8px"><label class="sw">Quem vê <select class="filtro" id="notPara" style="min-width:200px"><option value="">👥 Todos da Recolha</option><option value="EU">🔒 Só eu (minhas)</option><option value="ADM">🔒 Só o gerente/administrador</option></select></label>
+<label class="sw"><input type="checkbox" id="notApp" onchange="document.getElementById('notTela').style.display=this.checked?'':'none'"> 🛠 Ajuste no app (com print)</label>
+<select class="filtro" id="notTela" style="display:none;min-width:170px"><option value="pend">Print de: Pendentes</option><option value="xml">Print de: Enviar XML</option><option value="anx">Print de: Anexados</option><option value="tar">Print de: Tarefas</option><option value="cfg">Print de: Configurações</option></select>
+<button class="b" onclick="novaNota('')">Salvar anotação</button></div></div>
+<div class="barra" style="margin:10px 0"><div class="chips" id="notChips"><button class="chip on" data-f="">Todas</button><button class="chip" data-f="minhas">Só minhas</button><button class="chip" data-f="mim">🔒 Para mim</button><button class="chip" data-f="app">🛠 Ajustes do app</button></div>
+<label class="sw"><input type="checkbox" id="notRes" onchange="desenharNotas()"> Mostrar resolvidas</label><input class="filtro" id="notFil" placeholder="Filtrar anotações…" oninput="desenharNotas()"></div>
 <div id="notLista"><p class="mot">Carregando…</p></div></div>
 <div id="a-cfg" style="display:none"><div id="cofreBox" style="margin-bottom:14px;border:1px solid #d9e2dc;border-radius:10px;padding:12px"><b>☁️ Cofre de senhas na nuvem</b> <span style="font-weight:400">— guarda os logins e senhas dos portais na nuvem (cifrados). Num computador reserva você só instala o robô de contingência e roda <b>ATIVAR.bat</b> com o seu login do app: ele baixa as senhas sozinho. Só administrador ou gerente.</span><div id="cofreSit" style="margin-top:8px;font-weight:400">Carregando…</div></div><div class="cfg" id="cfgSenhas" style="margin-bottom:14px;border:1px solid #d9e2dc;border-radius:10px;padding:12px"><div style="grid-column:1/-1"><b>🔑 Senhas dos portais</b> <span style="font-weight:400">— quando trocarem a senha de um portal, atualize aqui. Ela é cifrada no seu navegador e só o robô do DP002 consegue abrir; em até 2 min ele grava e confirma abaixo.</span></div><label>Portal<br><select class="filtro" id="sPortal"></select></label><label>Usuário (login) <span style="font-weight:400">— deixe em branco para manter o atual</span><br><input class="filtro" id="sUser" autocomplete="off"></label><label>Senha nova<br><input class="filtro" id="sSenha" type="password" autocomplete="new-password"></label><label>Repita a senha<br><input class="filtro" id="sSenha2" type="password" autocomplete="new-password"></label><div><br><button class="b" onclick="enviarSenhaPortal()">Enviar ao robô</button></div><div id="sStatus" style="grid-column:1/-1;font-weight:400"></div></div><div class="cfg">
 <label>Horários das consultas automáticas<br><input class="filtro" id="c_hor" placeholder="08:00,11:00,14:00,17:00" style="width:100%"></label>
@@ -129,8 +145,9 @@ async function carregar(){
   document.getElementById('robo').textContent = D.robo || 'nunca';
   { const t=dt(D.robo), on=t&&(Date.now()-t)<180000, el=document.getElementById('tRobo'); el.className='sinal '+(on?'on':'off'); el.textContent=on?'Robô ligado':'Robô parado'; el.title='Último sinal: '+(D.robo||'nunca'); }
   { const R=D.relacao||{}, N={TRUCKPAG:'TruckPag',GASOLA:'Gasola',REDEFROTA:'Rede Frota',PROFROTAS:'Pró-Frotas',CTF:'CTF',TICKETLOG:'Ticket Log'}, fora=Object.keys(N).filter(p=>R[p]===false).map(p=>N[p]);
-    document.getElementById('foraRel').innerHTML=P==='TODOS'&&fora.length?'Fora da relação de pendências (Configurações): <b>'+esc(fora.join(', '))+'</b> · veja no botão do portal no topo.':(P!=='TODOS'&&R[P]===false?'Este portal está <b>fora da relação de pendências</b> (lista Todos). Mude em ⚙️ Configurações.':''); }
-  try{ const o=await run('painelObs'); OBS=o.obs||{}; const n=document.getElementById('notN'); n.style.display=o.gerais?'':'none'; n.textContent=o.gerais||''; }catch(e){}
+    document.getElementById('foraRel').innerHTML=P==='TODOS'&&fora.length?'Fora da relação de pendências (Configurações): <b>'+esc(fora.join(', '))+'</b> · escolha o portal no filtro da lista para ver.':(P!=='TODOS'&&R[P]===false?'Este portal está <b>fora da relação de pendências</b> (lista Todos). Mude em ⚙️ Configurações.':''); }
+  await situacao();
+  try{ const o=await run('painelObs'); OBS=o.obs||{}; const q=(o.gerais||0)+(o.conferir||0)+(o.abertosAdm||0), n=document.getElementById('notN'); n.style.display=q?'':'none'; n.textContent=q||''; }catch(e){}
   
   
   const ativas = D.tarefas.filter(t => t.status === 'PENDENTE' || t.status === 'EM_ANDAMENTO' || t.status === 'PARANDO');
@@ -203,26 +220,53 @@ async function salvarHor(){const r=await run('painelHorarios',document.getElemen
 async function salvarAuto(){const on=document.getElementById('auto').checked;await run('painelAutoAnexar',on);toast(on?'Anexo automático LIGADO: XML que bater 100% é anexado na consulta.':'Anexo automático desligado.')}
 async function apagarXml(n){if(!confirm('Apagar o XML '+n+'? (vai para a lixeira do Drive)'))return;await run('painelApagarXml',n,P);toast('XML apagado.');carregar()}
 function lerB64(f){return new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=er;r.readAsDataURL(f)})}
-async function enviar(files){
-  const l=[...files].filter(f=>/\.(xml|zip|rar)$/i.test(f.name)); document.getElementById('arq').value=''; if(!l.length)return toast('Envie .xml, .zip ou .rar.');
+// 1.2.0 (19/12/2026): só sobe o XML que bate com uma transação pendente (CNPJ do destinatário e valor). .zip é aberto aqui.
+async function jszip(){ if(window.JSZip) return; await new Promise((ok,er)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload=ok; sc.onerror=er; document.head.appendChild(sc) }) }
+function lerXmlNf(t){ const d=new DOMParser().parseFromString(t,'text/xml'), g=(el,n)=>{ const x=el&&el.getElementsByTagNameNS('*',n)[0]; return x?x.textContent.trim():'' };
+  const dest=d.getElementsByTagNameNS('*','dest')[0], tot=d.getElementsByTagNameNS('*','ICMSTot')[0], prot=d.getElementsByTagNameNS('*','infProt')[0];
+  return { cnpj:(g(dest,'CNPJ')||g(dest,'CPF')).replace(/\D/g,''), vNF:parseFloat(g(tot,'vNF')||g(d,'vNF'))||0, nNF:g(d,'nNF'), cStat:g(prot,'cStat'), ok:!!d.getElementsByTagNameNS('*','infNFe')[0] } }
+const numBR=x=>{ x=String(x||'').replace(/[^\d,.-]/g,''); if(x.indexOf(',')>=0) x=x.replace(/\./g,'').replace(',','.'); return parseFloat(x) };
+async function pendTodas(){ // todas as pendências, inclusive dos portais fora da relação
+  const L=(D&&D.todasPend||[]).slice(), R=(D&&D.relacao)||{};
+  for(const p of Object.keys(N_PORTAL)) if(R[p]===false&&!L.some(x=>x.Portal===p)) try{ const r=await run('painelDados',p); (r.pendencias||[]).forEach(x=>L.push(x)) }catch(e){}
+  return L }
+function casaPend(x,L,tol){ if(!x.ok) return null; if(x.cStat&&x.cStat!=='100') return null;
+  return L.find(p=>{ const c=String(p.CNPJ||'').replace(/\D/g,''), lote=String(p.Servico||'').replace(/\D/g,''); const cn=!c||c===x.cnpj||(x.cnpj.length===14&&lote.includes(x.cnpj));
+    if(!cn) return false; if(/^AV-/.test(p.Transacao)) return !!c; return Math.abs(x.vNF-numBR(p.Valor))<=tol+1e-9 })||null }
+async function enviar(files,forcar){
+  const l=[...files].filter(f=>/\.(xml|zip|rar)$/i.test(f.name)); document.getElementById('arq').value=''; if(!l.length)return toast('Envie .xml ou .zip.');
   if(UP.ativo)return toast('Ainda estou enviando os anteriores. Aguarde terminar.');
-  UP={ativo:true,itens:l.map(f=>({f,nome:f.name,tam:f.size,st:'fila',msg:'',arqs:[]})),ini:Date.now()}; desenharUp();
-  window.onbeforeunload=()=>'Ainda há XML subindo. Sair agora interrompe o envio.';
-  let prox=0; const um=async()=>{ while(prox<UP.itens.length){ const it=UP.itens[prox++]; it.st='lendo'; desenharUp();
-    try{ const b=await lerB64(it.f); it.st='enviando'; it.t0=Date.now(); desenharUp(); const r=await run('painelUpload',it.nome,b,P,true);
+  UP={ativo:true,itens:[],ini:Date.now()}; desenharUp(); window.onbeforeunload=()=>'Ainda há XML subindo. Sair agora interrompe o envio.';
+  const L=forcar?[]:await pendTodas(), tol=Math.max(.05,numBR((D&&D.tol)||'0,05')||.05), ja=new Set((D&&D.xmls||[]).map(f=>f.nome));
+  const lista=[]; // {nome, texto}
+  for(const f of l){ if(/\.rar$/i.test(f.name)){ UP.itens.push({nome:f.name,tam:f.size,st:'erro',msg:'.rar não abre no navegador: extraia e envie os XML (ou um .zip)',arqs:[]}); continue }
+    if(/\.zip$/i.test(f.name)){ try{ await jszip(); const z=await JSZip.loadAsync(f); for(const n of Object.keys(z.files)) if(/\.xml$/i.test(n)&&!z.files[n].dir) lista.push({nome:n.split('/').pop(),texto:await z.files[n].async('string')}) }catch(e){ UP.itens.push({nome:f.name,tam:f.size,st:'erro',msg:'não consegui abrir o .zip',arqs:[]}) } continue }
+    lista.push({nome:f.name,texto:await f.text()}) }
+  for(const x of lista){ const nf=lerXmlNf(x.texto), p=forcar?null:casaPend(nf,L,tol);
+    const it={nome:x.nome,tam:x.texto.length,texto:x.texto,arqs:[],nf};
+    if(ja.has(x.nome)){ it.st='repetido'; it.msg='já estava no app' }
+    else if(!nf.ok){ it.st='pulado'; it.msg='não é XML de NF-e' }
+    else if(!forcar&&!p){ it.st='pulado'; it.msg='nenhuma transação pendente bate (CNPJ '+(nf.cnpj||'?')+' · R$ '+nf.vNF.toFixed(2).replace('.',',')+')' }
+    else { it.st='fila'; it.alvo=p?(N_PORTAL[p.Portal]||p.Portal)+' · '+p.Transacao:'' }
+    UP.itens.push(it) }
+  desenharUp();
+  const fila=UP.itens.filter(x=>x.st==='fila'); let prox=0;
+  const um=async()=>{ while(prox<fila.length){ const it=fila[prox++]; it.st='enviando'; desenharUp();
+    try{ const b=btoa(unescape(encodeURIComponent(it.texto))); const r=await run('painelUpload',it.nome,b,'TODOS',true);
       if(!r.ok){it.st='erro';it.msg=r.erro}else{it.arqs=r.arquivos||[];it.st=it.arqs.length&&it.arqs.every(a=>a.repetido)?'repetido':'ok'} }
-    catch(e){it.st='erro';it.msg=e.message||String(e)} desenharUp(); } };
+    catch(e){it.st='erro';it.msg=e.message||String(e)} desenharUp() } };
   await Promise.all([um(),um(),um()]);
-  UP.st='casando'; UP.t1=Date.now(); desenharUp(); let cas=0; try{const r=await run('painelCasar',P);cas=r.casadas||0}catch(e){} UP.dur=Math.round((Date.now()-UP.t1)/1000);
-  window.onbeforeunload=null; UP.ativo=false; UP.cas=cas; await carregar(); fimUp();
+  UP.st='casando'; UP.t1=Date.now(); desenharUp(); let cas=0; if(fila.length) try{const r=await run('painelCasar','TODOS');cas=r.casadas||0}catch(e){} UP.dur=Math.round((Date.now()-UP.t1)/1000);
+  window.onbeforeunload=null; UP.ativo=false; UP.cas=cas; await carregar(); if(fila.length) fimUp(); else desenharUp();
 }
+function enviarPulados(){ const l=UP.itens.filter(x=>x.st==='pulado'&&x.nf&&x.nf.ok).map(x=>new File([x.texto],x.nome,{type:'text/xml'})); if(!l.length) return toast('Nada para enviar.'); if(!confirm('Enviar '+l.length+' XML que não bateram com nenhuma transação agora? Eles ficam esperando a próxima consulta e saem sozinhos em 7 dias se não casarem.')) return; enviar(l,true) }
 let UP={ativo:false,itens:[]};
 const mmss=ms=>{const s=Math.max(0,Math.round(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const kb=n=>n>1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
 function desenharUp(){ const b=document.getElementById('upbox'); if(!UP.itens.length){b.style.display='none';return} b.style.display='';
-  const n=UP.itens.length, f=UP.itens.filter(x=>/ok|repetido|erro/.test(x.st)).length, pc=Math.round(f/n*100);
-  const ic={fila:'⏳ na fila',lendo:'📖 lendo…',enviando:'⬆️ subindo…',ok:'✅ salvo',repetido:'♻️ já existia',erro:'❌ erro'};
-  b.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+(UP.ativo?(UP.st==='casando'?'🔄 Conciliando os XML com a última consulta… '+mmss(Date.now()-UP.t1)+' · aguarde para anexar':'Enviando XML: '+f+' de '+n+' · '+mmss(Date.now()-UP.ini)):'✅ Pronto: '+n+' arquivo(s) · envio '+mmss(UP.t1-UP.ini)+' · conciliação '+mmss(UP.dur*1000)+' · já pode anexar/verificar')+'</b>'+(UP.ativo?'':'<button class="b sec mini" onclick="UP.itens=[];desenharUp()">Fechar</button>')+'</div><div style="height:8px;background:#e6ebe8;border-radius:5px;margin:6px 0;overflow:hidden"><div style="height:100%;width:'+(UP.st==='casando'||!UP.ativo?100:pc)+'%;background:'+(UP.ativo?'#2f7de1':'#1b8a3d')+';transition:width .3s"></div></div><div style="max-height:220px;overflow:auto;font-size:12px">'+UP.itens.map(x=>'<div style="display:flex;gap:8px;padding:2px 0;border-bottom:1px solid #eee"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(x.nome)+'">'+esc(x.nome)+'</span><span class="mot">'+kb(x.tam)+'</span><span style="min-width:96px">'+ic[x.st]+(x.st==='enviando'?' '+Math.round((Date.now()-x.t0)/1000)+'s':'')+(x.arqs.length>1?' ('+x.arqs.length+' XML)':'')+'</span></div>'+(x.msg?'<div class="mot" style="color:#a12a25">'+esc(x.msg)+'</div>':'')).join('')+'</div>';
+  const n=UP.itens.length, f=UP.itens.filter(x=>/ok|repetido|erro|pulado/.test(x.st)).length, pc=Math.round(f/n*100), pul=UP.itens.filter(x=>x.st==='pulado').length, sub=UP.itens.filter(x=>x.st==='ok').length;
+  const ic={fila:'⏳ na fila',lendo:'📖 lendo…',enviando:'⬆️ subindo…',ok:'✅ salvo',repetido:'♻️ já existia',erro:'❌ erro',pulado:'⏭️ não subiu'};
+  b.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+(UP.ativo?(UP.st==='casando'?'🔄 Conciliando os XML com a última consulta… '+mmss(Date.now()-UP.t1)+' · aguarde para anexar':'Enviando XML: '+f+' de '+n+' · '+mmss(Date.now()-UP.ini)):'✅ Pronto: '+sub+' XML subiram'+(pul?' · '+pul+' não bateram com nenhuma transação (não subiram)':'')+' · envio '+mmss(UP.t1-UP.ini)+' · conciliação '+mmss(UP.dur*1000)+' · já pode anexar/verificar')+'</b>'+(UP.ativo?'':(pul?'<button class="b sec mini" onclick="enviarPulados()">Enviar os que não bateram mesmo assim</button> ':'')+'<button class="b sec mini" onclick="UP.itens=[];desenharUp()">Fechar</button>')+'</div><div style="height:8px;background:#e6ebe8;border-radius:5px;margin:6px 0;overflow:hidden"><div style="height:100%;width:'+(UP.st==='casando'||!UP.ativo?100:pc)+'%;background:'+(UP.ativo?'#2f7de1':'#1b8a3d')+';transition:width .3s"></div></div><div style="max-height:220px;overflow:auto;font-size:12px">'+UP.itens.map(x=>'<div style="display:flex;gap:8px;padding:2px 0;border-bottom:1px solid #eee"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(x.nome)+'">'+esc(x.nome)+'</span><span class="mot">'+kb(x.tam)+'</span><span style="min-width:96px">'+ic[x.st]+(x.st==='enviando'?' '+Math.round((Date.now()-x.t0)/1000)+'s':'')+(x.arqs.length>1?' ('+x.arqs.length+' XML)':'')+'</span></div>'+(x.alvo?'<div class="mot">→ '+esc(x.alvo)+'</div>':'')+(x.msg?'<div class="mot" style="color:'+(x.st==='pulado'||x.st==='repetido'?'#7a5a00':'#a12a25')+'">'+esc(x.msg)+'</div>':'')).join('')+'</div>';
 }
 setInterval(()=>{if(UP.ativo)desenharUp()},1000);
 function fimUp(){ desenharUp();
@@ -230,7 +274,7 @@ function fimUp(){ desenharUp();
   const novos=UP.itens.reduce((a,x)=>a+x.arqs.filter(z=>!z.repetido).length,0), rep=UP.itens.reduce((a,x)=>a+x.arqs.filter(z=>z.repetido).length,0), err=UP.itens.filter(x=>x.st==='erro').length;
   const aptas=(D.pendencias||[]).filter(p=>p.Classificacao==='Apta').length;
   const linhas=nomes.map(n=>{const u=uso[n];return '<tr><td>'+esc(n)+'</td><td>'+(u?tag(u.Classificacao)+' '+esc(u.Transacao)+' · '+esc(u.Cliente||'')+(u.Motivo?'<div class="mot">'+esc(u.Motivo)+'</div>':''):(/\.rar$/i.test(n)?'<span class="mot">pacote .rar: o robô abre na próxima consulta</span>':'<span class="tag t-div">não bateu</span>'))+'</td><td>'+(u&&u.Classificacao==='Apta'?'':'<button class="b sec mini" onclick="conciliarXml(\''+esc(n)+'\')">🔎 Conciliar</button> <button class="b sec mini" onclick="recusarXml(\''+esc(n)+'\',this)">🗑️ Recusar</button>')+'</td></tr>'}).join('')||'<tr><td colspan="3">Nenhum XML novo.</td></tr>';
-  document.getElementById('upt').innerHTML='✅ Todos os anexos subiram · '+novos+' XML novo(s)'+(rep?' · '+rep+' já existia(m)':'')+(err?' · <b style="color:#a12a25">'+err+' com erro</b>':'')+' · <b>'+UP.cas+'</b> ficaram Apta agora ('+aptas+' aptas no total) · conciliação levou '+mmss(UP.dur*1000);
+  document.getElementById('upt').innerHTML='✅ Os XML que batem subiram · '+novos+' XML novo(s)'+(rep?' · '+rep+' já existia(m)':'')+(err?' · <b style="color:#a12a25">'+err+' com erro</b>':'')+' · <b>'+UP.cas+'</b> ficaram Apta agora ('+aptas+' aptas no total) · conciliação levou '+mmss(UP.dur*1000);
   document.getElementById('upb').innerHTML=linhas; document.getElementById('upa').textContent='Anexar XML aptos ('+aptas+')'; document.getElementById('upa').disabled=!aptas;
   document.getElementById('upm').style.display='';
 }
@@ -279,27 +323,70 @@ setInterval(()=>{const a=D&&D.tarefas&&D.tarefas.find(t=>/EM_ANDAMENTO/.test(t.s
 <div class="barra" style="justify-content:flex-end;margin-top:10px"><button class="b sec" onclick="document.getElementById('dNota').close()">Fechar</button><button class="b" onclick="salvarNotaPend()">Salvar anotação</button></div></dialog>
 <script>
 /* 11/12/2026 – app no GitHub com o login único dos apps do posto */
-let NOTA_K='';
-function notaHtml(a,comChave){ const x=(D&&D.pendencias||[]).find(p=>p.Portal+'|'+p.Transacao===a.chave);
-  return '<div class="nota'+(a.resolvido?' res':'')+'"><div style="white-space:pre-wrap">'+esc(a.texto)+'</div><div class="q">'+esc(a.quem)+' · '+esc(a.em)+(comChave&&a.chave?' · <a href="#" onclick="abrirNotaPend(\''+esc(a.chave)+'\');return false">'+esc(a.chave.replace('|',' · '))+(x?' · '+esc(x.Cliente||''):'')+'</a>':'')+
-   ' · <a href="#" onclick="resolverNota(\''+esc(a.id)+'\','+(!a.resolvido)+');return false">'+(a.resolvido?'reabrir':'✓ resolvida')+'</a> · <a href="#" onclick="apagarNota(\''+esc(a.id)+'\');return false">apagar</a></div></div>' }
-async function carregarNotas(){ try{ const r=await run('painelAnotacoes'); NOTAS=r.anotacoes||[]; desenharNotas() }catch(e){} }
-function desenharNotas(){ const f=(document.getElementById('notFil').value||'').toLowerCase(), res=document.getElementById('notRes').checked;
-  const l=NOTAS.filter(a=>(res||!a.resolvido)&&(!f||(a.texto+' '+a.quem+' '+a.chave).toLowerCase().includes(f)));
+let NOTA_K='', NOTA_F='', NOTA_GER=false, PESSOAS=[];
+const ST_N={aberto:'🟠 Aberto',analise:'🔎 Em análise',ajustado:'✅ Ajustado: confira',concluido:'🏁 Concluído'};
+function notaHtml(a,comChave){ const x=(D&&(D.todasPend||D.pendencias)||[]).find(p=>p.Portal+'|'+p.Transacao===a.chave), id=esc(a.id);
+  const quem=a.privada?' · 🔒 só minha':a.para?' · 🔒 para '+esc(a.para==='ADM'?'gerente/administrador':(a.paraNome||a.para)):'';
+  const st=a.tipo==='app'?'<span class="st st-'+esc(a.st||'aberto')+'">🛠 '+esc(ST_N[a.st||'aberto']||a.st)+'</span>':'';
+  let bt='';
+  if(a.tipo==='app'){ if(NOTA_GER&&a.st!=='concluido') bt+=' <button class="b sec mini" onclick="mudarSt(\''+id+'\',\'analise\')">🔎 Em análise</button> <button class="b sec mini" onclick="mudarSt(\''+id+'\',\'ajustado\')">✅ Ajustado</button>';
+    if(a.meu&&a.st==='ajustado') bt+=' <button class="b mini" onclick="mudarSt(\''+id+'\',\'concluido\')">Ficou como esperava: finalizar</button> <button class="b sec mini" onclick="mudarSt(\''+id+'\',\'aberto\')">Ainda não: continuar</button>' }
+  return '<div class="nota'+(a.resolvido?' res':'')+'"><div style="white-space:pre-wrap">'+esc(a.texto)+st+'</div>'+(a.mini?'<img class="mini" src="'+esc(a.mini)+'" onclick="window.open(this.src)">':'')+
+   '<div class="q">'+esc(a.quem)+' · '+esc(a.em)+quem+(comChave&&a.chave?' · <a href="#" onclick="abrirNotaPend(\''+esc(a.chave)+'\');return false">'+esc(a.chave.replace('|',' · '))+(x?' · '+esc(x.Cliente||''):'')+'</a>':'')+
+   (a.tipo==='app'?'':' · <a href="#" onclick="resolverNota(\''+id+'\','+(!a.resolvido)+');return false">'+(a.resolvido?'reabrir':'✓ resolvida')+'</a>')+(a.meu||NOTA_GER?' · <a href="#" onclick="apagarNota(\''+id+'\');return false">apagar</a>':'')+'</div>'+
+   (a.resp||[]).map(r=>'<div class="resp">'+esc(r.t)+'<div class="q">'+esc(r.q)+' · '+esc(r.em)+'</div></div>').join('')+
+   '<div class="barra" style="margin-top:6px"><input class="filtro" id="rp_'+id+'" placeholder="Responder…" style="flex:1;min-width:160px" onkeydown="if(event.key===\'Enter\')responder(\''+id+'\')"><button class="b sec mini" onclick="responder(\''+id+'\')">Responder</button>'+bt+'</div></div>' }
+async function carregarNotas(){ try{ const r=await run('painelAnotacoes'); NOTAS=r.anotacoes||[]; NOTA_GER=!!r.ger; desenharNotas() }catch(e){}
+  if(!PESSOAS.length) try{ const r=await run('painelPessoas'); PESSOAS=r.pessoas||[]; const sel=document.getElementById('notPara'); sel.innerHTML=sel.innerHTML.split('</option>').slice(0,3).join('</option>')+'</option>'+PESSOAS.filter(p=>p.codigo!==String((LU.pessoa()||{}).codigo||'')).map(p=>'<option value="P:'+esc(p.codigo)+'">🔒 Só '+esc(p.nome)+'</option>').join('') }catch(e){} }
+function desenharNotas(){ const f=(document.getElementById('notFil').value||'').toLowerCase(), res=document.getElementById('notRes').checked, eu=String((LU.pessoa()||{}).codigo||'');
+  const l=NOTAS.filter(a=>(res||!a.resolvido)&&(!f||(a.texto+' '+a.quem+' '+a.chave+' '+(a.resp||[]).map(r=>r.t).join(' ')).toLowerCase().includes(f))&&(NOTA_F===''||(NOTA_F==='minhas'&&a.meu)||(NOTA_F==='mim'&&a.para===eu)||(NOTA_F==='app'&&a.tipo==='app')));
   document.getElementById('notLista').innerHTML=l.map(a=>notaHtml(a,true)).join('')||'<p class="mot">Nenhuma anotação'+(res?'':' em aberto')+'.</p>' }
+document.addEventListener('click',e=>{ const c=e.target.closest('#notChips .chip'); if(!c) return; document.querySelectorAll('#notChips .chip').forEach(x=>x.classList.toggle('on',x===c)); NOTA_F=c.dataset.f; desenharNotas() });
+async function printTela(t){ // print da tela escolhida (como o "Ajuste no app" do Parciais), miniatura ≤ 14 mil caracteres
+  if(!window.html2canvas){ await new Promise((ok,er)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload=ok; sc.onerror=er; document.head.appendChild(sc) }) }
+  const atual=document.querySelector('.aba.on'); aba(document.querySelector('.aba[data-a='+t+']')); await new Promise(z=>setTimeout(z,600));
+  let url=''; try{ const cv=await html2canvas(document.body,{scale:.5,useCORS:true,logging:false,windowHeight:Math.min(document.body.scrollHeight,1400)});
+    for(const w of [420,340,260,200]){ const c2=document.createElement('canvas'); c2.width=w; c2.height=Math.round(cv.height*w/cv.width); c2.getContext('2d').drawImage(cv,0,0,c2.width,c2.height);
+      for(const q of [.55,.4,.3]){ url=c2.toDataURL('image/jpeg',q); if(url.length<=14000) break } if(url.length<=14000) break } }catch(e){ url='' }
+  aba(atual); return url.length<=14000?url:'' }
 async function novaNota(chave){ const el=document.getElementById(chave?'dnTxt':'notTxt'), tx=el.value.trim(); if(!tx) return toast('Escreva a anotação.');
-  await run('painelAnotar',chave,tx); el.value=''; toast('Anotação salva.'); await carregarNotas(); if(chave){ abrirNotaPend(chave) } carregar() }
-function abrirNotaPend(k){ NOTA_K=k; const x=(D&&D.pendencias||[]).find(p=>p.Portal+'|'+p.Transacao===k)||{};
+  const o={}; if(!chave){ const v=document.getElementById('notPara').value; if(v==='EU') o.privada=true; else if(v==='ADM'){ o.para='ADM'; o.paraNome='gerente/administrador' } else if(v.startsWith('P:')){ o.para=v.slice(2); o.paraNome=(PESSOAS.find(p=>p.codigo===o.para)||{}).nome||o.para }
+    if(document.getElementById('notApp').checked){ o.tipo='app'; toast('Tirando o print da tela…'); o.mini=await printTela(document.getElementById('notTela').value) } }
+  await run('painelAnotar',chave,tx,o); el.value=''; if(!chave){ document.getElementById('notApp').checked=false; document.getElementById('notTela').style.display='none' }
+  toast('Anotação salva.'); await carregarNotas(); if(chave){ abrirNotaPend(chave) } carregar() }
+async function responder(id){ const el=document.getElementById('rp_'+id), t=(el&&el.value||'').trim(); if(!t) return toast('Escreva a resposta.'); await run('painelResponderAnotacao',id,t,''); await carregarNotas(); if(document.getElementById('dNota').open) abrirNotaPend(NOTA_K); carregar() }
+async function mudarSt(id,st){ let t=''; if(st==='ajustado'){ t=prompt('O que foi feito?')||''; if(!t) return } else if(st==='aberto'){ t=prompt('O que ainda falta?')||''; if(!t) return }
+  await run('painelResponderAnotacao',id,t,st); toast(ST_N[st]||'Atualizado'); await carregarNotas(); carregar() }
+function abrirNotaPend(k){ NOTA_K=k; const x=(D&&(D.todasPend||D.pendencias)||[]).find(p=>p.Portal+'|'+p.Transacao===k)||{};
   document.getElementById('dnTit').textContent='Anotações · '+k.replace('|',' · ')+(x.Cliente?' · '+x.Cliente:'');
   const l=NOTAS.filter(a=>a.chave===k); document.getElementById('dnLista').innerHTML=l.map(a=>notaHtml(a,false)).join('')||'<p class="mot">Sem anotações ainda.</p>';
   const d=document.getElementById('dNota'); if(!d.open) d.showModal(); if(!NOTAS._ok){ NOTAS._ok=1; carregarNotas().then(()=>{ if(d.open&&NOTA_K===k) abrirNotaPend(k) }) } }
 function salvarNotaPend(){ novaNota(NOTA_K) }
 async function resolverNota(id,on){ await run('painelResolverAnotacao',id,on); await carregarNotas(); if(document.getElementById('dNota').open) abrirNotaPend(NOTA_K); carregar() }
 async function apagarNota(id){ if(!confirm('Apagar esta anotação?')) return; await run('painelApagarAnotacao',id); await carregarNotas(); if(document.getElementById('dNota').open) abrirNotaPend(NOTA_K); carregar() }
+// ---- menu da conta (nome no topo), como no Parciais
+function menuConta(){ let m=document.getElementById('mConta'); if(m){ m.remove(); return } const b=document.querySelector('header .conta').getBoundingClientRect();
+  m=document.createElement('div'); m.id='mConta'; m.style.left=Math.max(8,b.left)+'px'; m.style.top=(b.bottom+6)+'px';
+  m.innerHTML='<div class="mot" style="padding:4px 12px 8px">'+esc(document.getElementById('tPosto').textContent)+' · '+esc(document.getElementById('tUser').textContent)+'</div><button onclick="document.getElementById(\'mConta\').remove();LU.trocarSenha()">🔑 Redefinir minha senha</button><button onclick="document.getElementById(\'mConta\').remove();LU.menuApps()">▦ Outros apps</button><button onclick="LU.sair()">↩ Sair</button>';
+  document.body.appendChild(m); setTimeout(()=>document.addEventListener('click',function f(e){ if(!e.target.closest('#mConta,header .conta')){ const x=document.getElementById('mConta'); if(x) x.remove(); document.removeEventListener('click',f) } }),0) }
+// ---- filtro de portal: portal fora da relação (CTF, Ticket Log) carrega só ele
+function trocarFiltro(){ const v=document.getElementById('fpt').value, R=(D&&D.relacao)||{}; const novo=v&&R[v]===false?v:'TODOS'; if(novo!==P){ P=novo; marc.clear(); carregar() } else desenhar() }
+// ---- portais sem consulta recente: saem da lista principal (a lista deles está velha) e aparece o motivo
+let SIT=null, SIT_T=0, VER_VELHAS=false;
+const N_PORTAL={TRUCKPAG:'TruckPag',GASOLA:'Gasola',REDEFROTA:'Rede Frota',PROFROTAS:'Pró-Frotas',CTF:'CTF',TICKETLOG:'Ticket Log'};
+const DICA={REDEFROTA:'No DP002, dê dois cliques em LOGIN-REDEFROTA.bat, marque "Confirme que é humano", entre e feche. Depois toque em Consultar agora.',TICKETLOG:'No DP002, dê dois cliques em LOGIN-TICKETLOG.bat, entre com o código que chega no e-mail apoio.escada (marque 90 dias) e feche. Depois Consultar agora.',CTF:'Na hora da consulta, marque "Não sou um robô" pela 🖥️ Tela do robô.',PROFROTAS:'Se for "Atualizar preços", o Caio/Igor precisam atualizar no portal.'};
+async function situacao(){ if(!SIT||Date.now()-SIT_T>300000){ try{ SIT=(await run('painelSituacao')).portais; SIT_T=Date.now() }catch(e){ SIT=SIT||{} } }
+  const velhos=new Set(), lim=72*3600e3;
+  Object.keys(N_PORTAL).forEach(p=>{ const s=(SIT||{})[p]; if(!s) return; const t=dt(s.ultimaOk); if(!t&&!s.ultimaTentativa&&!(D.pendencias||[]).some(x=>x.Portal===p)) return; if(!t||Date.now()-t>lim) velhos.add(p) });
+  D.todasPend=(D.pendencias||[]).slice(); const R=D.relacao||{};
+  if(!VER_VELHAS) D.pendencias=D.pendencias.filter(p=>!velhos.has(p.Portal));
+  const mostrar=[...velhos].filter(p=>R[p]!==false||P===p);
+  document.getElementById('velhos').innerHTML=mostrar.length?'<div class="velho"><b>⚠️ Sem consulta recente</b> — as transações destes portais saíram da lista até a próxima consulta dar certo:<ul style="margin:6px 0 4px 18px;padding:0">'+mostrar.map(p=>{ const s=SIT[p]||{}, n=(D.todasPend||[]).filter(x=>x.Portal===p).length;
+    return '<li><b>'+N_PORTAL[p]+'</b>: última consulta certa '+esc(s.ultimaOk||'nunca')+(n?' · '+n+' transação(ões) da lista antiga':'')+(s.mensagem?'<div class="mot">Último erro: '+esc(s.mensagem.slice(0,220))+'</div>':'')+(DICA[p]?'<div class="mot">👉 '+esc(DICA[p])+'</div>':'')+'</li>' }).join('')+'</ul><label class="sw"><input type="checkbox" '+(VER_VELHAS?'checked':'')+' onchange="VER_VELHAS=this.checked;carregar()"> Mostrar a lista antiga desses portais</label></div>':'' }
 async function iniciar(){
   LU.config({ app:'recolha', nome:'Recolha NF-e', servidor:window.API_URL_LOGIN, aoMudar:x=>{ if(!x) location.reload() } });
   const s=LU.sessao()||await LU.entrar();
-  try{ const eu=await chamarSrv('eu',[]); document.getElementById('tUser').textContent=eu.nome+' · servidor '+eu.versao; if(eu.cfgLivre) SENHA_CFG='login-unico'; }catch(e){ if(document.getElementById('semAcesso').style.display==='') return; toast(e.message) }
+  try{ const eu=await chamarSrv('eu',[]); document.getElementById('tUser').textContent=eu.nome; document.getElementById('tUser').title='servidor '+eu.versao; if(eu.cfgLivre) SENHA_CFG='login-unico'; }catch(e){ if(document.getElementById('semAcesso').style.display==='') return; toast(e.message) }
   desenharCab(); carregar(); carregarNotas();
 }
 
