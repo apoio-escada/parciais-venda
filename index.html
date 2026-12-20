@@ -292,7 +292,6 @@ section.blk[data-per]{position:relative} section.blk[data-per]::after{content:at
 @keyframes mpMais{0%{transform:translateX(-60%) rotate(-25deg)}20%{transform:translateX(6%) rotate(4deg)}30%,100%{transform:none}}
 body.introOn main,body.introOn nav.tabs,body.introOn header{opacity:0}
 main,nav.tabs,header{transition:opacity .9s ease}
-@media (prefers-reduced-motion:reduce){ #fundoMP.anim .mp,#fundoMP.anim svg.mais{animation:none} }
 </style>
 </head>
 <body>
@@ -419,7 +418,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.46.1';
+const VERSAO='2.46.2';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1879,7 +1878,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
    <p class="small"><a href="chat.html" target="_blank">💬 Abrir o chat</a></p></div>`;
   h+=`<div class="card" id="cardDest"><h3>Mensagens: para onde vão por e-mail</h3><div class="grid2">${Object.entries({gerente:'Gerente',pista:'Pista',triagem:'Triagem',lideres:'Líderes'}).map(([k,n])=>`<label class="f">${n} (e-mails separados por vírgula)<input data-de="${k}" value="${esc(ED.destinos?.[k]?.email??(k==='pista'?ED.emailPista||'':''))}"></label>`).join('')}</div><p class="small muted">Quem recebe no app: o usuário com aquele papel. O e-mail leva também as fotos.</p></div>`; }
   h+=`<div class="card"><h3 style="margin:0 0 4px">🎬 Abertura ao entrar</h3><p class="small muted">A marca + PICHILAU aparece na frente e afunda até o fundo. Vale para todos deste posto a partir da próxima entrada. 0 = sem abertura.</p>
-    <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="margin:0;max-width:220px">Duração (segundos)<input type="number" id="ajIntroSeg" min="0" max="15" step="0.5" value="${ED.introSeg??2.6}"></label><button class="btn alt sm" id="ajIntroVer" type="button">▶ Ver agora</button></div></div>`;
+    <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="margin:0;max-width:220px">Duração (segundos)<input type="number" id="ajIntroSeg" min="0" max="15" step="0.5" value="${ED.introSeg??5}"></label><button class="btn alt sm" id="ajIntroVer" type="button">▶ Ver agora</button></div></div>`;
   h+=`<div class="card"><h3 style="margin:0 0 4px">🖼 Imagem da parcial (WhatsApp)</h3><p class="small muted">Última coluna da imagem durante o dia (no fechamento ela não aparece).</p>
     <div class="grid2"><label class="f">Última coluna<select id="ajImgProj"><option value="emoji" ${ED.imgProj!=='nao'?'selected':''}>Emojis da projeção (sem título, até 2 emojis)</option><option value="nao" ${ED.imgProj==='nao'?'selected':''}>Não mostrar (só a % da meta do dia)</option></select></label>
     <label class="ck" style="align-self:end;margin-bottom:10px"><input type="checkbox" id="ajImgEmoDia" ${ED.imgEmojiDia?'checked':''}> Emoji também na coluna "% META DIA"</label></div>
@@ -2025,8 +2024,8 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
   on('#btNovoP',async()=>{ const r=await dialogo(`<h3>Novo posto</h3><label class="f">Código no B2Click<input id="dC" inputmode="numeric"></label><label class="f">Nome<input id="dN"></label><p class="small muted">Começa com as categorias, metas e horários do posto ${esc(ED.codigo)}. Ajuste depois.</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Cadastrar',ler:d=>({c:$('#dC',d).value.trim(),n:$('#dN',d).value.trim()})}]);
     if(!r||!r.c) return; if(S.cfgs[r.c]) return toast('Esse código já existe'); const c=JSON.parse(JSON.stringify(S.cfgs[ED.codigo])); c.codigo=r.c;c.nome=r.n;c.lideres=[];
     await Store.salvarCfg(c);S.cfgs[c.codigo]=c;S.posto=c.codigo;lsSet('posto',c.codigo);ED=null;preencherPostos();toast('Posto cadastrado');vAjustes() });
-  on('#ajIntroVer',()=>introMP(parseFloat($('#ajIntroSeg',el)?.value)||2.6));
-  on('#btSalvarAj',async e=>{ lerCampos(el); const b=e.currentTarget; if($('#ajImgProj',el)){ ED.imgProj=$('#ajImgProj',el).value; ED.imgEmojiDia=$('#ajImgEmoDia',el).checked } if($('#ajIntroSeg',el)){ const v=parseFloat($('#ajIntroSeg',el).value); ED.introSeg=isFinite(v)?Math.max(0,Math.min(15,v)):2.6; lsSet('introSeg',String(ED.introSeg)) }
+  on('#ajIntroVer',()=>introMP(parseFloat($('#ajIntroSeg',el)?.value)||5));
+  on('#btSalvarAj',async e=>{ lerCampos(el); const b=e.currentTarget; if($('#ajImgProj',el)){ ED.imgProj=$('#ajImgProj',el).value; ED.imgEmojiDia=$('#ajImgEmoDia',el).checked } if($('#ajIntroSeg',el)){ const v=parseFloat($('#ajIntroSeg',el).value); ED.introSeg=isFinite(v)?Math.max(0,Math.min(15,v)):5; lsSet('introSeg',String(ED.introSeg)) }
     if(ED.fechamentos.some(f=>!f)) return toast('Preencha todos os horários');
     const ord=[...ED.fechamentos].sort(); if(ord.join()!==ED.fechamentos.join()){ED.fechamentos=ord}
     ED.categorias.forEach(c=>c.un=c.grupo==='comb'?'L':'R$'); ED.setores={...setoresConhecidos(ED)}; ED.produtosComb=produtosConhecidos(ED);
@@ -3429,8 +3428,9 @@ function ajustarGradeInicio(){ const g=$('#v-inicio .blkgrid'); if(!g) return; c
 addEventListener('resize',()=>{ clearTimeout(window._agT); window._agT=setTimeout(ajustarGradeInicio,150) });
 
 /* 2.46.0: abertura da marca (uma vez por entrada) */
-function introMP(forcaT){ if(forcaT==null){ try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const ch=String(S.eu?.codigo||'x'); if(sessionStorage.getItem('pv_intro')===ch) return; sessionStorage.setItem('pv_intro',ch) }catch{} }
-  const T=Math.max(0,Math.min(15,forcaT!=null?+forcaT:(parseFloat(lsGet('introSeg')??'2.6')||0))); if(!T) return;
+/* 2.46.2: aparece SEMPRE para todos – em todo login e toda vez que o app abre (sem pular por sessão nem por 'reduzir movimento'); padrão 5 s */
+function introMP(forcaT){ if(forcaT==null){ if(S._introFeito===(S.eu?.codigo||'x')) return; S._introFeito=S.eu?.codigo||'x' }
+  const sv=lsGet('introSeg'); const T=Math.max(0,Math.min(15,forcaT!=null?+forcaT:(sv==null||sv===''?5:parseFloat(sv)))); if(!(T>0)) return;
   const f=$('#fundoMP'); if(!f) return; f.style.setProperty('--introT',T+'s'); f.classList.remove('anim','intro'); void f.offsetWidth; f.classList.add('intro','anim'); document.body.classList.add('introOn');
   setTimeout(()=>{ f.classList.remove('intro'); document.body.classList.remove('introOn') },T*650); setTimeout(()=>f.classList.remove('anim'),T*1000+100) }
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
