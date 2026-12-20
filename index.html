@@ -455,7 +455,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.49.2';
+const VERSAO='2.49.3';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1439,11 +1439,11 @@ async function relAcessos(out,cfg,de,ate){ out.innerHTML='<p class="muted">Carre
 /* ---------- v2.9: deixar pronto ---------- */
 function htmlPronto(cfg){ const t=hojeReal(), mes=t.slice(0,7), d=new Date(+mes.slice(0,4),+mes.slice(5,7),1), prox=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;
   const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false), L=(cfg.lideres||[]).filter(l=>l.ativo!==false);
-  let diasMesAt=0; for(let x=mes+'-01';x<=t;x=addDias(x,1)) if(ultimo(S.dias[cfg.codigo+'_'+x])) diasMesAt++;
+  let diasMesAt=0; const diasFalt=[]; for(let x=mes+'-01';x<=t;x=addDias(x,1)){ if(ultimo(S.dias[cfg.codigo+'_'+x])) diasMesAt++; else if(x<t) diasFalt.push(x.slice(8,10)+'/'+x.slice(5,7)); }
   const it=[[!!cfg.temPin||S.mode!=='api','PIN do posto definido (login da pista)','#ajustes'],[L.length>0,`Líderes cadastrados (${L.length})`,'#ajustes'],[K.length>0&&K.every(k=>k.funcao),`Colaboradores com função (${K.filter(k=>k.funcao).length} de ${K.length})`,'#ajustes'],
     [K.length>0&&K.every(k=>k.lider||(k.lideres||[]).length||k.ini),`Colaboradores ligados a um líder (${K.filter(k=>k.lider||(k.lideres||[]).length||k.ini).length} de ${K.length})`,'#ajustes'],[K.length>0&&K.every(k=>k.escalas?.length||k.escala),`Escala de cada colaborador (${K.filter(k=>k.escalas?.length||k.escala).length} de ${K.length})`,'#ajustes'],
     [!!cfg.metasMes?.[mes]?.col&&Object.keys(cfg.metasMes[mes].col).length>0,`Metas por colaborador de ${mes.slice(5)}/${mes.slice(0,4)}`,'#metas'],[!!cfg.metasMes?.[prox]?.col&&Object.keys(cfg.metasMes[prox].col).length>0,`Metas por colaborador de ${prox.slice(5)}/${prox.slice(0,4)} (crie em Metas › Criar mês seguinte)`,'#metas'],
-    [diasMesAt>=nDias(mes+'-01',t)-1,`Histórico do mês lançado (${diasMesAt} de ${nDias(mes+'-01',t)} dias)`,'#enviar'],[!!(cfg.destinos?.gerente?.email),'E-mail do gerente para mensagens','#ajustes'],[!!cfg.atalhos,'Atalhos revisados (responsáveis e obrigatórios)','#ajustes'],[!!cfg.liderVe,'Definido o que o líder vê','#ajustes']];
+    [diasMesAt>=nDias(mes+'-01',t)-1,`Histórico do mês lançado (${diasMesAt} de ${nDias(mes+'-01',t)} dias)${diasFalt.length?' – falta: '+diasFalt.join(', '):''}`,'#enviar'],[!!(cfg.destinos?.gerente?.email),'E-mail do gerente para mensagens','#ajustes'],[!!cfg.atalhos,'Atalhos revisados (responsáveis e obrigatórios)','#ajustes'],[!!cfg.liderVe,'Definido o que o líder vê','#ajustes']];
   const ok=it.filter(x=>x[0]).length;
   return `<div class="card" id="cardPronto"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Deixar pronto</h3><span class="pill ${ok===it.length?'ok':'bad'}">${ok} de ${it.length}</span></div><p class="small muted">O que falta configurar para todos usarem com o login de cada um. Usuários e senhas: quadro “Usuários” logo abaixo.</p>
     ${it.map(([b,t,h])=>`<div class="row" style="flex-wrap:nowrap;gap:8px;margin:4px 0"><span style="font-weight:700;color:${b?'var(--ok)':'var(--bad)'}">${b?'✓':'!'}</span><span class="grow small">${esc(t)}</span>${b?'':`<a class="btn alt sm" href="${h}">Abrir</a>`}</div>`).join('')}</div>` }
