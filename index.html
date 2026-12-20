@@ -439,7 +439,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.48.1';
+const VERSAO='2.48.2';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1620,8 +1620,8 @@ async function vRelatorios(){ const el=$('#v-relatorios');
 async function relBanho(out){ out.innerHTML='<p class="muted">Carregando…</p>';
   if(!window.EconomiaBanho){ try{ await carregarScript('https://apoio-escada.github.io/resgate-banho/economia.js?v=1.0.0') }catch{ out.innerHTML='<div class="aviso bad">Não consegui abrir o painel do banho. Confira a internet.</div>'; return } }
   out.innerHTML='<div class="card" id="ecoBox" style="padding:10px"></div>';
-  const ligar=e=>{ if(!S.eu?.admin){ out.innerHTML=`<div class="aviso bad">${esc(e.msg||'Sem acesso à economia do banho.')}</div>`; return }
-    out.innerHTML=`<div class="card"><h3>Ligar o Parciais ao Banho</h3><p class="small">No app do Banho (painel do caixa) entre como administrador › engrenagem › <b>Economia de papel</b> › <b>Chave do Parciais</b>, copie a chave e cole aqui. A chave só deixa ler os números da economia (sem dados de clientes).</p>
+  const ligar=e=>{ /* 2.48.2: líder/gerente também cola a chave enquanto o Parciais não está ligado ao Banho */
+    out.innerHTML=`<div class="card"><h3>Ligar o Parciais ao Banho</h3><p class="small">No app do Banho (painel do caixa) entre como <b>admin</b> › <b>Gestão ▾</b> › <b>Economia de papel e ranking</b> › botão <b>Chave do Parciais</b> (no alto, ao lado de Fechar), e cole aqui. A chave só deixa ler os números da economia (sem dados de clientes).</p>
       <label class="f">Chave do Banho<input id="bhK" autocomplete="off"></label><div class="row"><button class="btn orange" id="bhOk">Ligar</button></div></div>`;
     $('#bhOk').onclick=async()=>{ const k=$('#bhK').value.trim(); if(k.length<16) return toast('Cole a chave inteira.'); try{ await api('banhoCfg',{chave:k}); toast('Ligado ao Banho'); relBanho(out) }catch(er){ toast(er.msg||'Não salvou') } } };
   EconomiaBanho.montar($('#ecoBox'),{ titulo:'Economia com o app do banho', buscar:async(de,ate)=>{ try{ return await api('banhoEconomia',{posto:S.posto,de,ate}) }catch(e){ if(e.code==='cfg'){ ligar(e); return {ok:true,linhas:[],horas:[],semana:[],params:{}} } throw new Error(e.msg||'Não consegui ler a economia do banho.') } } }) }
