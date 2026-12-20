@@ -464,7 +464,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.53.3';
+const VERSAO='2.53.4';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -581,7 +581,11 @@ const postosAtivos=()=>S.posto==='REDE'?Object.keys(S.cfgs):[S.posto];
 let carregadoRecente={};
 async function garantirRecentes(){ const ps=postosAtivos().filter(p=>!carregadoRecente[p]); if(!ps.length) return;
   const ini=hoje().slice(0,5)+'01-01', d62=addDias(hoje(),-62); await carregarDias(ps,ini<d62?ini:d62,hoje()); ps.forEach(p=>{carregadoRecente[p]=1;montarCurva(p)}); }
-async function fotoDe(p,id){ const k=p+'-'+id; if(!(k in S.fotos)){ S.fotos[k]=null; try{S.fotos[k]=await Store.foto(p,id)}catch{} } return S.fotos[k] }
+/* 2.53.4: quem pede a mesma foto enquanto ela carrega espera a mesma busca (antes recebia "sem foto"); fotos de líder ficam guardadas no aparelho */
+async function fotoDe(p,id){ const k=p+'-'+id; if(k in S.fotos&&!(S._fotoP||{})[k]) return S.fotos[k]; S._fotoP=S._fotoP||{}; if(S._fotoP[k]) return S._fotoP[k];
+  const lid=!String(id).startsWith('col'), lc=lid?lsGet('foto-'+k):null; if(lc){ S.fotos[k]=lc }
+  const pr=(async()=>{ let v=null; try{ v=await Store.foto(p,id) }catch{ v=lc||null } S.fotos[k]=v; if(lid){ try{ if(v) localStorage.setItem('parc-foto-'+k,v); else localStorage.removeItem('parc-foto-'+k) }catch{} } delete S._fotoP[k]; return v })();
+  if(lc){ pr.catch(()=>{}); return lc } S._fotoP[k]=pr; return pr }
 
 /* ---------- início ---------- */
 function htmlFoto(src,nome,cls='foto'){return src?`<img class="${cls}" src="${src}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc(iniciais(nome))}</div>`}
@@ -2193,7 +2197,7 @@ async function formLogin(cfg,x,L){ const ls=(cfg.lideres||[]).filter(l=>l.ativo!
     else if(x?.usuario) await api('usuarioDel',{posto:S.posto,usuario:x.usuario});
     if(r.s){ const k2=await LU.chamar('luDefinir',{tok:SESS.tok,codigo:r.c,nova:r.s}); toast(k2.msg||'Salvo') } else toast('Login salvo');
     cardSenhas() }catch(e){ toast(e.msg||e.message) } }
-function sair(){ location.hash=''; try{ localStorage.removeItem('parc-mesCache') }catch{} LU.sair() }
+function sair(){ location.hash=''; try{ localStorage.removeItem('parc-mesCache'); Object.keys(localStorage).filter(k=>k.startsWith('parc-foto-')).forEach(k=>localStorage.removeItem(k)) }catch{} LU.sair() }
 async function iniciar(){
   try{ if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js' }catch{}
   if(window.API_URL){ usarServidor(); LU.config({app:'parciais',nome:'Parciais de Venda',servidor:window.API_URL,aoMudar:x=>{ if(!x||!SESS||x.tok!==SESS.tok) location.reload() }}); try{ localStorage.removeItem('parc-sess'); sessionStorage.removeItem('parc-sess') }catch{} const ses=LU.sessao(); if(!ses) return telaLogin(); SESS={tok:ses.tok}; }
@@ -3635,7 +3639,7 @@ async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE
   [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`Meta do *MÊS* batida\nPOSTO – ${n}`,ouro:true}) });
   /* 2.52.1: cada colaborador que já bateu a meta do MÊS ganha foguete com a foto do líder: "Jackson / ADRIANO / MÊS CAR CARE" (depois do posto, antes das categorias) */
   if(!S._semFog){ const MB=mesBatidos(cfg,t); if(MB.length){ const fts={}; try{ await comTempo(Promise.all([...new Set(MB.map(x=>x.lidId).filter(Boolean))].map(async id=>{ fts[id]=await fotoDe(cfg.codigo,id) })),4000) }catch{}
-    const nO=bat.filter(x=>typeof x==='object').length; bat.splice(nO,0,...MB.map(x=>({col:true,lid:x.lid,nome:x.nome,cats:x.cats,foto:fts[x.lidId]||null}))) } }
+    const nO=bat.filter(x=>typeof x==='object').length; bat.splice(nO,0,...MB.map(x=>({col:true,lid:x.lid,nome:x.nome,cats:x.cats,foto:fts[x.lidId]||null,fp:cfg.codigo,fid:x.lidId}))) } }
   if(!S._semFog) foguetes(bat); S._semFog=false; atualizarTrofeus() }
 /* 2.52.0: colaboradores que já bateram a meta do MÊS (combustíveis somados ou qualquer categoria do mix), com o líder deles */
 function mesBatidos(cfg,t){ try{ const m0=t.slice(0,8)+'01', fm=fimMes(m0), cm=cfgMes(cfg,t), comb=grupo(cm,'comb').map(c=>c.id), ag=colabAgg(cfg,m0,t), out=[];
@@ -3663,6 +3667,7 @@ function pararFoguetes(){ (S._fogT||[]).forEach(clearTimeout); S._fogT=[]; $$('.
 function foguetes(L){ L=L.slice(0,20); if(!L.length) return; const IV=L.length>6?2600:3500; S._fogT=S._fogT||[]; setTimeout(()=>{ document.addEventListener('pointerdown',pararFoguetes,true); document.addEventListener('keydown',pararFoguetes,true) },300); torcida(600+L.length*IV+6000);
   const xs=innerWidth<700?[50,50,50,50,50,50]:[50,28,72,38,62,50]; L.forEach((it,i)=>S._fogT.push(setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':'')+(it&&it.nome?' nome':'')+(it&&it.col?' col':''); e.style.left=xs[i%xs.length]+'vw';
     e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">${it&&it.col?`<span class="fxCol">${htmlFoto(it.foto,it.lid,'fxFoto')}<span class="fxTx"><span class="fxLid">${esc(it.lid)}</span><span class="fxNome">${esc(it.nome)}</span><span class="fxMes">MÊS ${esc(it.cats.join(' · '))}</span></span></span>`:(()=>{ const [a,b]=String(txt).split('\n'), f=x=>esc(x).replace(/\*([^*]+)\*/g,'<b class="dst">$1</b>'); return `<span class="l1">${ouro?"🏆🏆 ":it&&it.nome?"⭐ ":"🏆 "}${f(a)}</span>${b?`<span class="l2">${f(b)}</span>`:''}` })()}</span>${ouro?`<span class="brilhos">${["✨","⭐","✨","🌟","✨","⭐"].map((b,k)=>`<i style="left:${[0,85,10,90,40,60][k]}%;top:${[5,10,40,45,80,85][k]}%;animation-delay:${k*.15}s">${b}</i>`).join("")}</span>`:""}`; document.body.appendChild(e);
+    if(it&&it.col&&!it.foto&&it.fid){ fotoDe(it.fp,it.fid).then(src=>{ const f=e.querySelector('.fxFoto'); if(src&&f) f.outerHTML=htmlFoto(src,it.lid,'fxFoto') }).catch(()=>{}) }
     setTimeout(()=>e.classList.add('forte'),9000*.30); setTimeout(()=>e.remove(),9300) },600+i*IV))); }
 /* torcida (sombras de pessoas pulando) e fogos no rodapé enquanto os foguetes sobem */
 function torcida(ms){ $('#torcida')?.remove(); const W=1200, n=16; let g='';
