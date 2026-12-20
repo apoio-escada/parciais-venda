@@ -406,7 +406,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.45.2';
+const VERSAO='2.45.3';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3480,8 +3480,11 @@ function ajustesComMenu(el){ const cfg=cfgDe(S.posto), N=cfg?.ajNomes||{}, itens
     try{ await salvarCfgParte(c=>{ c.ajNomes={...(c.ajNomes||{})}; if(r) c.ajNomes[id]=r; else delete c.ajNomes[id] }); vAjustes() }catch(e){ toast(e.msg||e.message) } }:null}) }
 
 /* ---------- 2.29.0: cartão de boas-vindas com o mês e a projeção ---------- */
-function cartaoLogin(){ try{ if(sessionStorage.getItem('pv_cartao')===(S.eu?.codigo||'x')) return; sessionStorage.setItem('pv_cartao',S.eu?.codigo||'x') }catch{}
-  const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE') return; const t=hojeReal(), m0=t.slice(0,8)+'01', fM=fimMes(m0), v=somaPeriodoVend(cfg,m0,t), dm=+fM.slice(8), dp=+t.slice(8), cm=cfgMes(cfg,t);
+async function cartaoLogin(){ try{ if(sessionStorage.getItem('pv_cartao')===(S.eu?.codigo||'x')) return; sessionStorage.setItem('pv_cartao',S.eu?.codigo||'x') }catch{}
+  const cfg0=cfgDe(S.posto); if(!cfg0||S.posto==='REDE') return;
+  /* 2.45.3: espera as vendas do mês chegarem (antes, no celular do líder, aparecia tudo zerado) */
+  { const t0=hojeReal(); try{ await comTempo(carregarDias([cfg0.codigo],t0.slice(0,8)+'01',t0),25000) }catch{} }
+  const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE') return; const t=hojeReal(), m0=t.slice(0,8)+'01', fM=fimMes(m0), v=somaPeriodoVend(cfg,m0,t); if(somaG(cfg,v,'comb')+somaG(cfg,v,'mix')<=0) return; const _x=0, dm=+fM.slice(8), dp=+t.slice(8), cm=cfgMes(cfg,t);
   const lin=(g,un)=>{ const r=somaG(cfg,v,g), mm=metaG(cm,g)*dm, pj=dp>0?r/(dp-1+Math.max(.1,share(cfg.codigo,grupo(cm,g)[0]?.id,hmin(agoraHM()))))*dm:0; return `<div style="flex:1;min-width:150px;text-align:center;padding:8px;border-radius:12px;background:#F4F7FB"><div class="small muted">${g==='comb'?'⛽ Combustíveis':'🛒 Mix de produtos'}</div><div style="font:700 24px var(--fd)">${fmtUc(r,un)}</div><div class="small">${mm?fmtP(r/mm)+' da meta do mês':''}</div><div class="small" style="color:${corP(mm?pj/mm:0)}">Projeção: <b>${fmtUc(pj,un)}</b>${mm?' ('+fmtP(pj/mm)+')':''}</div></div>` };
   const d=document.createElement('div'); d.className='cartaoLogin'; d.innerHTML=`<div class="card" role="dialog" aria-label="Resumo do mês"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Olá, ${esc(String(S.eu?.nome||'').split(' ')[0])}! ${esc(MESES_PT[+t.slice(5,7)-1])} até agora</h3><button class="btn alt sm" aria-label="Fechar">✕</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${lin('comb','L')}${lin('mix','R$')}</div><p class="small muted" style="margin:8px 0 0">Projeção = se o posto continuar no mesmo ritmo até ${dataBR(fM)}.</p></div>`;
   document.body.appendChild(d); const f=()=>d.remove(); d.querySelector('button').onclick=f; d.onclick=e=>{ if(e.target===d) f() } }
