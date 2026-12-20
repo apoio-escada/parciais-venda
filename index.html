@@ -455,7 +455,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.49.1';
+const VERSAO='2.49.2';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3485,8 +3485,8 @@ function metasPosto(cfg){ const t=hojeReal(), m0=t.slice(0,8)+'01', dm=+fimMes(m
   ['comb','mix'].forEach(g=>{ const md=metaG(cD,g), mm=metaG(cm,g); R[g]={dia:!!(vD&&md>0&&somaG(cfg,vD,g)>=md), mes:mm>0&&somaG(cfg,vM,g)>=mm*dm, pD:vD&&md?somaG(cfg,vD,g)/md:0, pM:mm?somaG(cfg,vM,g)/(mm*dm):0} }); return R }
 function atualizarTrofeus(){ const box=$('#trofeus'); if(!box) return; const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE'||S.mode!=='api'){ box.innerHTML=''; return }
   let R; try{ R=metasPosto(cfg) }catch{ box.innerHTML=''; return }
-  const chip=(g,let,ic)=>{ const r=R[g]; if(!r.dia&&!r.mes) return ''; const q=[r.dia?`meta ${R.ontem?'de ontem':'do dia'} batida (${fmtP(r.pD)})`:'',r.mes?`meta do mês batida (${fmtP(r.pM)})`:''].filter(Boolean).join(' e ');
-    return `<span class="trof" title="${g==='comb'?'Combustíveis':'Mix de produtos'} do posto: ${q}" onclick="toast(this.title)"><span class="tr">🏆</span>${let}${ic?`<span class="tr">${ic}</span>`:''}${r.mes?'<small>MÊS</small>':r.dia&&R.ontem?'<small>ONTEM</small>':''}</span>` };
+  /* 2.49.2: troféu só quando o POSTO bate a meta do MÊS */ const chip=(g,let,ic)=>{ const r=R[g]; if(!r.mes) return ''; const q=`meta do mês batida (${fmtP(r.pM)})`;
+    return `<span class="trof" title="${g==='comb'?'Combustíveis':'Mix de produtos'} do posto: ${q}" onclick="toast(this.title)"><span class="tr">🏆</span>${let}${ic?`<span class="tr">${ic}</span>`:''}<small>MÊS</small></span>` };
   box.innerHTML=chip('comb','C','⛽')+chip('mix','P','') }
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
@@ -3576,7 +3576,7 @@ async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE
   /* 🚀 foguetes: cada categoria (e cada grupo) que já bateu a meta do dia ou do mês */
   const bat=[]; const vM=v; cfg.categorias.forEach(c=>{ const mD=(cD.categorias.find(x=>x.id===c.id)||{}).meta||0, mMd=(cm.categorias.find(x=>x.id===c.id)||{}).meta||0;
     if(pD&&mD>0&&(vD[c.id]||0)>=mD) bat.push(`${c.nome} – meta ${dD===t?'do dia':'de ontem'} batida!`); if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`${c.nome} – meta do mês batida!`) });
-  [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`POSTO – ${n}: meta do MÊS batida!`,ouro:true}); if(pD&&metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)) bat.unshift({txt:`POSTO – ${n}: meta ${dD===t?'do dia':'de ontem'} batida!`,ouro:true}) });
+  [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`POSTO – ${n}: meta do MÊS batida!`,ouro:true}); if(pD&&metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)) bat.splice(bat.filter(x=>typeof x==='object').length,0,`POSTO – ${n}: meta ${dD===t?'do dia':'de ontem'} batida!`) });
   foguetes(bat); atualizarTrofeus() }
 function foguetes(L){ L=L.slice(0,6); if(!L.length) return; torcida(600+L.length*3500+6000);
   const xs=[50,28,72,38,62,50]; L.forEach((it,i)=>setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':''); e.style.left=xs[i%xs.length]+'vw';
