@@ -457,7 +457,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.49.5';
+const VERSAO='2.50.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -566,10 +566,10 @@ function totalDia(d){ const cfg=cfgMes(cfgDe(d.posto),d.data); const u=ultimo(d)
   const m={}; cfg.categorias.forEach(c=>m[c.id]=c.meta*share(d.posto,c.id,fim)); return {v,m,h:u.h,completo:fim===1440} }
 
 /* ---------- carregar ---------- */
-async function carregarDias(postos,de,ate){ const arr=await comTempo(Store.dias(postos,de,ate),15000);
+async function carregarDias(postos,de,ate){ /* 2.50.0: vendas por colaborador em paralelo com as parciais */ const pv=comTempo(Store.vends(postos,de,ate),15000).catch(()=>null); const arr=await comTempo(Store.dias(postos,de,ate),15000);
   for(const k of Object.keys(S.dias)){ const d=S.dias[k]; if(postos.includes(d.posto)&&d.data>=de&&d.data<=ate) delete S.dias[k]; }
   arr.forEach(d=>S.dias[d.posto+'_'+d.data]=d);
-  try{ const av=await comTempo(Store.vends(postos,de,ate),15000); av.forEach(d=>S.vend[d.posto+'_'+d.data]=d) }catch{} }
+  try{ const av=await pv; (av||[]).forEach(d=>S.vend[d.posto+'_'+d.data]=d) }catch{} }
 const postosAtivos=()=>S.posto==='REDE'?Object.keys(S.cfgs):[S.posto];
 let carregadoRecente={};
 async function garantirRecentes(){ const ps=postosAtivos().filter(p=>!carregadoRecente[p]); if(!ps.length) return;
@@ -2120,7 +2120,7 @@ function usarServidor(){ Object.assign(Store,{
   dias:(postos,de,ate)=>api('dias',{postos,de,ate}), salvarParcial:(posto,data,p,nomes,setores)=>api('parcialSave',{posto,data,p,nomes,setores}),
   apagarParcial:(posto,data,key)=>api('parcialDel',{posto,data,key}), marcas:(p,d)=>api('marcas',{posto:p,data:d}), marcar:(p,d,k,v)=>api('marcar',{posto:p,data:d,k,v}),
   vends:(postos,de,ate)=>api('vends',{postos,de,ate}), salvarVend:(posto,data,p,nomes)=>api('vendSave',{posto,data,p,nomes}) }) }
-async function telaLogin(msg){ $('.tabs').style.display='none'; $('#selPosto').style.display='none'; $('#btApps').style.display='none'; $('#subttl').textContent='Entrar';
+async function telaLogin(msg){ try{ localStorage.removeItem('parc-mesCache') }catch{} $('.tabs').style.display='none'; $('#selPosto').style.display='none'; $('#btApps').style.display='none'; $('#subttl').textContent='Entrar';
   $$('section.v').forEach(x=>x.classList.remove('on')); const el=$('#v-inicio'); el.classList.add('on'); el.innerHTML='<p class="muted" style="text-align:center;margin-top:40px">Entre com o seu código de colaborador.</p>';
   const ses=msg?await LU.expirou(msg):await LU.entrar(); SESS={tok:ses.tok}; $('.tabs').style.display=''; iniciar() }
 /* ---------- 2.19.0: logins por perfil ---------- */
@@ -2186,7 +2186,7 @@ async function formLogin(cfg,x,L){ const ls=(cfg.lideres||[]).filter(l=>l.ativo!
     else if(x?.usuario) await api('usuarioDel',{posto:S.posto,usuario:x.usuario});
     if(r.s){ const k2=await LU.chamar('luDefinir',{tok:SESS.tok,codigo:r.c,nova:r.s}); toast(k2.msg||'Salvo') } else toast('Login salvo');
     cardSenhas() }catch(e){ toast(e.msg||e.message) } }
-function sair(){ location.hash=''; LU.sair() }
+function sair(){ location.hash=''; try{ localStorage.removeItem('parc-mesCache') }catch{} LU.sair() }
 async function iniciar(){
   try{ if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js' }catch{}
   if(window.API_URL){ usarServidor(); LU.config({app:'parciais',nome:'Parciais de Venda',servidor:window.API_URL,aoMudar:x=>{ if(!x||!SESS||x.tok!==SESS.tok) location.reload() }}); try{ localStorage.removeItem('parc-sess'); sessionStorage.removeItem('parc-sess') }catch{} const ses=LU.sessao(); if(!ses) return telaLogin(); SESS={tok:ses.tok}; }
@@ -2195,7 +2195,7 @@ async function iniciar(){
   if(window.API_URL){ S.mode='api'; S.eu=await api('login').catch(()=>new Promise(r=>setTimeout(r,2500)).then(()=>api('login'))).catch(e=>({erro:e}));
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
-  try{ introStart(); S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); try{ const ci=cfgDe(lsGet('posto')||S.posto)||Object.values(S.cfgs||{})[0]; if(ci&&ci.introSeg!=null) lsSet('introSeg',String(ci.introSeg)) }catch{} setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>introDadosProntos(),0) }catch(e){ introFim(); if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
+  try{ introStart(); try{ mesPreCarga() }catch(e){ console.error(e) } S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); try{ const ci=cfgDe(lsGet('posto')||S.posto)||Object.values(S.cfgs||{})[0]; if(ci&&ci.introSeg!=null) lsSet('introSeg',String(ci.introSeg)) }catch{} setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>introDadosProntos(),0) }catch(e){ introFim(); if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
   S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
@@ -3480,12 +3480,19 @@ function introStart(){ if(S._introFeito===(S.eu?.codigo||'x')) return false; S._
   clearTimeout(S._introSeg); S._introSeg=setTimeout(()=>introFim(),30000); return true }
 function introFim(forcaT){ return new Promise(res=>{ const f=$('#fundoMP'); if(!f||(!S._introAtiva&&forcaT==null)){ res(); return } S._introAtiva=false; clearTimeout(S._introSeg);
   const T=forcaT!=null?+forcaT:introTempo(); f.style.setProperty('--introT',(T||1)+'s'); f.classList.remove('pulsa'); void f.offsetWidth; f.classList.add('intro','anim'); document.body.classList.add('introOn');
-  setTimeout(()=>{ f.classList.remove('intro'); document.body.classList.remove('introOn'); res() },(T||1)*650); setTimeout(()=>f.classList.remove('anim'),(T||1)*1000+100) }) }
+  setTimeout(()=>{ f.classList.remove('intro'); document.body.classList.remove('introOn'); res() },Math.min((T||1)*650,1800)); setTimeout(()=>f.classList.remove('anim'),(T||1)*1000+100) }) }
 /* "▶ Ver agora" em Ajustes: pulsa 2 s e afunda */
 function introMP(forcaT){ const f=$('#fundoMP'); if(!f) return; S._introAtiva=true; f.classList.remove('anim'); void f.offsetWidth; f.classList.add('intro','pulsa'); document.body.classList.add('introOn'); setTimeout(()=>introFim(forcaT||introTempo()||5),2000) }
+/* 2.50.0: abertura rápida – as vendas do mês começam a carregar junto com as configurações e ficam guardadas no aparelho (parc-mesCache);
+   com o guardado, a marca afunda logo e o resumo abre com esses números; quando chegam os novos, o resumo se atualiza sozinho (sem repetir foguetes) */
+function mesPreCarga(){ if(S.mode!=='api') return; const p=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); if(!p||p==='REDE') return; const t=hojeReal(), m0=t.slice(0,8)+'01';
+  S._mesCacheOk=false; try{ const c=JSON.parse(lsGet('mesCache')||'null'); if(c&&c.p===p&&c.m0===m0){ (c.dias||[]).forEach(d=>{ const k=d.posto+'_'+d.data; if(!S.dias[k]) S.dias[k]=d }); (c.vend||[]).forEach(d=>{ const k=d.posto+'_'+d.data; if(!S.vend[k]) S.vend[k]=d }); S._mesCacheOk=!!(c.dias||[]).length } }catch{}
+  S._mesP={p,m0,pr:carregarDias([p],m0,t).then(()=>{ try{ const f=o=>Object.values(o).filter(d=>d&&d.posto===p&&d.data>=m0&&d.data<=t); lsSet('mesCache',JSON.stringify({p,m0,em:Date.now(),dias:f(S.dias),vend:f(S.vend)})) }catch{ try{ localStorage.removeItem('parc-mesCache') }catch{} } return true })} }
 /* dados prontos → afunda a marca → mostra o resumo do mês e do dia */
 async function introDadosProntos(){ await new Promise(r=>setTimeout(r,50)); const cfg=cfgDe(S.posto);
-  if(cfg&&S.posto!=='REDE'&&S.mode==='api'){ const t=hojeReal(); try{ await comTempo(carregarDias([cfg.codigo],t.slice(0,8)+'01',t),25000) }catch{} }
+  if(cfg&&S.posto!=='REDE'&&S.mode==='api'){ const t=hojeReal(), m0=t.slice(0,8)+'01', P=S._mesP&&S._mesP.p===cfg.codigo&&S._mesP.m0===m0?S._mesP.pr:null;
+    if(P&&S._mesCacheOk){ /* tem guardado: não espera */ P.then(()=>{ if($('.cartaoLogin')){ S._semFog=true; try{ cartaoLogin() }catch{} } try{ atualizarTrofeus() }catch{} }).catch(()=>{}) }
+    else { try{ await comTempo(P||carregarDias([cfg.codigo],m0,t),25000) }catch{} } }
   await introFim(); try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } }
 
 /* 2.49.0: troféus do posto no cabeçalho – ficam em todo o app enquanto a meta do POSTO estiver batida (dia de hoje ou mês) */
@@ -3585,7 +3592,7 @@ async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE
   const bat=[]; const vM=v; cfg.categorias.forEach(c=>{ const mD=(cD.categorias.find(x=>x.id===c.id)||{}).meta||0, mMd=(cm.categorias.find(x=>x.id===c.id)||{}).meta||0;
     if(pD&&mD>0&&(vD[c.id]||0)>=mD) bat.push(`Meta ${dD===t?'do *DIA*':'de *ONTEM*'} batida\n${c.nome}`); if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`Meta do *MÊS* batida\n${c.nome}`) });
   [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`Meta do *MÊS* batida\nPOSTO – ${n}`,ouro:true}); if(pD&&metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)) bat.splice(bat.filter(x=>typeof x==='object').length,0,`Meta ${dD===t?'do *DIA*':'de *ONTEM*'} batida\nPOSTO – ${n}`) });
-  foguetes(bat); atualizarTrofeus() }
+  if(!S._semFog) foguetes(bat); S._semFog=false; atualizarTrofeus() }
 function foguetes(L){ L=L.slice(0,6); if(!L.length) return; torcida(600+L.length*3500+6000);
   const xs=innerWidth<700?[50,50,50,50,50,50]:[50,28,72,38,62,50]; L.forEach((it,i)=>setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':''); e.style.left=xs[i%xs.length]+'vw';
     e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">${(()=>{ const [a,b]=String(txt).split('\n'), f=x=>esc(x).replace(/\*([^*]+)\*/g,'<b class="dst">$1</b>'); return `<span class="l1">${ouro?"🏆🏆 ":"🏆 "}${f(a)}</span>${b?`<span class="l2">${f(b)}</span>`:''}` })()}</span>${ouro?`<span class="brilhos">${["✨","⭐","✨","🌟","✨","⭐"].map((b,k)=>`<i style="left:${[0,85,10,90,40,60][k]}%;top:${[5,10,40,45,80,85][k]}%;animation-delay:${k*.15}s">${b}</i>`).join("")}</span>`:""}`; document.body.appendChild(e);
