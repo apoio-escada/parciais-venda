@@ -464,7 +464,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.53.1';
+const VERSAO='2.53.2';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3481,8 +3481,9 @@ async function blocoTrofEquipes(box,cfg){ if(!box||!cfg) return; const t=hoje(),
 /* dados da lista: líderes na ordem da escala (quem trabalha no dia 1 primeiro, depois pelo horário de entrada) */
 function mtqDados(cfg,t){ const m0=t.slice(0,8)+'01', mes=t.slice(0,7), fm=fimMes(m0), cm=cfgMes(cfg,t), cols=mtqCols(cm), ag=colabAgg(cfg,m0,t);
   const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false&&!/caixa/i.test(l.nome)&&(!souLider()||l.id===S.eu.lider));
-  const escTxt=l=>{ const k=colabDoLider(cfg,l); const e=k?escalaDe(k,t):null; let a=e?((ESCALAS.find(x=>x[0]===e.tipo)||[])[1]||e.tipo||''):''; if(e&&e.tipo==='12x36') a='12x36 · dias '+(trabalha(k,m0.slice(0,8)+'02')?'pares':'ímpares'); a=a.replace(/\s*\(.*\)$/,''); const ini=l.ini||k?.ini, fim=l.fim||k?.fim; return [a,ini&&fim?`${ini}–${fim}`:''].filter(Boolean).join(' · ')||'escala não cadastrada' };
-  const ord=l=>{ const k=colabDoLider(cfg,l); return [k&&trabalha(k,m0)?0:1,hmin(l.ini||k?.ini||'12:00')] };
+  const escTxt=l=>{ const k=colabDoLider(cfg,l); const e=k?escalaDe(k,t):null; let a=e?((ESCALAS.find(x=>x[0]===e.tipo)||[])[1]||e.tipo||''):''; if(e&&e.tipo==='12x36') a='12x36 · dias '+(par12(k)?'pares':'ímpares'); a=a.replace(/\s*\(.*\)$/,''); const ini=l.ini||k?.ini, fim=l.fim||k?.fim; return [a,ini&&fim?`${ini}–${fim}`:''].filter(Boolean).join(' · ')||'escala não cadastrada' };
+  /* paridade pelo dia de HOJE (a escala pode ter mudado no mês) */ const par12=k=>{ const tr=trabalha(k,t), pr=+t.slice(8)%2===0; return tr?pr:!pr };
+  /* ordem: turno do dia antes da noite; dentro de cada turno, dias ímpares e depois pares */ const ord=l=>{ const k=colabDoLider(cfg,l), h=hmin(l.ini||k?.ini||'12:00'); return [h>=hmin('15:00')||h<hmin('04:00')?1:0,k&&escalaDe(k,t).tipo==='12x36'&&par12(k)?1:0] };
   const L=ls.map(l=>{ const K=plmEquipe(cfg,l.id,mes).map(k=>{ const md=metaColPer(cfg,k,m0,fm), r=ag[String(k.cod)]?.v||{}; let n=0;
       const c=cols.map(cc=>{ const m=cc.ids.reduce((a,id)=>a+(md[id]||0),0), v=cc.ids.reduce((a,id)=>a+(r[id]||0),0); if(!(m>0)) return {t:'–',cor:'#9aa5b1'}; if(v>=m){ n++; return {t:'🏆',cor:'#111',tt:fmtP(v/m)+' da meta'} } const f=(1-v/m)*100; return {t:'-'+f.toLocaleString('pt-BR',{maximumFractionDigits:0})+'%',cor:f<=10?'#0B8A3A':f<=40?'#B26A00':'#C62828',tt:fmtP(v/m)+' da meta'} });
       return {nome:String(k.nome||'').trim().split(/\s+/).slice(0,2).join(' '),c,n} });
