@@ -403,7 +403,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.43.3';
+const VERSAO='2.44.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1550,11 +1550,12 @@ function periodo(){ const t=hoje(); if(S.per==='hoje') return [t,t]; if(S.per===
 async function vRelatorios(){ const el=$('#v-relatorios');
   if(!Object.keys(S.cfgs).length){ el.innerHTML=`<div class="card vazio"><h3>Cadastre o posto primeiro</h3><a class="btn" href="#ajustes">Abrir ajustes</a></div>`; return }
   const rede=S.posto==='REDE'; if(rede&&['lider','turnos','semana','colab','produtos','compras','estoque'].includes(S.rel)) S.rel='posto'; if(!rede&&S.rel==='posto') S.rel='lider';
-  const tipos=rede?[['posto','Por posto'],['dia','Por dia']]:(souLider()?[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto']]:[]),['banco','Folgas e extras']]:[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto']]:[]),['lider','Por líder'],['turnos','Semana por turno (seg–dom)'],['colab','Por colaborador'],['dia','Por dia'],['semana','Mesmo dia da semana'],['banco','Folgas e extras'],...(S.canEdit&&S.mode==='api'?[['acessos','Acessos: links e agenda']]:[])]);
-  if(souLider()&&!['resumo','banco','produtos','compras','estoque'].includes(S.rel)) S.rel='resumo';
+  const tipos=rede?[['posto','Por posto'],['dia','Por dia']]:(souLider()?[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto'],['banho','Economia do banho']]:[]),['banco','Folgas e extras']]:[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto'],['banho','Economia do banho']]:[]),['lider','Por líder'],['turnos','Semana por turno (seg–dom)'],['colab','Por colaborador'],['dia','Por dia'],['semana','Mesmo dia da semana'],['banco','Folgas e extras'],...(S.canEdit&&S.mode==='api'?[['acessos','Acessos: links e agenda']]:[])]);
+  if(souLider()&&!['resumo','banco','produtos','compras','estoque','banho'].includes(S.rel)) S.rel='resumo';
+  if(rede&&S.rel==='banho') S.rel='posto';
   const [de,ate]=periodo();
   el.innerHTML=`<h2>Relatórios</h2><div class="chips" role="group" aria-label="Tipo">${tipos.map(([k,t])=>`<button class="chip" data-r="${k}" aria-pressed="${S.rel===k}">${t}</button>`).join('')}</div>
-  ${S.rel==='semana'?`<label class="f" style="max-width:240px;margin-top:8px">Dia da semana<select id="selDs">${NOMES_DIA.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select></label>`:
+  ${S.rel==='banho'?'':S.rel==='semana'?`<label class="f" style="max-width:240px;margin-top:8px">Dia da semana<select id="selDs">${NOMES_DIA.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select></label>`:
   `<div class="chips" role="group" aria-label="Período" style="margin-top:6px">${[['hoje','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['pers','Escolher datas']].map(([k,t])=>`<button class="chip" data-p="${k}" aria-pressed="${S.per===k}">${t}</button>`).join('')}</div>
   ${S.per==='pers'?`<div class="grid2" style="max-width:420px;margin-top:8px"><label class="f">De<input type="date" id="pDe" value="${de}"></label><label class="f">Até<input type="date" id="pAte" value="${ate}"></label></div>`:''}`}
   <div id="relOut"><p class="muted">Carregando…</p></div>`;
@@ -1562,6 +1563,7 @@ async function vRelatorios(){ const el=$('#v-relatorios');
   $$('[data-p]',el).forEach(b=>b.onclick=()=>{S.per=b.dataset.p;vRelatorios()});
   if($('#pDe')){ $('#pDe').onchange=$('#pAte').onchange=()=>{S.perDe=$('#pDe').value;S.perAte=$('#pAte').value;vRelatorios()} }
   if($('#selDs')){ $('#selDs').value=S.ds??diaSemana(hoje()); $('#selDs').onchange=()=>{S.ds=+$('#selDs').value;vRelatorios()} }
+  if(S.rel==='banho') return relBanho($('#relOut'));
   const out=$('#relOut');
   try{ if(S.rel==='semana') await carregarDias(postosAtivos(),addDias(hoje(),-7*12),hoje()); else { let ini=de, fimC=ate; if(S.rel==='resumo'){ const [pd]=perAnterior(de,ate); ini=[de,pd,ate.slice(0,5)+'01-01'].sort()[0] } if(S.rel==='produtos'||S.rel==='compras'){ const rg=regraCompra(cfgDe(S.posto)); const b0=addDias(hoje(),-rg.base); if(b0<ini) ini=b0; if(hoje()>fimC) fimC=hoje() } await carregarDias(postosAtivos(),ini,fimC) } }
   catch{ out.innerHTML='<div class="aviso bad">Não consegui ler os dados. Confira a internet e tente de novo.</div>'; return }
@@ -1572,6 +1574,15 @@ async function vRelatorios(){ const el=$('#v-relatorios');
   ${r.nota?`<p class="small muted">${r.nota}</p>`:''}<div class="row"><button class="btn alt sm" id="btImgRel">Imagem para o WhatsApp</button></div><div id="imgRel"></div>`;
   if($('#btImgRel')) $('#btImgRel').onclick=async()=>{await fontes();mostrarImagem($('#imgRel'),imgTabela(r.titulo,r.sub,r.cols.map((c,i)=>({t:c.t,w:i?Math.max(150,c.t.length*13):300})),r.linhas),'relatorio.png',r.titulo+' – '+r.sub,emailDe(cfgDe(S.posto)))};
 }
+/* ---------- 2.43.0: economia do app Resgate Banho (papel, valor, tempo, ranking dos caixas) – mesmo painel do Banho ---------- */
+async function relBanho(out){ out.innerHTML='<p class="muted">Carregando…</p>';
+  if(!window.EconomiaBanho){ try{ await carregarScript('https://apoio-escada.github.io/resgate-banho/economia.js?v=1.0.0') }catch{ out.innerHTML='<div class="aviso bad">Não consegui abrir o painel do banho. Confira a internet.</div>'; return } }
+  out.innerHTML='<div class="card" id="ecoBox" style="padding:10px"></div>';
+  const ligar=e=>{ if(!S.eu?.admin){ out.innerHTML=`<div class="aviso bad">${esc(e.msg||'Sem acesso à economia do banho.')}</div>`; return }
+    out.innerHTML=`<div class="card"><h3>Ligar o Parciais ao Banho</h3><p class="small">No app do Banho (painel do caixa) entre como administrador › engrenagem › <b>Economia de papel</b> › <b>Chave do Parciais</b>, copie a chave e cole aqui. A chave só deixa ler os números da economia (sem dados de clientes).</p>
+      <label class="f">Chave do Banho<input id="bhK" autocomplete="off"></label><div class="row"><button class="btn orange" id="bhOk">Ligar</button></div></div>`;
+    $('#bhOk').onclick=async()=>{ const k=$('#bhK').value.trim(); if(k.length<16) return toast('Cole a chave inteira.'); try{ await api('banhoCfg',{chave:k}); toast('Ligado ao Banho'); relBanho(out) }catch(er){ toast(er.msg||'Não salvou') } } };
+  EconomiaBanho.montar($('#ecoBox'),{ titulo:'Economia com o app do banho', buscar:async(de,ate)=>{ try{ return await api('banhoEconomia',{posto:S.posto,de,ate}) }catch(e){ if(e.code==='cfg'){ ligar(e); return {ok:true,linhas:[],horas:[],semana:[],params:{}} } throw new Error(e.msg||'Não consegui ler a economia do banho.') } } }) }
 /* ---------- v2.10: produtos – ranking, curva ABC, períodos e sugestão de compra ---------- */
 const REGRA_COMPRA={base:30,cobertura:7,seguranca:10,a:80,b:95};
 const regraCompra=cfg=>({...REGRA_COMPRA,...(cfg?.compraRegra||{})});
@@ -2021,7 +2032,8 @@ function preencherPostos(){ const s=$('#selPosto'); const cods=Object.keys(S.cfg
   s.value=S.posto||''; s.style.display=cods.length?'':'none';
   $('#subttl').textContent=(S.posto==='REDE'?'Toda a rede Pichilau':S.posto?`${S.posto} - ${S.cfgs[S.posto].nome}`:'Postos Pichilau')+(S.eu?.nome?' · '+S.eu.nome:'') }
 const VIEWS={chamados:()=>vChamados(),chat:vChat,mural:()=>vInicio($('#v-mural'),'mural'),tarefas:vTarefas,parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
-function rota(){ let v=(location.hash||'#inicio').slice(1); const cust=v.startsWith('m-')&&(cfgDe(S.posto)?.layout?.menus||[]).some(m=>'m-'+m.id===v); if(!VIEWS[v]&&!cust) v='inicio';
+function rota(){ let v=(location.hash||'#inicio').slice(1);
+  if(v==='contatos'){ history.replaceState(null,'','#inicio'); v='inicio'; let n=0; const t=setInterval(()=>{ if(S.eu&&S.mode==='api'||++n>30){ clearInterval(t); try{ if(S.eu) contatos() }catch(e){} } },500) }   /* 2.43.0: link direto para a agenda (botão 📞 dos outros apps) */ const cust=v.startsWith('m-')&&(cfgDe(S.posto)?.layout?.menus||[]).some(m=>'m-'+m.id===v); if(!VIEWS[v]&&!cust) v='inicio';
   montarNav(); chatBadge(); document.body.classList.toggle('emChat',v==='chat'); $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+(cust?'menu':v))); $$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)); $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page')});
   window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null;
   if(cust) return vInicio($('#v-menu'),v);
