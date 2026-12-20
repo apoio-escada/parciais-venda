@@ -280,6 +280,19 @@ section.blk[data-per]{position:relative} section.blk[data-per]::after{content:at
 
 /* 2.45.4: "Mais" do fundo = + grande em riscos laranja, cantos com corte pequeno, traços de movimento azuis */
 #fundoMP .mp svg.mais{display:block;width:clamp(170px,28vw,400px);height:auto;margin:0 -.15em -.22em auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+
+/* 2.46.0: abertura – ao entrar, a marca aparece inteira na frente e afunda até virar o fundo */
+#fundoMP.intro{z-index:9999}
+#fundoMP.anim .mp{animation:mpIntro 2.6s cubic-bezier(.2,.75,.25,1) forwards}
+#fundoMP.anim svg.mais{animation:mpMais 2.6s cubic-bezier(.2,.75,.25,1) forwards}
+@keyframes mpIntro{0%{opacity:0;transform:translate(-50%,-50%) skewX(-8deg) scale(1.7);filter:blur(6px)}
+ 16%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.06);filter:blur(0)}
+ 50%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.02)}
+ 100%{opacity:.17;transform:translate(-50%,-50%) skewX(-8deg) scale(1)}}
+@keyframes mpMais{0%{transform:translateX(-60%) rotate(-25deg)}20%{transform:translateX(6%) rotate(4deg)}30%,100%{transform:none}}
+body.introOn main,body.introOn nav.tabs,body.introOn header{opacity:0}
+main,nav.tabs,header{transition:opacity .9s ease}
+@media (prefers-reduced-motion:reduce){ #fundoMP.anim .mp,#fundoMP.anim svg.mais{animation:none} }
 </style>
 </head>
 <body>
@@ -406,7 +419,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.45.4';
+const VERSAO='2.46.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2141,7 +2154,7 @@ async function iniciar(){
   if(window.API_URL){ S.mode='api'; S.eu=await api('login').catch(()=>new Promise(r=>setTimeout(r,2500)).then(()=>api('login'))).catch(e=>({erro:e}));
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
-  try{ S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>{ try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } },4500) }catch(e){ if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
+  try{ introMP(); S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>{ try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } },4500) }catch(e){ if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
   S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
@@ -3411,6 +3424,11 @@ function ajustarGradeInicio(){ const g=$('#v-inicio .blkgrid'); if(!g) return; c
     if(minY<Infinity&&minY-a.r.bottom-14>24){ a.c.style.gridRowEnd='span '+Math.max(1,Math.round((minY-a.r.top)/4)); a.c.style.alignSelf='stretch' } });
   if(!g._ro&&'ResizeObserver' in window){ g._ro=new ResizeObserver(()=>{ clearTimeout(g._t); g._t=setTimeout(ajustarGradeInicio,120) }); kids.forEach(c=>g._ro.observe(c)) } }
 addEventListener('resize',()=>{ clearTimeout(window._agT); window._agT=setTimeout(ajustarGradeInicio,150) });
+
+/* 2.46.0: abertura da marca (uma vez por entrada) */
+function introMP(){ try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const ch=String(S.eu?.codigo||'x'); if(sessionStorage.getItem('pv_intro')===ch) return; sessionStorage.setItem('pv_intro',ch) }catch{}
+  const f=$('#fundoMP'); if(!f) return; f.classList.remove('anim','intro'); void f.offsetWidth; f.classList.add('intro','anim'); document.body.classList.add('introOn');
+  setTimeout(()=>{ f.classList.remove('intro'); document.body.classList.remove('introOn') },1700); setTimeout(()=>f.classList.remove('anim'),2700) }
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
 function nomeK(k){ if(!k) return ''; const nome=String(k.nome||'').trim(), P=nome.split(/\s+/); if(!k.cod) return P.slice(0,2).join(' ');
