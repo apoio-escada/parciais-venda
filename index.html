@@ -313,12 +313,28 @@ main,nav.tabs,header{transition:opacity .9s ease}
 @keyframes pula{0%{transform:translateY(0)}100%{transform:translateY(-12px)}}
 @keyframes estoura{0%{transform:scale(.2);opacity:0}15%{opacity:1}70%{transform:scale(1.7);opacity:1}100%{transform:scale(2);opacity:0}}
 @keyframes torcIn{0%{transform:translateY(100%)}100%{transform:none}}
+
+/* 2.49.0: troféus fixos no cabeçalho (meta do POSTO batida: C⛽ combustíveis, P mix de produtos) e foguete de ouro */
+#trofeus{display:flex;gap:6px;align-items:center;margin:0 8px;flex-wrap:wrap}
+#trofeus .trof{display:inline-flex;align-items:center;gap:3px;padding:3px 9px 3px 6px;border-radius:999px;background:linear-gradient(135deg,#FFF3B0,#FFD54A 45%,#E0A800);color:#5A3B00;font:800 15px var(--fd,Arial);border:1.5px solid #fff;box-shadow:0 0 0 1px #C99700,0 2px 8px rgba(224,168,0,.55);cursor:pointer;animation:trofBrilho 2.4s ease-in-out infinite}
+#trofeus .trof .tr{font-size:17px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+#trofeus .trof small{font:700 10px var(--fd,Arial);opacity:.8;margin-left:2px}
+@keyframes trofBrilho{0%,100%{box-shadow:0 0 0 1px #C99700,0 2px 8px rgba(224,168,0,.45)}50%{box-shadow:0 0 0 1px #C99700,0 0 16px rgba(255,200,0,.95)}}
+.fogV.ouro .fr{font-size:92px;filter:sepia(1) saturate(5) hue-rotate(-8deg) brightness(1.12) drop-shadow(0 0 10px #FFD700) drop-shadow(0 0 24px rgba(255,190,0,.8))}
+.fogV.ouro .ch{font-size:44px}
+.fogV.ouro.forte .ch{font-size:56px}
+.fogV.ouro .fx{background:linear-gradient(90deg,#B8860B,#FFD700 30%,#FFF6B0 50%,#FFD700 70%,#B8860B);background-size:200% 100%;color:#3D2700;font-size:28px;border:3px solid #fff;box-shadow:0 0 0 2px #C99700,0 0 26px rgba(255,200,0,.9);animation:ouroFaixa 1.6s linear infinite}
+.fogV.ouro .brilhos{position:absolute;inset:-30px -60px;pointer-events:none;font-size:26px}
+.fogV.ouro .brilhos i{position:absolute;font-style:normal;animation:piscaB .9s ease-in-out infinite alternate}
+@keyframes ouroFaixa{0%{background-position:0 0}100%{background-position:-200% 0}}
+@keyframes piscaB{0%{opacity:.2;transform:scale(.6)}100%{opacity:1;transform:scale(1.2)}}
 </style>
 </head>
 <body>
 <div id="fundoMP" aria-hidden="true"><div class="mp"><svg class="mais" aria-label="Mais" viewBox="0 0 130 100"><defs><linearGradient id="mpG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC04D"/><stop offset=".55" stop-color="#F08A00"/><stop offset="1" stop-color="#D45F00"/></linearGradient><mask id="mpM" maskUnits="userSpaceOnUse" x="-20" y="0" width="200" height="100"><rect x="-20" y="6.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="17.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="28.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="39.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="50.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="61.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="72.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="83.0" width="200" height="8" rx="4" fill="#fff"/></mask></defs><g transform="skewX(-14) translate(14,0)"><path d="M6 33h18M0 50h24M10 67h14" stroke="#13509B" stroke-width="6" stroke-linecap="round"/><path mask="url(#mpM)" d="M66 15A9 9 0 0 1 75 6H82L88 12V39H113A9 9 0 0 1 122 48V55L116 61H88V85A9 9 0 0 1 79 94H72L66 88V61H41A9 9 0 0 1 32 52V45L38 39H66Z" fill="url(#mpG)"/></g></svg><b>Pichilau</b><span>POSTOS PICHILAU · AL · PE · PB</span></div></div>
 <header class="top">
   <h1 id="ttl">Parciais de venda<small id="subttl" role="button" tabindex="0" title="Toque para sair ou trocar a senha" onclick="menuConta(event)" style="cursor:pointer">Carregando…</small></h1>
+  <div id="trofeus" aria-live="polite"></div>
   <select id="selPosto" aria-label="Posto"></select>
   <button id="btApps" type="button" title="Apps, trocar senha e sair" style="display:none;margin-left:6px;border:1px solid rgba(255,255,255,.5);background:transparent;color:inherit;border-radius:8px;padding:6px 10px;font-size:15px;cursor:pointer" onclick="LU.menuApps()">▦ Apps</button>
   <a id="btChat" href="#chat" title="Chat de todos os apps" style="margin-left:6px;border:1px solid rgba(255,255,255,.5);color:inherit;border-radius:8px;padding:6px 10px;font-size:15px;text-decoration:none">💬</a>
@@ -439,7 +455,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.48.2';
+const VERSAO='2.49.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2087,7 +2103,7 @@ function rota(){ let v=(location.hash||'#inicio').slice(1);
   window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null;
   if(cust) return vInicio($('#v-menu'),v);
   /* 2.24.0: blocos que o gerente pôs neste menu aparecem embaixo da tela dele */
-  Promise.resolve(VIEWS[v]()).then(()=>{ const cfg=cfgDe(S.posto); if(v==='inicio') setTimeout(()=>{ muralRodizio(cfg); inicioExtras(cfg); chAvisoInicio(cfg); ajustarGradeInicio(); setTimeout(ajustarGradeInicio,1500); setTimeout(ajustarGradeInicio,4000) },300); else if(v!=='chamados') chBadge(); if(!cfg||v==='inicio'||v==='mural'||S.posto==='REDE') return; const ids=Object.entries(cfg.layout?.bloco||{}).filter(([,m])=>m===v).map(([id])=>id); if(!ids.length) return;
+  Promise.resolve(VIEWS[v]()).then(()=>{ const cfg=cfgDe(S.posto); try{ atualizarTrofeus() }catch(e){} if(v==='inicio') setTimeout(()=>{ muralRodizio(cfg); inicioExtras(cfg); chAvisoInicio(cfg); ajustarGradeInicio(); setTimeout(ajustarGradeInicio,1500); setTimeout(ajustarGradeInicio,4000) },300); else if(v!=='chamados') chBadge(); if(!cfg||v==='inicio'||v==='mural'||S.posto==='REDE') return; const ids=Object.entries(cfg.layout?.bloco||{}).filter(([,m])=>m===v).map(([id])=>id); if(!ids.length) return;
     const sec=$('#v-'+v); if(!sec||sec.querySelector('#blkExtra')) return; const d=document.createElement('div'); d.id='blkExtra'; sec.appendChild(d); vInicio(d,v) }).catch(e=>console.error(e)) }
 $('#selPosto').onchange=e=>{S.posto=e.target.value;lsSet('posto',S.posto);S.parcSel=null;ED=null;preencherPostos();rota();if($('#notas'))notasRender()};
 addEventListener('hashchange',rota);
@@ -3463,6 +3479,15 @@ function introMP(forcaT){ const f=$('#fundoMP'); if(!f) return; S._introAtiva=tr
 async function introDadosProntos(){ await new Promise(r=>setTimeout(r,50)); const cfg=cfgDe(S.posto);
   if(cfg&&S.posto!=='REDE'&&S.mode==='api'){ const t=hojeReal(); try{ await comTempo(carregarDias([cfg.codigo],t.slice(0,8)+'01',t),25000) }catch{} }
   await introFim(); try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } }
+
+/* 2.49.0: troféus do posto no cabeçalho – ficam em todo o app enquanto a meta do POSTO estiver batida (dia de hoje ou mês) */
+function metasPosto(cfg){ const t=hojeReal(), m0=t.slice(0,8)+'01', dm=+fimMes(m0).slice(8), cm=cfgMes(cfg,t), vM=somaPeriodoVend(cfg,m0,t), pD=ultimo(S.dias[cfg.codigo+'_'+t]), vD=pD?calc(cm,pD.itens).v:null, R={};
+  ['comb','mix'].forEach(g=>{ const md=metaG(cm,g); R[g]={dia:!!(vD&&md>0&&somaG(cfg,vD,g)>=md), mes:md>0&&somaG(cfg,vM,g)>=md*dm, pD:vD&&md?somaG(cfg,vD,g)/md:0, pM:md?somaG(cfg,vM,g)/(md*dm):0} }); return R }
+function atualizarTrofeus(){ const box=$('#trofeus'); if(!box) return; const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE'||S.mode!=='api'){ box.innerHTML=''; return }
+  let R; try{ R=metasPosto(cfg) }catch{ box.innerHTML=''; return }
+  const chip=(g,let,ic)=>{ const r=R[g]; if(!r.dia&&!r.mes) return ''; const q=[r.dia?`meta do dia batida (${fmtP(r.pD)})`:'',r.mes?`meta do mês batida (${fmtP(r.pM)})`:''].filter(Boolean).join(' e ');
+    return `<span class="trof" title="${g==='comb'?'Combustíveis':'Mix de produtos'} do posto: ${q}" onclick="toast(this.title)"><span class="tr">🏆</span>${let}${ic?`<span class="tr">${ic}</span>`:''}${r.mes?'<small>MÊS</small>':''}</span>` };
+  box.innerHTML=chip('comb','C','⛽')+chip('mix','P','') }
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
 function nomeK(k){ if(!k) return ''; const nome=String(k.nome||'').trim(), P=nome.split(/\s+/); if(!k.cod) return P.slice(0,2).join(' ');
@@ -3551,11 +3576,11 @@ async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE
   /* 🚀 foguetes: cada categoria (e cada grupo) que já bateu a meta do dia ou do mês */
   const bat=[]; const vM=v; cfg.categorias.forEach(c=>{ const mD=(cD.categorias.find(x=>x.id===c.id)||{}).meta||0, mMd=(cm.categorias.find(x=>x.id===c.id)||{}).meta||0;
     if(pD&&mD>0&&(vD[c.id]||0)>=mD) bat.push(`${c.nome} – meta ${dD===t?'do dia':'de ontem'} batida!`); if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`${c.nome} – meta do mês batida!`) });
-  [['comb','Combustíveis'],['mix','Mix de produtos']].forEach(([g,n])=>{ if(pD&&metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)) bat.unshift(`${n} – meta ${dD===t?'do dia':'de ontem'} batida!`) });
-  foguetes(bat) }
+  [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`POSTO – ${n}: meta do MÊS batida!`,ouro:true}); if(pD&&metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)) bat.unshift({txt:`POSTO – ${n}: meta ${dD===t?'do dia':'de ontem'} batida!`,ouro:true}) });
+  foguetes(bat); atualizarTrofeus() }
 function foguetes(L){ L=L.slice(0,6); if(!L.length) return; torcida(600+L.length*3500+6000);
-  const xs=[50,28,72,38,62,50]; L.forEach((txt,i)=>setTimeout(()=>{ const e=document.createElement('div'); e.className='fogV'; e.style.left=xs[i%xs.length]+'vw';
-    e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">🏆 ${esc(txt)}</span>`; document.body.appendChild(e);
+  const xs=[50,28,72,38,62,50]; L.forEach((it,i)=>setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':''); e.style.left=xs[i%xs.length]+'vw';
+    e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">${ouro?"🏆🏆 ":"🏆 "}${esc(txt)}</span>${ouro?`<span class="brilhos">${["✨","⭐","✨","🌟","✨","⭐"].map((b,k)=>`<i style="left:${[0,85,10,90,40,60][k]}%;top:${[5,10,40,45,80,85][k]}%;animation-delay:${k*.15}s">${b}</i>`).join("")}</span>`:""}`; document.body.appendChild(e);
     setTimeout(()=>e.classList.add('forte'),9000*.30); setTimeout(()=>e.remove(),9300) },600+i*3500)) }
 /* torcida (sombras de pessoas pulando) e fogos no rodapé enquanto os foguetes sobem */
 function torcida(ms){ $('#torcida')?.remove(); const W=1200, n=16; let g='';
