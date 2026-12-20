@@ -455,7 +455,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.49.0';
+const VERSAO='2.49.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3481,12 +3481,12 @@ async function introDadosProntos(){ await new Promise(r=>setTimeout(r,50)); cons
   await introFim(); try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } }
 
 /* 2.49.0: troféus do posto no cabeçalho – ficam em todo o app enquanto a meta do POSTO estiver batida (dia de hoje ou mês) */
-function metasPosto(cfg){ const t=hojeReal(), m0=t.slice(0,8)+'01', dm=+fimMes(m0).slice(8), cm=cfgMes(cfg,t), vM=somaPeriodoVend(cfg,m0,t), pD=ultimo(S.dias[cfg.codigo+'_'+t]), vD=pD?calc(cm,pD.itens).v:null, R={};
-  ['comb','mix'].forEach(g=>{ const md=metaG(cm,g); R[g]={dia:!!(vD&&md>0&&somaG(cfg,vD,g)>=md), mes:md>0&&somaG(cfg,vM,g)>=md*dm, pD:vD&&md?somaG(cfg,vD,g)/md:0, pM:md?somaG(cfg,vM,g)/(md*dm):0} }); return R }
+function metasPosto(cfg){ const t=hojeReal(), m0=t.slice(0,8)+'01', dm=+fimMes(m0).slice(8), cm=cfgMes(cfg,t), vM=somaPeriodoVend(cfg,m0,t); let dD=t, pD=ultimo(S.dias[cfg.codigo+'_'+t]); if(!pD){ dD=addDias(t,-1); pD=ultimo(S.dias[cfg.codigo+'_'+dD]) } const cD=cfgMes(cfg,dD), vD=pD?calc(cD,pD.itens).v:null, R={ontem:dD!==t};
+  ['comb','mix'].forEach(g=>{ const md=metaG(cD,g), mm=metaG(cm,g); R[g]={dia:!!(vD&&md>0&&somaG(cfg,vD,g)>=md), mes:mm>0&&somaG(cfg,vM,g)>=mm*dm, pD:vD&&md?somaG(cfg,vD,g)/md:0, pM:mm?somaG(cfg,vM,g)/(mm*dm):0} }); return R }
 function atualizarTrofeus(){ const box=$('#trofeus'); if(!box) return; const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE'||S.mode!=='api'){ box.innerHTML=''; return }
   let R; try{ R=metasPosto(cfg) }catch{ box.innerHTML=''; return }
-  const chip=(g,let,ic)=>{ const r=R[g]; if(!r.dia&&!r.mes) return ''; const q=[r.dia?`meta do dia batida (${fmtP(r.pD)})`:'',r.mes?`meta do mês batida (${fmtP(r.pM)})`:''].filter(Boolean).join(' e ');
-    return `<span class="trof" title="${g==='comb'?'Combustíveis':'Mix de produtos'} do posto: ${q}" onclick="toast(this.title)"><span class="tr">🏆</span>${let}${ic?`<span class="tr">${ic}</span>`:''}${r.mes?'<small>MÊS</small>':''}</span>` };
+  const chip=(g,let,ic)=>{ const r=R[g]; if(!r.dia&&!r.mes) return ''; const q=[r.dia?`meta ${R.ontem?'de ontem':'do dia'} batida (${fmtP(r.pD)})`:'',r.mes?`meta do mês batida (${fmtP(r.pM)})`:''].filter(Boolean).join(' e ');
+    return `<span class="trof" title="${g==='comb'?'Combustíveis':'Mix de produtos'} do posto: ${q}" onclick="toast(this.title)"><span class="tr">🏆</span>${let}${ic?`<span class="tr">${ic}</span>`:''}${r.mes?'<small>MÊS</small>':r.dia&&R.ontem?'<small>ONTEM</small>':''}</span>` };
   box.innerHTML=chip('comb','C','⛽')+chip('mix','P','') }
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
