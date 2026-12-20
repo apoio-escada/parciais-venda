@@ -464,7 +464,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.52.1';
+const VERSAO='2.53.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1004,8 +1004,8 @@ async function vMetas(){ const el=$('#v-metas');
     ${blocoPlanilha(cfg,mes,m)}<button class="btn alt sm" id="mDistrib" style="margin-top:6px">Distribuir meta do posto pelos dias de cada um</button>
     <button class="btn orange" id="mSalvar" style="width:100%;margin-top:8px">Salvar metas de ${mes.slice(5)}/${mes.slice(0,4)}</button></div>`; }
   if(!S.canEdit) h+=cardCorrMeta(cfg);
-  h=painelLiderHtml(cfg)+`<div class="card" id="plmCard" style="padding:10px"><h3 style="margin:0 0 4px">🖨 Planilha de metas da equipe (para imprimir)</h3><div id="plmBox"><p class="muted small">Carregando…</p></div></div>`+h; h='<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn alt sm" id="mTiras">🖨 Imprimir metas da equipe (tiras para recortar)</button></div>'+h; el.innerHTML=h; if($('#mTiras',el)) $('#mTiras',el).onclick=()=>pedirMetasEquipe(cfg);
-  $$('[data-mm]',el).forEach(b=>b.onclick=()=>{S.metaMed=b.dataset.mm;vMetas()}); ligarPainelLider(el,cfg); blocoPlanilhaMetas($('#plmBox',el),cfg);
+  h=painelLiderHtml(cfg)+`<div class="card" id="plmCard" style="padding:10px"><h3 style="margin:0 0 4px">🖨 Planilha de metas da equipe (para imprimir)</h3><div id="plmBox"><p class="muted small">Carregando…</p></div></div><div class="card" id="mtqCard" style="padding:10px"><h3 style="margin:0 0 4px">🏆 Metas do mês por equipe</h3><div id="mtqBox"><p class="muted small">Carregando…</p></div></div>`+h; h='<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn alt sm" id="mTiras">🖨 Imprimir metas da equipe (tiras para recortar)</button></div>'+h; el.innerHTML=h; if($('#mTiras',el)) $('#mTiras',el).onclick=()=>pedirMetasEquipe(cfg);
+  $$('[data-mm]',el).forEach(b=>b.onclick=()=>{S.metaMed=b.dataset.mm;vMetas()}); ligarPainelLider(el,cfg); blocoPlanilhaMetas($('#plmBox',el),cfg); blocoTrofEquipes($('#mtqBox',el),cfg);
   { const fl=()=>{ const q=semAc($('#mtQ',el)?.value||''), f=$('#mtF',el)?.value||'', l=$('#mtL',el)?.value||''; $$('#mtVend tbody tr',el).forEach(tr=>{ tr.style.display=((!q||semAc(tr.textContent).includes(q))&&(!f||tr.dataset.fn===f)&&(!l||String(tr.dataset.ld||'').split('|').includes(l)))?'':'none' }) };
     ['mtQ','mtF','mtL'].forEach(i=>{ const x=$('#'+i,el); if(x) x.oninput=x.onchange=fl });
     if($('#mtPrint',el)) $('#mtPrint',el).onclick=()=>window.print(); if($('#mtLote',el)) $('#mtLote',el).onclick=()=>metasIndLote(cfg);
@@ -3466,6 +3466,17 @@ function plmPinta(box,cfg,ls,lid,d,mes,carregando){ const l=(cfg.lideres||[]).fi
   $('#plmD',box).onchange=e=>{ S.plmData=e.target.value||null; blocoPlanilhaMetas(box,cfg) };
   $('#plmP',box).onclick=()=>{ const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.'); w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Metas ${esc(l?.nome||'')} ${dataBR(d)}</title><style>@page{size:A4 portrait;margin:8mm 7mm}body{margin:0}${PLM_CSS} table.plm{page-break-inside:avoid;break-inside:avoid} #pz{zoom:${(733/PLM_COLS.reduce((t,[,w])=>t+plmPx(w),0)).toFixed(3)}}</style></head><body><div id="pz">${$('#plmTela',box).innerHTML}</div></body></html>`); w.document.close(); setTimeout(()=>{ w.focus(); w.print() },400) } }
 
+/* 2.53.0: Metas › "🏆 Metas do mês por equipe" – lista de cada líder; 🏆 na categoria em que o colaborador já bateu a meta do MÊS, senão quanto falta em % */
+function mtqCols(cm){ const cb=grupo(cm,'comb'); return [{id:'#comb',nome:'Comb.',ids:cb.map(c=>c.id)},...cb.filter(c=>/dura/i.test(c.nome)).map(c=>({id:c.id,nome:c.nome.replace(/^G\.\s*/,''),ids:[c.id]})),...cm.categorias.filter(c=>c.grupo!=='comb').map(c=>({id:c.id,nome:c.nome,ids:[c.id]}))] }
+async function blocoTrofEquipes(box,cfg){ if(!box||!cfg) return; const t=hoje(), m0=t.slice(0,8)+'01', mes=t.slice(0,7), fm=fimMes(m0);
+  try{ await carregarEquipesMes(cfg,mes); await carregarDias([cfg.codigo],m0,t) }catch{} if(!document.body.contains(box)) return;
+  const cm=cfgMes(cfg,t), cols=mtqCols(cm), ag=colabAgg(cfg,m0,t), ls=(cfg.lideres||[]).filter(l=>l.ativo!==false&&!/caixa/i.test(l.nome)&&(!souLider()||l.id===S.eu.lider));
+  const cel=(k)=>{ const md=metaColPer(cfg,k,m0,fm), r=ag[String(k.cod)]?.v||{}; let n=0; const tds=cols.map(c=>{ const m=c.ids.reduce((a,id)=>a+(md[id]||0),0), v=c.ids.reduce((a,id)=>a+(r[id]||0),0);
+    if(!(m>0)) return '<td class="c muted">–</td>'; if(v>=m){ n++; return `<td class="c" title="${fmtP(v/m)} da meta">🏆</td>` } const f=(1-v/m)*100; return `<td class="c" style="color:${f<=10?'#0B8A3A':f<=40?'#B26A00':'#C62828'}" title="${fmtP(v/m)} da meta">-${f.toLocaleString('pt-BR',{maximumFractionDigits:0})}%</td>` }); return {tds,n} };
+  const tab=l=>{ const K=plmEquipe(cfg,l.id,mes); if(!K.length) return ''; return `<h4 style="margin:10px 0 4px">${esc(l.nome)} <span class="small muted">(${K.length})</span></h4><div class="scroll"><table class="mtq"><thead><tr><th>Equipe</th>${cols.map(c=>`<th>${esc(c.nome)}</th>`).join('')}</tr></thead><tbody>${K.map(k=>{ const x=cel(k); return `<tr${x.n?' class="tem"':''}><td><b>${esc(String(k.nome||'').trim().split(/\s+/).slice(0,2).join(' '))}</b>${x.n?` <span class="small">🏆×${x.n}</span>`:''}</td>${x.tds.join('')}</tr>` }).join('')}</tbody></table></div>` };
+  box.innerHTML=`<p class="small muted" style="margin:0 2px 6px">Vendas de ${dataBR(m0).slice(0,5)} até ${dataBR(t).slice(0,5)} contra a meta do mês inteiro de cada um. 🏆 = já bateu a meta do mês na categoria; <b>-23%</b> = quanto ainda falta (verde até 10%, laranja até 40%, vermelho acima). Comb. = todos os combustíveis somados.</p>
+   <style>table.mtq{border-collapse:collapse;font-size:13px;min-width:100%} table.mtq th,table.mtq td{border:1px solid var(--line);padding:3px 6px;white-space:nowrap} table.mtq th{background:#0E3D78;color:#fff;font-weight:700;font-size:12px} table.mtq td.c{text-align:center;font-weight:700} table.mtq tr.tem td:first-child{background:#FFF8D6} table.mtq tbody tr:nth-child(even) td{background-color:rgba(0,0,0,.025)}</style>
+   ${ls.map(tab).join('')||'<p class="muted">Nenhuma equipe.</p>'}` }
 /* 2.43.0: masonry do Início – cada bloco ocupa só a altura que precisa */
 function ajustarGradeInicio(){ const g=$('#v-inicio .blkgrid'); if(!g) return; const larga=innerWidth>=1100; g.classList.toggle('mason',larga); const kids=[...g.children];
   if(!larga){ kids.forEach(c=>{ c.style.gridRowEnd=''; c.style.alignSelf='' }); return }
