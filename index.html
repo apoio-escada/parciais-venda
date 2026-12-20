@@ -281,17 +281,23 @@ section.blk[data-per]{position:relative} section.blk[data-per]::after{content:at
 /* 2.45.4: "Mais" do fundo = + grande em riscos laranja, cantos com corte pequeno, traços de movimento azuis */
 #fundoMP .mp svg.mais{display:block;width:clamp(170px,28vw,400px);height:auto;margin:0 -.15em -.22em auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
 
-/* 2.46.0: abertura – ao entrar, a marca aparece inteira na frente e afunda até virar o fundo */
+/* 2.47.0: abertura – a marca entra, fica PULSANDO na frente enquanto os dados carregam e só depois afunda até o fundo */
 #fundoMP.intro{z-index:9999}
-#fundoMP.anim .mp{animation:mpIntro var(--introT,2.6s) cubic-bezier(.2,.75,.25,1) forwards}
-#fundoMP.anim svg.mais{animation:mpMais var(--introT,2.6s) cubic-bezier(.2,.75,.25,1) forwards}
-@keyframes mpIntro{0%{opacity:0;transform:translate(-50%,-50%) skewX(-8deg) scale(1.7);filter:blur(6px)}
- 16%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.06);filter:blur(0)}
- 50%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.02)}
- 100%{opacity:.17;transform:translate(-50%,-50%) skewX(-8deg) scale(1)}}
-@keyframes mpMais{0%{transform:translateX(-60%) rotate(-25deg)}20%{transform:translateX(6%) rotate(4deg)}30%,100%{transform:none}}
+#fundoMP.pulsa .mp{opacity:1;animation:mpEntra .9s cubic-bezier(.2,.75,.25,1) forwards,mpPulsa 1.3s ease-in-out .9s infinite}
+#fundoMP.pulsa svg.mais{animation:mpMais .9s cubic-bezier(.2,.75,.25,1) forwards}
+#fundoMP.anim .mp{animation:mpSai var(--introT,5s) cubic-bezier(.3,.6,.25,1) forwards}
+@keyframes mpEntra{0%{opacity:0;transform:translate(-50%,-50%) skewX(-8deg) scale(1.7);filter:blur(6px)}100%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.06);filter:blur(0)}}
+@keyframes mpPulsa{0%,100%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.06)}50%{opacity:.85;transform:translate(-50%,-50%) skewX(-8deg) scale(1.13)}}
+@keyframes mpSai{0%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.06)}100%{opacity:.17;transform:translate(-50%,-50%) skewX(-8deg) scale(1)}}
+@keyframes mpMais{0%{transform:translateX(-60%) rotate(-25deg)}70%{transform:translateX(6%) rotate(4deg)}100%{transform:none}}
 body.introOn main,body.introOn nav.tabs,body.introOn header{opacity:0}
 main,nav.tabs,header{transition:opacity .9s ease}
+/* 2.47.0: foguete puxando a faixa da categoria que bateu a meta */
+.foguete{position:fixed;left:0;z-index:10001;display:flex;align-items:center;white-space:nowrap;pointer-events:none;animation:voaFog 4.6s linear forwards;will-change:transform}
+.foguete .fx{background:linear-gradient(90deg,#0DA537,#13A84A);color:#fff;font:700 20px var(--fd,Arial);padding:7px 14px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.25);border:2px solid #fff}
+.foguete .corda{width:34px;border-top:3px dashed #8a8a8a}
+.foguete .fr{font-size:44px;line-height:1;transform:rotate(45deg);filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+@keyframes voaFog{0%{transform:translateX(-105%) translateY(0)}25%{transform:translateX(15vw) translateY(-14px)}50%{transform:translateX(40vw) translateY(6px)}75%{transform:translateX(70vw) translateY(-10px)}100%{transform:translateX(112vw) translateY(0)}}
 </style>
 </head>
 <body>
@@ -418,7 +424,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.46.2';
+const VERSAO='2.47.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2156,7 +2162,7 @@ async function iniciar(){
   if(window.API_URL){ S.mode='api'; S.eu=await api('login').catch(()=>new Promise(r=>setTimeout(r,2500)).then(()=>api('login'))).catch(e=>({erro:e}));
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
-  try{ introMP(); S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); try{ const ci=cfgDe(lsGet('posto')||S.posto)||Object.values(S.cfgs||{})[0]; if(ci&&ci.introSeg!=null) lsSet('introSeg',String(ci.introSeg)) }catch{} setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>{ try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } },4500) }catch(e){ if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
+  try{ introStart(); S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); try{ const ci=cfgDe(lsGet('posto')||S.posto)||Object.values(S.cfgs||{})[0]; if(ci&&ci.introSeg!=null) lsSet('introSeg',String(ci.introSeg)) }catch{} setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>introDadosProntos(),0) }catch(e){ introFim(); if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
   S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
@@ -3428,11 +3434,20 @@ function ajustarGradeInicio(){ const g=$('#v-inicio .blkgrid'); if(!g) return; c
 addEventListener('resize',()=>{ clearTimeout(window._agT); window._agT=setTimeout(ajustarGradeInicio,150) });
 
 /* 2.46.0: abertura da marca (uma vez por entrada) */
-/* 2.46.2: aparece SEMPRE para todos – em todo login e toda vez que o app abre (sem pular por sessão nem por 'reduzir movimento'); padrão 5 s */
-function introMP(forcaT){ if(forcaT==null){ if(S._introFeito===(S.eu?.codigo||'x')) return; S._introFeito=S.eu?.codigo||'x' }
-  const sv=lsGet('introSeg'); const T=Math.max(0,Math.min(15,forcaT!=null?+forcaT:(sv==null||sv===''?5:parseFloat(sv)))); if(!(T>0)) return;
-  const f=$('#fundoMP'); if(!f) return; f.style.setProperty('--introT',T+'s'); f.classList.remove('anim','intro'); void f.offsetWidth; f.classList.add('intro','anim'); document.body.classList.add('introOn');
-  setTimeout(()=>{ f.classList.remove('intro'); document.body.classList.remove('introOn') },T*650); setTimeout(()=>f.classList.remove('anim'),T*1000+100) }
+/* 2.47.0: abertura SEMPRE para todos (todo login e toda abertura do app): entra, pulsa enquanto carrega, afunda quando os dados estão prontos; duração do afundar = Ajustes (padrão 5 s) */
+const introTempo=()=>{ const sv=lsGet('introSeg'); return Math.max(0,Math.min(15,sv==null||sv===''?5:parseFloat(sv))) };
+function introStart(){ if(S._introFeito===(S.eu?.codigo||'x')) return false; S._introFeito=S.eu?.codigo||'x'; if(!(introTempo()>0)) return false;
+  const f=$('#fundoMP'); if(!f) return false; f.classList.remove('anim','intro','pulsa'); void f.offsetWidth; f.classList.add('intro','pulsa'); document.body.classList.add('introOn'); S._introAtiva=true;
+  clearTimeout(S._introSeg); S._introSeg=setTimeout(()=>introFim(),30000); return true }
+function introFim(forcaT){ return new Promise(res=>{ const f=$('#fundoMP'); if(!f||(!S._introAtiva&&forcaT==null)){ res(); return } S._introAtiva=false; clearTimeout(S._introSeg);
+  const T=forcaT!=null?+forcaT:introTempo(); f.style.setProperty('--introT',(T||1)+'s'); f.classList.remove('pulsa'); void f.offsetWidth; f.classList.add('intro','anim'); document.body.classList.add('introOn');
+  setTimeout(()=>{ f.classList.remove('intro'); document.body.classList.remove('introOn'); res() },(T||1)*650); setTimeout(()=>f.classList.remove('anim'),(T||1)*1000+100) }) }
+/* "▶ Ver agora" em Ajustes: pulsa 2 s e afunda */
+function introMP(forcaT){ const f=$('#fundoMP'); if(!f) return; S._introAtiva=true; f.classList.remove('anim'); void f.offsetWidth; f.classList.add('intro','pulsa'); document.body.classList.add('introOn'); setTimeout(()=>introFim(forcaT||introTempo()||5),2000) }
+/* dados prontos → afunda a marca → mostra o resumo do mês e do dia */
+async function introDadosProntos(){ await new Promise(r=>setTimeout(r,50)); const cfg=cfgDe(S.posto);
+  if(cfg&&S.posto!=='REDE'&&S.mode==='api'){ const t=hojeReal(); try{ await comTempo(carregarDias([cfg.codigo],t.slice(0,8)+'01',t),25000) }catch{} }
+  await introFim(); try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } }
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
 function nomeK(k){ if(!k) return ''; const nome=String(k.nome||'').trim(), P=nome.split(/\s+/); if(!k.cod) return P.slice(0,2).join(' ');
@@ -3502,14 +3517,28 @@ function ajustesComMenu(el){ const cfg=cfgDe(S.posto), N=cfg?.ajNomes||{}, itens
     try{ await salvarCfgParte(c=>{ c.ajNomes={...(c.ajNomes||{})}; if(r) c.ajNomes[id]=r; else delete c.ajNomes[id] }); vAjustes() }catch(e){ toast(e.msg||e.message) } }:null}) }
 
 /* ---------- 2.29.0: cartão de boas-vindas com o mês e a projeção ---------- */
-async function cartaoLogin(){ try{ if(sessionStorage.getItem('pv_cartao')===(S.eu?.codigo||'x')) return; sessionStorage.setItem('pv_cartao',S.eu?.codigo||'x') }catch{}
-  const cfg0=cfgDe(S.posto); if(!cfg0||S.posto==='REDE') return;
-  /* 2.45.3: espera as vendas do mês chegarem (antes, no celular do líder, aparecia tudo zerado) */
-  { const t0=hojeReal(); try{ await comTempo(carregarDias([cfg0.codigo],t0.slice(0,8)+'01',t0),25000) }catch{} }
-  const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE') return; const t=hojeReal(), m0=t.slice(0,8)+'01', fM=fimMes(m0), v=somaPeriodoVend(cfg,m0,t); if(somaG(cfg,v,'comb')+somaG(cfg,v,'mix')<=0) return; const _x=0, dm=+fM.slice(8), dp=+t.slice(8), cm=cfgMes(cfg,t);
-  const lin=(g,un)=>{ const r=somaG(cfg,v,g), mm=metaG(cm,g)*dm, pj=dp>0?r/(dp-1+Math.max(.1,share(cfg.codigo,grupo(cm,g)[0]?.id,hmin(agoraHM()))))*dm:0; return `<div style="flex:1;min-width:150px;text-align:center;padding:8px;border-radius:12px;background:#F4F7FB"><div class="small muted">${g==='comb'?'⛽ Combustíveis':'🛒 Mix de produtos'}</div><div style="font:700 24px var(--fd)">${fmtUc(r,un)}</div><div class="small">${mm?fmtP(r/mm)+' da meta do mês':''}</div><div class="small" style="color:${corP(mm?pj/mm:0)}">Projeção: <b>${fmtUc(pj,un)}</b>${mm?' ('+fmtP(pj/mm)+')':''}</div></div>` };
-  const d=document.createElement('div'); d.className='cartaoLogin'; d.innerHTML=`<div class="card" role="dialog" aria-label="Resumo do mês"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Olá, ${esc(String(S.eu?.nome||'').split(' ')[0])}! ${esc(MESES_PT[+t.slice(5,7)-1])} até agora</h3><button class="btn alt sm" aria-label="Fechar">✕</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${lin('comb','L')}${lin('mix','R$')}</div><p class="small muted" style="margin:8px 0 0">Projeção = se o posto continuar no mesmo ritmo até ${dataBR(fM)}.</p></div>`;
-  document.body.appendChild(d); const f=()=>d.remove(); d.querySelector('button').onclick=f; d.onclick=e=>{ if(e.target===d) f() } }
+async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE') return; $$('.cartaoLogin').forEach(x=>x.remove());
+  /* 2.47.0: sempre depois da abertura, para todos (líder inclusive): mês do POSTO e, abaixo, o DIA ATUAL do posto, seja quem for o plantão */
+  const t=hojeReal(), m0=t.slice(0,8)+'01', fM=fimMes(m0), v=somaPeriodoVend(cfg,m0,t); if(somaG(cfg,v,'comb')+somaG(cfg,v,'mix')<=0) return; const dm=+fM.slice(8), dp=+t.slice(8), cm=cfgMes(cfg,t);
+  const box=(tit,val,l1,l2,cor)=>`<div style="flex:1;min-width:150px;text-align:center;padding:8px;border-radius:12px;background:#F4F7FB"><div class="small muted">${tit}</div><div style="font:700 24px var(--fd)">${val}</div><div class="small">${l1}</div><div class="small" style="color:${cor}">${l2}</div></div>`;
+  const linM=(g,un)=>{ const r=somaG(cfg,v,g), mm=metaG(cm,g)*dm, pj=dp>0?r/(dp-1+Math.max(.1,share(cfg.codigo,grupo(cm,g)[0]?.id,hmin(agoraHM()))))*dm:0; return box(g==='comb'?'⛽ Combustíveis':'🛒 Mix de produtos',fmtUc(r,un),mm?fmtP(r/mm)+' da meta do mês':'',`Projeção: <b>${fmtUc(pj,un)}</b>${mm?' ('+fmtP(pj/mm)+')':''}`,corP(mm?pj/mm:0)) };
+  /* dia: última parcial de hoje (se ainda não tem, mostra ontem) */
+  let dD=t, pD=ultimo(S.dias[cfg.codigo+'_'+t]); if(!pD){ dD=addDias(t,-1); pD=ultimo(S.dias[cfg.codigo+'_'+dD]) }
+  const cD=cfgMes(cfg,dD), vD=pD?calc(cD,pD.itens).v:zeros(cfg), fimD=pD?((pD.tipo==='fech'&&pD.turno===cfg.fechamentos.length-1)?1440:hmin(pD.h)):0;
+  const linD=(g,un)=>{ const r=somaG(cfg,vD,g), md=metaG(cD,g), sh=fimD>=1440?1:Math.max(.05,metaG(cD,g)?metaG(cD,g,c=>share(cfg.codigo,c.id,fimD))/metaG(cD,g):0), pj=fimD>=1440?r:r/sh; return box(g==='comb'?'⛽ Combustíveis':'🛒 Mix de produtos',fmtUc(r,un),md?fmtP(r/md)+' da meta do dia':'',fimD>=1440?'Dia fechado':`Projeção do dia: <b>${fmtUc(pj,un)}</b>${md?' ('+fmtP(pj/md)+')':''}`,corP(md?pj/md:0)) };
+  const tDia=pD?`${dD===t?'Hoje':'Ontem ('+dataBR(dD).slice(0,5)+')'} até ${esc(pD.h)}`:'Hoje: ainda sem parcial';
+  const d=document.createElement('div'); d.className='cartaoLogin'; d.innerHTML=`<div class="card" role="dialog" aria-label="Resumo das vendas"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Olá, ${esc(String(S.eu?.nome||'').split(' ')[0])}! ${esc(MESES_PT[+t.slice(5,7)-1])} até agora · ${esc(cfg.nome||'')}</h3><button class="btn alt sm" aria-label="Fechar">✕</button></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${linM('comb','L')}${linM('mix','R$')}</div>
+    <h4 style="margin:12px 0 0">📅 ${tDia} <span class="small muted">(posto inteiro, todos os plantões)</span></h4>
+    ${pD?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${linD('comb','L')}${linD('mix','R$')}</div>`:''}
+    <p class="small muted" style="margin:8px 0 0">Projeção do mês = se o posto continuar no mesmo ritmo até ${dataBR(fM)}. Projeção do dia = onde o dia termina no ritmo do posto.</p></div>`;
+  document.body.appendChild(d); const f=()=>d.remove(); d.querySelector('button').onclick=f; d.onclick=e=>{ if(e.target===d) f() };
+  /* 🚀 foguetes: cada categoria (e cada grupo) que já bateu a meta do dia ou do mês */
+  const bat=[]; const vM=v; cfg.categorias.forEach(c=>{ const mD=(cD.categorias.find(x=>x.id===c.id)||{}).meta||0, mMd=(cm.categorias.find(x=>x.id===c.id)||{}).meta||0;
+    if(pD&&mD>0&&(vD[c.id]||0)>=mD) bat.push(`${c.nome} – meta do dia batida!`); if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`${c.nome} – meta do mês batida!`) });
+  [['comb','Combustíveis'],['mix','Mix de produtos']].forEach(([g,n])=>{ if(pD&&metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)) bat.unshift(`${n} – meta do dia batida!`) });
+  foguetes(bat) }
+function foguetes(L){ L.slice(0,8).forEach((txt,i)=>setTimeout(()=>{ const e=document.createElement('div'); e.className='foguete'; e.style.top=(14+(i%4)*14)+'vh'; e.innerHTML=`<span class="fx">🏆 ${esc(txt)}</span><span class="corda"></span><span class="fr">🚀</span>`; document.body.appendChild(e); setTimeout(()=>e.remove(),4800) },600+i*1500)) }
 
 /* ---------- 2.29.0: menu do nome do posto (sair, trocar senha) e saída pela escala ---------- */
 function menuConta(ev){ ev&&ev.stopPropagation(); let m=$('#menuConta'); if(m){ m.remove(); return } m=document.createElement('div'); m.id='menuConta';
