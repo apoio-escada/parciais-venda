@@ -299,6 +299,9 @@ main,nav.tabs,header{transition:opacity .9s ease}
 .fogV .fr{position:relative;z-index:1}
 .fogV{width:max-content;max-width:96vw} .fogV .fx{font-size:min(24px,6.2vw)!important} .fogV.ouro .fx{font-size:min(28px,6.6vw)!important} .fogV .fx .l1,.fogV .fx .l2{white-space:nowrap}
 .fogV.nome .fx{background:linear-gradient(90deg,#0B4EA2,#1565C0)} .fogV.nome .fx .l1{font-size:1.15em!important;font-weight:900!important} .fogV.nome .fx .l2{font-size:.8em!important;font-weight:700!important}
+.fogV.col .fx{background:linear-gradient(90deg,#0B4EA2,#1565C0);padding:6px 14px 6px 6px}
+.fxCol{display:flex;align-items:center;gap:10px;text-align:left} .fxFoto{width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid #FFD700;background:#fff;color:#0B4EA2;font:800 24px/52px var(--fd);text-align:center;flex:none;display:block}
+.fxTx{display:flex;flex-direction:column;line-height:1.05} .fxLid{font-size:.55em;font-weight:600;opacity:.9} .fxNome{font-size:1.1em;font-weight:900} .fxMes{font-size:.62em;font-weight:800;color:#FFE066;white-space:normal;max-width:60vw}
 .mbGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;max-height:40vh;overflow:auto}
 .mbCard{text-align:center;background:#EAF7EE;border:1px solid #9BD3AE;border-radius:12px;padding:6px 4px} .mbCard .foto.mini{margin:0 auto 2px}
 .mbLid{font-size:11px;color:#5a6b7d;line-height:1.1} .mbNome{font:800 17px/1.1 var(--fd);color:#0E3D78} .mbOk{font:800 12px/1.2 var(--fd);color:#0B8A3A;letter-spacing:.3px} .mbCat{font-size:9.5px;color:#5a6b7d;line-height:1.15}
@@ -461,7 +464,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.52.0';
+const VERSAO='2.52.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3590,14 +3593,14 @@ async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${linM('comb','L')}${linM('mix','R$')}</div>
     <h4 style="margin:12px 0 0">📅 ${tDia} <span class="small muted">(posto inteiro, todos os plantões)</span></h4>
     ${pD?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${linD('comb','L')}${linD('mix','R$')}</div>`:''}
-    ${(()=>{ /* 2.52.0: colaboradores que já bateram a meta do MÊS – com a foto do líder */ const MB=mesBatidos(cfg,t); if(!MB.length) return '';
-      return `<h4 style="margin:12px 0 4px">🏅 Já bateram a meta do mês</h4><div class="mbGrade">${MB.map((x,i)=>`<div class="mbCard"><span data-mbf="${i}">${htmlFoto(null,x.lid,'foto mini')}</span><div class="mbLid">${esc(x.lid)}</div><div class="mbNome">${esc(x.nome)}</div><div class="mbOk">MÊS BATIDO</div><div class="mbCat">${esc(x.cats.join(' · '))}</div></div>`).join('')}</div>` })()}
     <p class="small muted" style="margin:8px 0 0">Projeção do mês = se o posto continuar no mesmo ritmo até ${dataBR(fM)}. Projeção do dia = onde o dia termina no ritmo do posto.</p></div>`;
   document.body.appendChild(d); const f=()=>d.remove(); d.querySelector('button').onclick=f; d.onclick=e=>{ if(e.target===d) f() };
-  try{ mesBatidos(cfg,t).forEach(async(x,i)=>{ if(!x.lidId) return; const src=await fotoDe(cfg.codigo,x.lidId); const sp=d.querySelector(`[data-mbf="${i}"]`); if(src&&sp) sp.innerHTML=htmlFoto(src,x.lid,'foto mini') }) }catch{}
   /* 🚀 2.51.0: no login só os foguetes do MÊS já batido (posto em ouro e cada categoria); os do DIA sobem quando a parcial do dia atual é enviada (fogDia) */
   const bat=[]; const vM=v; cfg.categorias.forEach(c=>{ const mMd=(cm.categorias.find(x=>x.id===c.id)||{}).meta||0; if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`Meta do *MÊS* batida\n${c.nome}`) });
   [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`Meta do *MÊS* batida\nPOSTO – ${n}`,ouro:true}) });
+  /* 2.52.1: cada colaborador que já bateu a meta do MÊS ganha foguete com a foto do líder: "Jackson / ADRIANO / MÊS CAR CARE" (depois do posto, antes das categorias) */
+  if(!S._semFog){ const MB=mesBatidos(cfg,t); if(MB.length){ const fts={}; try{ await comTempo(Promise.all([...new Set(MB.map(x=>x.lidId).filter(Boolean))].map(async id=>{ fts[id]=await fotoDe(cfg.codigo,id) })),4000) }catch{}
+    const nO=bat.filter(x=>typeof x==='object').length; bat.splice(nO,0,...MB.map(x=>({col:true,lid:x.lid,nome:x.nome,cats:x.cats,foto:fts[x.lidId]||null}))) } }
   if(!S._semFog) foguetes(bat); S._semFog=false; atualizarTrofeus() }
 /* 2.52.0: colaboradores que já bateram a meta do MÊS (combustíveis somados ou qualquer categoria do mix), com o líder deles */
 function mesBatidos(cfg,t){ try{ const m0=t.slice(0,8)+'01', fm=fimMes(m0), cm=cfgMes(cfg,t), comb=grupo(cm,'comb').map(c=>c.id), ag=colabAgg(cfg,m0,t), out=[];
@@ -3621,8 +3624,8 @@ function fogDia(cod,d){ try{ if(d!==hojeReal()) return; const cfg=cfgDe(cod); if
     if(bt.length) L.push({txt:`${String(k.nome||ag[vd].nome||'').trim().split(/\s+/)[0].toUpperCase()}\nBATEU ${bt.join(' · ')}`,nome:true}) }
   lsSet('fogVisto',JSON.stringify({d,k:vis})); L.push(...Lc); if(L.length) foguetes(L) }catch(e){ console.error(e) } }
 function foguetes(L){ L=L.slice(0,20); if(!L.length) return; const IV=L.length>6?2600:3500; torcida(600+L.length*IV+6000);
-  const xs=innerWidth<700?[50,50,50,50,50,50]:[50,28,72,38,62,50]; L.forEach((it,i)=>setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':'')+(it&&it.nome?' nome':''); e.style.left=xs[i%xs.length]+'vw';
-    e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">${(()=>{ const [a,b]=String(txt).split('\n'), f=x=>esc(x).replace(/\*([^*]+)\*/g,'<b class="dst">$1</b>'); return `<span class="l1">${ouro?"🏆🏆 ":it&&it.nome?"⭐ ":"🏆 "}${f(a)}</span>${b?`<span class="l2">${f(b)}</span>`:''}` })()}</span>${ouro?`<span class="brilhos">${["✨","⭐","✨","🌟","✨","⭐"].map((b,k)=>`<i style="left:${[0,85,10,90,40,60][k]}%;top:${[5,10,40,45,80,85][k]}%;animation-delay:${k*.15}s">${b}</i>`).join("")}</span>`:""}`; document.body.appendChild(e);
+  const xs=innerWidth<700?[50,50,50,50,50,50]:[50,28,72,38,62,50]; L.forEach((it,i)=>setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':'')+(it&&it.nome?' nome':'')+(it&&it.col?' col':''); e.style.left=xs[i%xs.length]+'vw';
+    e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">${it&&it.col?`<span class="fxCol">${htmlFoto(it.foto,it.lid,'fxFoto')}<span class="fxTx"><span class="fxLid">${esc(it.lid)}</span><span class="fxNome">${esc(it.nome)}</span><span class="fxMes">MÊS ${esc(it.cats.join(' · '))}</span></span></span>`:(()=>{ const [a,b]=String(txt).split('\n'), f=x=>esc(x).replace(/\*([^*]+)\*/g,'<b class="dst">$1</b>'); return `<span class="l1">${ouro?"🏆🏆 ":it&&it.nome?"⭐ ":"🏆 "}${f(a)}</span>${b?`<span class="l2">${f(b)}</span>`:''}` })()}</span>${ouro?`<span class="brilhos">${["✨","⭐","✨","🌟","✨","⭐"].map((b,k)=>`<i style="left:${[0,85,10,90,40,60][k]}%;top:${[5,10,40,45,80,85][k]}%;animation-delay:${k*.15}s">${b}</i>`).join("")}</span>`:""}`; document.body.appendChild(e);
     setTimeout(()=>e.classList.add('forte'),9000*.30); setTimeout(()=>e.remove(),9300) },600+i*IV)) }
 /* torcida (sombras de pessoas pulando) e fogos no rodapé enquanto os foguetes sobem */
 function torcida(ms){ $('#torcida')?.remove(); const W=1200, n=16; let g='';
