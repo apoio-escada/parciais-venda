@@ -297,8 +297,10 @@ main,nav.tabs,header{transition:opacity .9s ease}
 .fogV .fr{font-size:58px;line-height:1;transform:rotate(-45deg);filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
 .fogV .ch{font-size:30px;line-height:1;margin-top:-8px;transform:rotate(180deg);animation:chama .12s infinite alternate;transform-origin:50% 50%;position:relative;z-index:0}
 .fogV .fr{position:relative;z-index:1}
+.fogV{width:max-content;max-width:96vw} .fogV .fx{font-size:min(24px,6.2vw)!important} .fogV.ouro .fx{font-size:min(28px,6.6vw)!important} .fogV .fx .l1,.fogV .fx .l2{white-space:nowrap}
+.fogV .fx .l1{display:block;font-size:.72em;font-weight:700;opacity:.95} .fogV .fx .l2{display:block;font-size:1.08em;font-weight:900;line-height:1.1} .fogV .fx .dst{font-weight:900;text-decoration:underline;text-underline-offset:3px}
 .fogV .corda{height:26px;border-left:3px dashed #8a8a8a}
-.fogV .fx{background:linear-gradient(90deg,#0DA537,#13A84A);color:#fff;font:700 24px var(--fd,Arial);padding:8px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3);border:2px solid #fff;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.fogV .fx{background:linear-gradient(90deg,#0DA537,#13A84A);color:#fff;font:700 24px var(--fd,Arial);padding:8px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3);border:2px solid #fff;white-space:normal;text-align:center;max-width:86vw;overflow-wrap:anywhere;line-height:1.15}
 @keyframes chama{0%{transform:rotate(180deg) scale(.85,.8) translate(-1px,0)}100%{transform:rotate(180deg) scale(1.15,1.4) translate(1px,-3px)}}
 @keyframes sobeFog{0%{transform:translate(-50%,100%);animation-timing-function:cubic-bezier(.2,.6,.35,1)}
  30%{transform:translate(-50%,-48vh)}
@@ -455,7 +457,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.49.4';
+const VERSAO='2.49.5';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3581,12 +3583,12 @@ async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE
   document.body.appendChild(d); const f=()=>d.remove(); d.querySelector('button').onclick=f; d.onclick=e=>{ if(e.target===d) f() };
   /* 🚀 foguetes: cada categoria (e cada grupo) que já bateu a meta do dia ou do mês */
   const bat=[]; const vM=v; cfg.categorias.forEach(c=>{ const mD=(cD.categorias.find(x=>x.id===c.id)||{}).meta||0, mMd=(cm.categorias.find(x=>x.id===c.id)||{}).meta||0;
-    if(pD&&mD>0&&(vD[c.id]||0)>=mD) bat.push(`${c.nome} – meta ${dD===t?'do dia':'de ontem'} batida!`); if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`${c.nome} – meta do mês batida!`) });
-  [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`POSTO – ${n}: meta do MÊS batida!`,ouro:true}); if(pD&&metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)) bat.splice(bat.filter(x=>typeof x==='object').length,0,`POSTO – ${n}: meta ${dD===t?'do dia':'de ontem'} batida!`) });
+    if(pD&&mD>0&&(vD[c.id]||0)>=mD) bat.push(`Meta ${dD===t?'do *DIA*':'de *ONTEM*'} batida\n${c.nome}`); if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`Meta do *MÊS* batida\n${c.nome}`) });
+  [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`Meta do *MÊS* batida\nPOSTO – ${n}`,ouro:true}); if(pD&&metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)) bat.splice(bat.filter(x=>typeof x==='object').length,0,`Meta ${dD===t?'do *DIA*':'de *ONTEM*'} batida\nPOSTO – ${n}`) });
   foguetes(bat); atualizarTrofeus() }
 function foguetes(L){ L=L.slice(0,6); if(!L.length) return; torcida(600+L.length*3500+6000);
-  const xs=[50,28,72,38,62,50]; L.forEach((it,i)=>setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':''); e.style.left=xs[i%xs.length]+'vw';
-    e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">${ouro?"🏆🏆 ":"🏆 "}${esc(txt)}</span>${ouro?`<span class="brilhos">${["✨","⭐","✨","🌟","✨","⭐"].map((b,k)=>`<i style="left:${[0,85,10,90,40,60][k]}%;top:${[5,10,40,45,80,85][k]}%;animation-delay:${k*.15}s">${b}</i>`).join("")}</span>`:""}`; document.body.appendChild(e);
+  const xs=innerWidth<700?[50,50,50,50,50,50]:[50,28,72,38,62,50]; L.forEach((it,i)=>setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':''); e.style.left=xs[i%xs.length]+'vw';
+    e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">${(()=>{ const [a,b]=String(txt).split('\n'), f=x=>esc(x).replace(/\*([^*]+)\*/g,'<b class="dst">$1</b>'); return `<span class="l1">${ouro?"🏆🏆 ":"🏆 "}${f(a)}</span>${b?`<span class="l2">${f(b)}</span>`:''}` })()}</span>${ouro?`<span class="brilhos">${["✨","⭐","✨","🌟","✨","⭐"].map((b,k)=>`<i style="left:${[0,85,10,90,40,60][k]}%;top:${[5,10,40,45,80,85][k]}%;animation-delay:${k*.15}s">${b}</i>`).join("")}</span>`:""}`; document.body.appendChild(e);
     setTimeout(()=>e.classList.add('forte'),9000*.30); setTimeout(()=>e.remove(),9300) },600+i*3500)) }
 /* torcida (sombras de pessoas pulando) e fogos no rodapé enquanto os foguetes sobem */
 function torcida(ms){ $('#torcida')?.remove(); const W=1200, n=16; let g='';
