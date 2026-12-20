@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.19.0'; // 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
+const VERSAO='1.20.0'; // 19/12/2026: economia do app do Banho em Relatórios (banhoEconomia, banhoCfg; líder, gerente, auditoria e admin). Antes: 1.19.0 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
 const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista','auditoria','financeiro'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -108,6 +108,8 @@ function acao_(b){ const A=b.action;
   if(A==='chatLer') return chatLer_(a,b);
   if(A==='tarefaStatus') return tarefaStatus_(a,b);
   if(A==='appsVis') return appsVis_(a);
+  if(A==='banhoEconomia') return banhoEconomia_(a,b);
+  if(A==='banhoCfg') return banhoCfg_(a,b);
   if(A==='chatEnviar') return chatEnviar_(a,b);
   if(A==='anexos'){ pode_(a,b.posto); const L=linhas_('Anexos').filter(function(r){ return String(r[1])===String(b.posto); }).slice(-(Math.min(Number(b.max)||20,100))).reverse();
     return L.map(function(r){ return {em:String(r[0]),quem:String(r[2]),papel:String(r[3]),tipo:String(r[4]),arquivo:String(r[5]),resumo:String(r[6])}; }); }
@@ -605,3 +607,18 @@ function loginExcluir_(posto,codigo){
   return luTrava_(()=>{ const r=luLinhaSenha_(codigo,false); if(r) luAba_('LoginSenhas').deleteRow(r._l);
     luApagarSessoes_(x=>x.Codigo.toLowerCase()===codigo.toLowerCase()); log_('loginExcluir',posto,codigo); return true; });
 }
+
+/* ===== 1.20.0: economia do app Resgate Banho (só leitura, com a chave gerada no Banho) ===== */
+function banhoPode_(a){ if(a.admin||a.papel==='gerente'||a.papel==='lider'||a.papel==='auditoria'||/LIDER|GERENTE/.test(semAc_(a.funcao))) return;
+  throw erro_('Só líder, gerente, auditoria ou administrador vê a economia do banho.','perm'); }
+function banhoUrl_(){ const u=PR().getProperty('BANHO_URL'); if(u) return u;
+  try{ const js=UrlFetchApp.fetch('https://apoio-escada.github.io/resgate-banho/config.js',{muteHttpExceptions:true}).getContentText(); const m=/API_URL\s*:\s*'([^']+)'/.exec(js); if(m) return m[1]; }catch(e){} return ''; }
+function banhoEconomia_(a,b){ banhoPode_(a); const k=PR().getProperty('BANHO_CHAVE');
+  if(!k) throw erro_('O Parciais ainda não está ligado ao Banho. O administrador cola aqui a chave do Banho (Banho › Economia › Chave do Parciais).','cfg');
+  const u=banhoUrl_(); if(!u) throw erro_('Não achei o endereço do servidor do Banho.');
+  const r=UrlFetchApp.fetch(u,{method:'post',contentType:'text/plain',payload:JSON.stringify({acao:'economia_externa',chave:k,de:String(b.de||''),ate:String(b.ate||'')}),muteHttpExceptions:true,followRedirects:true});
+  let j=null; try{ j=JSON.parse(r.getContentText()); }catch(e){ throw erro_('O servidor do Banho não respondeu. Tente de novo.'); }
+  if(!j.ok) throw erro_(j.erro||'O Banho recusou a consulta.', /chave/i.test(j.erro||'')?'cfg':''); return j; }
+function banhoCfg_(a,b){ admin_(a); if(b.chave!==undefined){ const c=String(b.chave||'').trim(); if(c) PR().setProperty('BANHO_CHAVE',c); else PR().deleteProperty('BANHO_CHAVE'); }
+  if(b.url!==undefined){ const u=String(b.url||'').trim(); if(u&&!/^https:\/\/script\.google\.com\//.test(u)) throw erro_('Endereço inválido.'); if(u) PR().setProperty('BANHO_URL',u); else PR().deleteProperty('BANHO_URL'); }
+  return {ligado:!!PR().getProperty('BANHO_CHAVE')}; }
