@@ -283,8 +283,8 @@ section.blk[data-per]{position:relative} section.blk[data-per]::after{content:at
 
 /* 2.46.0: abertura – ao entrar, a marca aparece inteira na frente e afunda até virar o fundo */
 #fundoMP.intro{z-index:9999}
-#fundoMP.anim .mp{animation:mpIntro 2.6s cubic-bezier(.2,.75,.25,1) forwards}
-#fundoMP.anim svg.mais{animation:mpMais 2.6s cubic-bezier(.2,.75,.25,1) forwards}
+#fundoMP.anim .mp{animation:mpIntro var(--introT,2.6s) cubic-bezier(.2,.75,.25,1) forwards}
+#fundoMP.anim svg.mais{animation:mpMais var(--introT,2.6s) cubic-bezier(.2,.75,.25,1) forwards}
 @keyframes mpIntro{0%{opacity:0;transform:translate(-50%,-50%) skewX(-8deg) scale(1.7);filter:blur(6px)}
  16%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.06);filter:blur(0)}
  50%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.02)}
@@ -419,7 +419,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.46.0';
+const VERSAO='2.46.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1878,6 +1878,8 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
    <details><summary><b>Quem fala no grupo RH do chat</b> (${(ED.chatRH||[]).length})</summary><p class="small muted">No grupo RH só falam o gerente, quem tem a função RH e quem você marcar.</p><div style="max-height:220px;overflow:auto">${(ED.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>`<label class="ck" style="display:block"><input type="checkbox" data-crh="${esc(k.cod)}" ${(ED.chatRH||[]).map(String).includes(String(k.cod))?'checked':''} ${dis}> ${esc(nomeKc(k))} <span class="small muted">${esc(k.funcao||'')}</span></label>`).join('')}</div></details>
    <p class="small"><a href="chat.html" target="_blank">💬 Abrir o chat</a></p></div>`;
   h+=`<div class="card" id="cardDest"><h3>Mensagens: para onde vão por e-mail</h3><div class="grid2">${Object.entries({gerente:'Gerente',pista:'Pista',triagem:'Triagem',lideres:'Líderes'}).map(([k,n])=>`<label class="f">${n} (e-mails separados por vírgula)<input data-de="${k}" value="${esc(ED.destinos?.[k]?.email??(k==='pista'?ED.emailPista||'':''))}"></label>`).join('')}</div><p class="small muted">Quem recebe no app: o usuário com aquele papel. O e-mail leva também as fotos.</p></div>`; }
+  h+=`<div class="card"><h3 style="margin:0 0 4px">🎬 Abertura ao entrar</h3><p class="small muted">A marca + PICHILAU aparece na frente e afunda até o fundo. Vale para todos deste posto a partir da próxima entrada. 0 = sem abertura.</p>
+    <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="margin:0;max-width:220px">Duração (segundos)<input type="number" id="ajIntroSeg" min="0" max="15" step="0.5" value="${ED.introSeg??2.6}"></label><button class="btn alt sm" id="ajIntroVer" type="button">▶ Ver agora</button></div></div>`;
   h+=`<div class="card"><h3 style="margin:0 0 4px">🖼 Imagem da parcial (WhatsApp)</h3><p class="small muted">Última coluna da imagem durante o dia (no fechamento ela não aparece).</p>
     <div class="grid2"><label class="f">Última coluna<select id="ajImgProj"><option value="emoji" ${ED.imgProj!=='nao'?'selected':''}>Emojis da projeção (sem título, até 2 emojis)</option><option value="nao" ${ED.imgProj==='nao'?'selected':''}>Não mostrar (só a % da meta do dia)</option></select></label>
     <label class="ck" style="align-self:end;margin-bottom:10px"><input type="checkbox" id="ajImgEmoDia" ${ED.imgEmojiDia?'checked':''}> Emoji também na coluna "% META DIA"</label></div>
@@ -2023,7 +2025,8 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
   on('#btNovoP',async()=>{ const r=await dialogo(`<h3>Novo posto</h3><label class="f">Código no B2Click<input id="dC" inputmode="numeric"></label><label class="f">Nome<input id="dN"></label><p class="small muted">Começa com as categorias, metas e horários do posto ${esc(ED.codigo)}. Ajuste depois.</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Cadastrar',ler:d=>({c:$('#dC',d).value.trim(),n:$('#dN',d).value.trim()})}]);
     if(!r||!r.c) return; if(S.cfgs[r.c]) return toast('Esse código já existe'); const c=JSON.parse(JSON.stringify(S.cfgs[ED.codigo])); c.codigo=r.c;c.nome=r.n;c.lideres=[];
     await Store.salvarCfg(c);S.cfgs[c.codigo]=c;S.posto=c.codigo;lsSet('posto',c.codigo);ED=null;preencherPostos();toast('Posto cadastrado');vAjustes() });
-  on('#btSalvarAj',async e=>{ lerCampos(el); const b=e.currentTarget; if($('#ajImgProj',el)){ ED.imgProj=$('#ajImgProj',el).value; ED.imgEmojiDia=$('#ajImgEmoDia',el).checked }
+  on('#ajIntroVer',()=>introMP(parseFloat($('#ajIntroSeg',el)?.value)||2.6));
+  on('#btSalvarAj',async e=>{ lerCampos(el); const b=e.currentTarget; if($('#ajImgProj',el)){ ED.imgProj=$('#ajImgProj',el).value; ED.imgEmojiDia=$('#ajImgEmoDia',el).checked } if($('#ajIntroSeg',el)){ const v=parseFloat($('#ajIntroSeg',el).value); ED.introSeg=isFinite(v)?Math.max(0,Math.min(15,v)):2.6; lsSet('introSeg',String(ED.introSeg)) }
     if(ED.fechamentos.some(f=>!f)) return toast('Preencha todos os horários');
     const ord=[...ED.fechamentos].sort(); if(ord.join()!==ED.fechamentos.join()){ED.fechamentos=ord}
     ED.categorias.forEach(c=>c.un=c.grupo==='comb'?'L':'R$'); ED.setores={...setoresConhecidos(ED)}; ED.produtosComb=produtosConhecidos(ED);
@@ -2154,7 +2157,7 @@ async function iniciar(){
   if(window.API_URL){ S.mode='api'; S.eu=await api('login').catch(()=>new Promise(r=>setTimeout(r,2500)).then(()=>api('login'))).catch(e=>({erro:e}));
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
-  try{ introMP(); S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>{ try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } },4500) }catch(e){ if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
+  try{ introMP(); S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); try{ const ci=cfgDe(lsGet('posto')||S.posto)||Object.values(S.cfgs||{})[0]; if(ci&&ci.introSeg!=null) lsSet('introSeg',String(ci.introSeg)) }catch{} setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>{ try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } },4500) }catch(e){ if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
   S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
@@ -3426,9 +3429,10 @@ function ajustarGradeInicio(){ const g=$('#v-inicio .blkgrid'); if(!g) return; c
 addEventListener('resize',()=>{ clearTimeout(window._agT); window._agT=setTimeout(ajustarGradeInicio,150) });
 
 /* 2.46.0: abertura da marca (uma vez por entrada) */
-function introMP(){ try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const ch=String(S.eu?.codigo||'x'); if(sessionStorage.getItem('pv_intro')===ch) return; sessionStorage.setItem('pv_intro',ch) }catch{}
-  const f=$('#fundoMP'); if(!f) return; f.classList.remove('anim','intro'); void f.offsetWidth; f.classList.add('intro','anim'); document.body.classList.add('introOn');
-  setTimeout(()=>{ f.classList.remove('intro'); document.body.classList.remove('introOn') },1700); setTimeout(()=>f.classList.remove('anim'),2700) }
+function introMP(forcaT){ if(forcaT==null){ try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const ch=String(S.eu?.codigo||'x'); if(sessionStorage.getItem('pv_intro')===ch) return; sessionStorage.setItem('pv_intro',ch) }catch{} }
+  const T=Math.max(0,Math.min(15,forcaT!=null?+forcaT:(parseFloat(lsGet('introSeg')??'2.6')||0))); if(!T) return;
+  const f=$('#fundoMP'); if(!f) return; f.style.setProperty('--introT',T+'s'); f.classList.remove('anim','intro'); void f.offsetWidth; f.classList.add('intro','anim'); document.body.classList.add('introOn');
+  setTimeout(()=>{ f.classList.remove('intro'); document.body.classList.remove('introOn') },T*650); setTimeout(()=>f.classList.remove('anim'),T*1000+100) }
 /* ---------- 2.29.0: nomes sem confusão (primeiro nome + o sobrenome que difere) ---------- */
 const _nmCache={};
 function nomeK(k){ if(!k) return ''; const nome=String(k.nome||'').trim(), P=nome.split(/\s+/); if(!k.cod) return P.slice(0,2).join(' ');
