@@ -403,7 +403,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.44.0';
+const VERSAO='2.45.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1507,19 +1507,24 @@ const FONT='"Barlow Condensed","Arial Narrow",Arial,sans-serif';
 const fontes=()=>!document.fonts?Promise.resolve():Promise.race([Promise.all(['700 30px','600 26px','500 26px'].map(f=>document.fonts.load(f+' "Barlow Condensed"'))).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
 function caber(g,txt,maxW,peso,tam){ let t=tam; do{ g.font=`${peso} ${t}px ${FONT}`; if(g.measureText(txt).width<=maxW) break; t--; }while(t>12); }
 function imgParcial(cfg,posto,data,p){ const v=calc(cfg,p.itens).v; const fim=(p.tipo==='fech'&&p.turno===cfg.fechamentos.length-1)?1440:hmin(p.h);
-  const W=1080, ac=fim<1440, X=ac?[18,290,470,660,820,940,1062]:[18,330,540,760,960,1062], NX=X.length-1, RH=50; const comb=grupo(cfg,'comb'), mix=grupo(cfg,'mix');
-  const H=150+RH*(comb.length+mix.length+3)+30+200+40; const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const modo=cfg.imgProj||'pct', emoD=!!cfg.imgEmojiDia, ac=fim<1440&&modo!=='nao', emo=ac&&modo==='emoji';
+  const W=1080, X=emo?[18,290,480,680,850,970,1062]:ac?[18,290,470,660,820,940,1062]:emoD?[18,300,500,700,880,1062]:[18,330,540,760,960,1062], NX=X.length-1, RH=50;
+  const EMOF='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif', emoP=p=>p>=1.3?'🚀🎆':p>=1.2?'🚀🚀':p>=1.1?'🏆🚀':p>=1?'😎🚀':p>=.9?'💪😃':p>=.7?'😬':'😰🆘';
+  const celEmo=(x0,x1,y,em,{bg,centro=true}={})=>{ if(bg){g.fillStyle=bg;g.fillRect(x0,y,x1-x0,RH)} g.strokeStyle='#5c5c5c';g.lineWidth=1.5;g.strokeRect(x0,y,x1-x0,RH); g.font=`${centro?30:24}px ${EMOF}`; g.textAlign=centro?'center':'left'; g.textBaseline='middle'; g.fillText(em,centro?(x0+x1)/2:x0+8,y+RH/2+1) }; const comb=grupo(cfg,'comb'), mix=grupo(cfg,'mix');
+  const H=150+RH*(comb.length+mix.length+3)+30+200+40+((emo||emoD)?28:0); const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,W,H);
   const cel=(x0,x1,y,txt,{bg,cor='#111',al='right',b=true,tam=30}={})=>{ if(bg){g.fillStyle=bg;g.fillRect(x0,y,x1-x0,RH)} g.strokeStyle='#5c5c5c';g.lineWidth=1.5;g.strokeRect(x0,y,x1-x0,RH); if(txt==null)return; g.fillStyle=cor;caber(g,txt,x1-x0-20,b?700:500,tam);g.textBaseline='middle'; g.textAlign=al; g.fillText(txt,al==='right'?x1-10:x0+10,y+RH/2+1) };
   g.fillStyle='#0DA537';g.fillRect(X[0],14,W-36,104); g.fillStyle='#fff';caber(g,('POSTO '+(cfg.nome||'')).toUpperCase().replace('POSTO POSTO','POSTO'),620,700,46);g.textAlign='left';g.textBaseline='alphabetic';g.fillText(('POSTO '+(cfg.nome||'')).toUpperCase().replace('POSTO POSTO','POSTO'),X[0]+20,66);
   g.font=`600 27px ${FONT}`;g.textAlign='right';g.fillText(`${dataBR(data)} ${p.h}`,W-36,58); g.textAlign='left';g.font=`500 26px ${FONT}`;
   g.fillText(`Enviado por: ${p.lider?.nome||'–'}   |   ${p.tipo==='fech'?'Fechamento do turno '+cfg.fechamentos[p.turno]:'Parcial de acompanhamento'}`,X[0]+20,104);
-  let y=132; const hd=['','REALIZADO','META DIÁRIA','DIFERENÇA','% META DIA',...(ac?['% PROJ. DIA']:[])];
+  let y=132; const hd=['','REALIZADO','META DIÁRIA','DIFERENÇA','% META DIA',...(ac?[emo?'':'% PROJ. DIA']:[])];
   hd.forEach((t,i)=>cel(X[i],X[i+1],y,t,{bg:'#3A6FD8',cor:'#fff',al:'left',tam:i>=4?20:(ac?24:28)})); y+=RH;
   const lin=(nome,r,m,un,bg,cor,ma)=>{ const pc=ma?r/ma:0; cel(X[0],X[1],y,nome,{bg,cor,al:'left'}); cel(X[1],X[2],y,un==='L'?fmtL(r):fmtR(r),{bg,cor}); cel(X[2],X[3],y,un==='L'?fmtL(m):fmtR(m),{bg,cor});
     const df=r-m, forte=cor==='#fff'; cel(X[3],X[4],y,(df<0?'-':'')+(un==='L'?fmtL(Math.abs(df)):fmtR(Math.abs(df))),{bg:df>=0?'#C9EFC6':bg,cor:df>=0?'#0B7A24':forte?'#fff':'#E0201B'});
     cel(X[4],X[5],y,fmtP(pc),{bg:pc>=1?'#C9EFC6':pc>=.9?'#FFE2A8':'#FFD0CC',cor:pc>=1?'#0B7A24':pc>=.9?'#9A5B00':'#C01712'});
-    if(ac){ const pp=pjI(nome,r,m); cel(X[5],X[6],y,pp==null?'–':fmtP(pp),{bg:pp==null?'#fff':pp>=1?'#C9EFC6':pp>=.9?'#FFE2A8':'#FFD0CC',cor:pp==null?'#111':pp>=1?'#0B7A24':pp>=.9?'#9A5B00':'#C01712'}) } y+=RH };
+    if(emoD&&ma){ g.font=`24px ${EMOF}`; g.textAlign='left'; g.textBaseline='middle'; g.fillText(emoP(pc),X[4]+6,y+RH/2+1) }
+    if(emo){ const pp=pjI(nome,r,m); celEmo(X[5],X[6],y,pp==null?'':emoP(pp),{bg:pp==null?'#fff':pp>=1?'#C9EFC6':pp>=.9?'#FFE2A8':'#FFD0CC'}) }
+    else if(ac){ const pp=pjI(nome,r,m); cel(X[5],X[6],y,pp==null?'–':fmtP(pp),{bg:pp==null?'#fff':pp>=1?'#C9EFC6':pp>=.9?'#FFE2A8':'#FFD0CC',cor:pp==null?'#111':pp>=1?'#0B7A24':pp>=.9?'#9A5B00':'#C01712'}) } y+=RH };
   const shN={}; comb.concat(mix).forEach(c=>shN[c.nome]=share(posto,c.id,fim)); shN['Combustíveis']=metaG(cfg,'comb')?metaG(cfg,'comb',c=>share(posto,c.id,fim))/metaG(cfg,'comb'):0; shN['Mix Produtos']=metaG(cfg,'mix')?metaG(cfg,'mix',c=>share(posto,c.id,fim))/metaG(cfg,'mix'):0;
   function pjI(nome,r,m){ const sh=shN[nome]; return m&&sh>0.02?(r||0)/sh/m:null }
   comb.forEach(c=>lin(c.nome,v[c.id],c.meta,'L','#E4F1E2','#111',c.meta));
@@ -1532,7 +1537,8 @@ function imgParcial(cfg,posto,data,p){ const v=calc(cfg,p.itens).v; const fim=(p
     [[X[2],xm,'GASOLINA COMUM','#3A6FD8'],[xm,X[NX],'GASOLINA DURAMAIS','#0DA537']].forEach(([a,b,t,bg])=>{g.fillStyle=bg;g.fillRect(a,y,b-a,70);g.strokeRect(a,y,b-a,70);g.fillStyle='#fff';caber(g,t,b-a-20,700,28);g.textAlign='left';g.fillText(t,a+10,y+36)});
     const yy=y+70; [[X[2],xm,fmtN(c1,2)],[xm,X[NX],fmtN(c2,2)]].forEach(([a,b,t])=>{g.fillStyle='#fff';g.fillRect(a,yy,b-a,sv);g.strokeRect(a,yy,b-a,sv);g.fillStyle='#111';g.font=`700 30px ${FONT}`;g.textAlign='left';g.fillText(t,a+10,yy+sv/2)});
     g.fillStyle='#C8561B';g.fillRect(X[2],yy+sv,X[NX]-X[2],R0);g.strokeRect(X[2],yy+sv,X[NX]-X[2],R0);g.fillStyle='#fff';g.font=`700 34px ${FONT}`;g.textAlign='center';g.fillText(fmtN(pc*100,2)+'%',(X[2]+X[NX])/2,yy+sv+R0/2);g.textAlign='left'; y+=170; }
-  g.fillStyle='#777';g.font=`500 20px ${FONT}`;g.textAlign='left';g.textBaseline='alphabetic';g.fillText(`${p.obs?'Obs: '+p.obs+' · ':''}Relatório B2Click ${p.fonte==='pdf'?'(PDF)':'(planilha)'} · % = realizado ÷ meta do dia inteiro${ac?' · % proj. = onde o dia termina no ritmo do posto':''}`,X[0],H-14);
+  g.fillStyle='#777';g.font=`500 20px ${FONT}`;g.textAlign='left';g.textBaseline='alphabetic';g.fillText(`${p.obs?'Obs: '+p.obs+' · ':''}Relatório B2Click ${p.fonte==='pdf'?'(PDF)':'(planilha)'} · % = realizado ÷ meta do dia inteiro${ac?(emo?' · última coluna = onde o dia termina no ritmo do posto':' · % proj. = onde o dia termina no ritmo do posto'):''}`,X[0],(emo||emoD)?H-42:H-14);
+  if(emo||emoD){ g.font=`500 19px ${FONT}`; g.fillText('🚀🎆 130%+ · 🚀🚀 120–129% · 🏆🚀 110–119% · 😎🚀 100–109% · 💪😃 90–99% · 😬 70–89% · 😰🆘 menos de 70%',X[0],H-14) }
   return cv }
 function imgTabela(titulo,sub,cols,linhas){ /* cols:[{t,w}] linhas:[{cel:[[txt,txt2,cor]],tipo}] */
   const W=Math.max(1080,cols.reduce((a,c)=>a+c.w,0)+36), RH=62, H=140+RH*(linhas.length+1)+40; const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
@@ -1856,6 +1862,10 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
    <details><summary><b>Quem fala no grupo RH do chat</b> (${(ED.chatRH||[]).length})</summary><p class="small muted">No grupo RH só falam o gerente, quem tem a função RH e quem você marcar.</p><div style="max-height:220px;overflow:auto">${(ED.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>`<label class="ck" style="display:block"><input type="checkbox" data-crh="${esc(k.cod)}" ${(ED.chatRH||[]).map(String).includes(String(k.cod))?'checked':''} ${dis}> ${esc(nomeKc(k))} <span class="small muted">${esc(k.funcao||'')}</span></label>`).join('')}</div></details>
    <p class="small"><a href="chat.html" target="_blank">💬 Abrir o chat</a></p></div>`;
   h+=`<div class="card" id="cardDest"><h3>Mensagens: para onde vão por e-mail</h3><div class="grid2">${Object.entries({gerente:'Gerente',pista:'Pista',triagem:'Triagem',lideres:'Líderes'}).map(([k,n])=>`<label class="f">${n} (e-mails separados por vírgula)<input data-de="${k}" value="${esc(ED.destinos?.[k]?.email??(k==='pista'?ED.emailPista||'':''))}"></label>`).join('')}</div><p class="small muted">Quem recebe no app: o usuário com aquele papel. O e-mail leva também as fotos.</p></div>`; }
+  h+=`<div class="card"><h3 style="margin:0 0 4px">🖼 Imagem da parcial (WhatsApp)</h3><p class="small muted">Última coluna da imagem durante o dia (no fechamento ela não aparece).</p>
+    <div class="grid2"><label class="f">Última coluna<select id="ajImgProj"><option value="pct" ${(ED.imgProj||'pct')==='pct'?'selected':''}>% projeção do dia (número)</option><option value="emoji" ${ED.imgProj==='emoji'?'selected':''}>Emojis da projeção (sem título, até 2 emojis)</option><option value="nao" ${ED.imgProj==='nao'?'selected':''}>Não mostrar (só a % da meta do dia)</option></select></label>
+    <label class="ck" style="align-self:end;margin-bottom:10px"><input type="checkbox" id="ajImgEmoDia" ${ED.imgEmojiDia?'checked':''}> Emoji também na coluna "% META DIA"</label></div>
+    <p class="small muted">Emojis: 🚀🎆 130%+ · 🚀🚀 120–129% · 🏆🚀 110–119% · 😎🚀 100–109% · 💪😃 90–99% · 😬 70–89% · 😰🆘 menos de 70%. Salve em "Salvar alterações".</p></div>`;
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Horários de fechamento</h3>${aplicar('fechamentos')}</div><p class="small muted">Relatório nesses horários fecha o turno do líder. Os outros são acompanhamento.</p>
    <div class="row">${ED.fechamentos.map((f,i)=>`<input type="time" data-fe="${i}" value="${f}" ${dis} style="padding:9px;border:1.5px solid var(--line);border-radius:9px;background:var(--card)">`).join('')}${ro?'':'<button class="btn alt sm" id="feMais">+ horário</button>'+(ED.fechamentos.length>1?'<button class="btn alt sm" id="feMenos">− último</button>':'')}</div></div>`;
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Líderes</h3>${aplicar('lideres')}</div><label class="ck" style="margin:6px 0"><input type="checkbox" id="lPorH" ${ED.vendaPorHorario?'checked':''} ${dis}> <b>Venda e meta do líder pelo horário do plantão</b></label>
@@ -1997,7 +2007,7 @@ function ligarAjustes(el,ro){ if(ro) return; if($('#usuBox')) cardUsuarios($('#u
   on('#btNovoP',async()=>{ const r=await dialogo(`<h3>Novo posto</h3><label class="f">Código no B2Click<input id="dC" inputmode="numeric"></label><label class="f">Nome<input id="dN"></label><p class="small muted">Começa com as categorias, metas e horários do posto ${esc(ED.codigo)}. Ajuste depois.</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Cadastrar',ler:d=>({c:$('#dC',d).value.trim(),n:$('#dN',d).value.trim()})}]);
     if(!r||!r.c) return; if(S.cfgs[r.c]) return toast('Esse código já existe'); const c=JSON.parse(JSON.stringify(S.cfgs[ED.codigo])); c.codigo=r.c;c.nome=r.n;c.lideres=[];
     await Store.salvarCfg(c);S.cfgs[c.codigo]=c;S.posto=c.codigo;lsSet('posto',c.codigo);ED=null;preencherPostos();toast('Posto cadastrado');vAjustes() });
-  on('#btSalvarAj',async e=>{ lerCampos(el); const b=e.currentTarget;
+  on('#btSalvarAj',async e=>{ lerCampos(el); const b=e.currentTarget; if($('#ajImgProj',el)){ ED.imgProj=$('#ajImgProj',el).value; ED.imgEmojiDia=$('#ajImgEmoDia',el).checked }
     if(ED.fechamentos.some(f=>!f)) return toast('Preencha todos os horários');
     const ord=[...ED.fechamentos].sort(); if(ord.join()!==ED.fechamentos.join()){ED.fechamentos=ord}
     ED.categorias.forEach(c=>c.un=c.grupo==='comb'?'L':'R$'); ED.setores={...setoresConhecidos(ED)}; ED.produtosComb=produtosConhecidos(ED);
