@@ -464,7 +464,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.53.0';
+const VERSAO='2.53.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3470,13 +3470,36 @@ function plmPinta(box,cfg,ls,lid,d,mes,carregando){ const l=(cfg.lideres||[]).fi
 function mtqCols(cm){ const cb=grupo(cm,'comb'); return [{id:'#comb',nome:'Comb.',ids:cb.map(c=>c.id)},...cb.filter(c=>/dura/i.test(c.nome)).map(c=>({id:c.id,nome:c.nome.replace(/^G\.\s*/,''),ids:[c.id]})),...cm.categorias.filter(c=>c.grupo!=='comb').map(c=>({id:c.id,nome:c.nome,ids:[c.id]}))] }
 async function blocoTrofEquipes(box,cfg){ if(!box||!cfg) return; const t=hoje(), m0=t.slice(0,8)+'01', mes=t.slice(0,7), fm=fimMes(m0);
   try{ await carregarEquipesMes(cfg,mes); await carregarDias([cfg.codigo],m0,t) }catch{} if(!document.body.contains(box)) return;
-  const cm=cfgMes(cfg,t), cols=mtqCols(cm), ag=colabAgg(cfg,m0,t), ls=(cfg.lideres||[]).filter(l=>l.ativo!==false&&!/caixa/i.test(l.nome)&&(!souLider()||l.id===S.eu.lider));
-  const cel=(k)=>{ const md=metaColPer(cfg,k,m0,fm), r=ag[String(k.cod)]?.v||{}; let n=0; const tds=cols.map(c=>{ const m=c.ids.reduce((a,id)=>a+(md[id]||0),0), v=c.ids.reduce((a,id)=>a+(r[id]||0),0);
-    if(!(m>0)) return '<td class="c muted">–</td>'; if(v>=m){ n++; return `<td class="c" title="${fmtP(v/m)} da meta">🏆</td>` } const f=(1-v/m)*100; return `<td class="c" style="color:${f<=10?'#0B8A3A':f<=40?'#B26A00':'#C62828'}" title="${fmtP(v/m)} da meta">-${f.toLocaleString('pt-BR',{maximumFractionDigits:0})}%</td>` }); return {tds,n} };
-  const tab=l=>{ const K=plmEquipe(cfg,l.id,mes); if(!K.length) return ''; return `<h4 style="margin:10px 0 4px">${esc(l.nome)} <span class="small muted">(${K.length})</span></h4><div class="scroll"><table class="mtq"><thead><tr><th>Equipe</th>${cols.map(c=>`<th>${esc(c.nome)}</th>`).join('')}</tr></thead><tbody>${K.map(k=>{ const x=cel(k); return `<tr${x.n?' class="tem"':''}><td><b>${esc(String(k.nome||'').trim().split(/\s+/).slice(0,2).join(' '))}</b>${x.n?` <span class="small">🏆×${x.n}</span>`:''}</td>${x.tds.join('')}</tr>` }).join('')}</tbody></table></div>` };
-  box.innerHTML=`<p class="small muted" style="margin:0 2px 6px">Vendas de ${dataBR(m0).slice(0,5)} até ${dataBR(t).slice(0,5)} contra a meta do mês inteiro de cada um. 🏆 = já bateu a meta do mês na categoria; <b>-23%</b> = quanto ainda falta (verde até 10%, laranja até 40%, vermelho acima). Comb. = todos os combustíveis somados.</p>
+  const D=mtqDados(cfg,t), ger=!souLider();
+  const tab=(x,i)=>`<h4 style="margin:10px 0 4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">${esc(x.l.nome)} <span class="small muted">${esc(x.esc)} · ${x.K.length} pessoas · 🏆×${x.nT}</span>${ger?`<button class="btn alt sm" data-mtqi="${i}">🖼 Imagem deste líder</button>`:''}</h4><div class="scroll"><table class="mtq"><thead><tr><th>Equipe</th>${D.cols.map(c=>`<th>${esc(c.nome)}</th>`).join('')}</tr></thead><tbody>${x.K.map(k=>`<tr${k.n?' class="tem"':''}><td><b>${esc(k.nome)}</b>${k.n?` <span class="small">🏆×${k.n}</span>`:''}</td>${k.c.map(c=>`<td class="c" style="color:${c.cor}"${c.tt?` title="${c.tt}"`:''}>${c.t}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  box.innerHTML=`<p class="small muted" style="margin:0 2px 6px">Vendas de ${dataBR(m0).slice(0,5)} até ${dataBR(t).slice(0,5)} contra a meta do mês inteiro de cada um. 🏆 = já bateu a meta do mês na categoria; <b>-23%</b> = quanto ainda falta (verde até 10%, laranja até 40%, vermelho acima). Comb. = todos os combustíveis somados. Líderes na ordem da escala.</p>
+   ${ger&&D.L.length?`<div class="row noprint" style="gap:6px;margin:0 0 6px"><button class="btn orange sm" data-mtqi="todos">🖼 Imagem para a diretoria (todos os líderes)</button></div>`:''}<div class="saida" id="mtqSaida"></div>
    <style>table.mtq{border-collapse:collapse;font-size:13px;min-width:100%} table.mtq th,table.mtq td{border:1px solid var(--line);padding:3px 6px;white-space:nowrap} table.mtq th{background:#0E3D78;color:#fff;font-weight:700;font-size:12px} table.mtq td.c{text-align:center;font-weight:700} table.mtq tr.tem td:first-child{background:#FFF8D6} table.mtq tbody tr:nth-child(even) td{background-color:rgba(0,0,0,.025)}</style>
-   ${ls.map(tab).join('')||'<p class="muted">Nenhuma equipe.</p>'}` }
+   ${D.L.map(tab).join('')||'<p class="muted">Nenhuma equipe.</p>'}`;
+  $$('[data-mtqi]',box).forEach(b=>b.onclick=async()=>{ const v=b.dataset.mtqi, L=v==='todos'?D.L:[D.L[+v]]; await fontes(); const out=$('#mtqSaida',box);
+    mostrarImagem(out,imgTrofEquipes(cfg,D,L,t),`metas_mes_${cfg.codigo}_${t}${v==='todos'?'':'_'+semAc(L[0].l.nome).split(/\s+/)[0].toLowerCase()}.png`,`*${cfg.codigo} - ${cfg.nome}: metas do mês por equipe${v==='todos'?'':' – '+L[0].l.nome}*\nVendas de ${dataBR(m0).slice(0,5)} a ${dataBR(t).slice(0,5)}. 🏆 = meta do mês batida; -% = quanto falta.`,emailDe(cfg)); out.scrollIntoView({behavior:'smooth',block:'start'}) }) }
+/* dados da lista: líderes na ordem da escala (quem trabalha no dia 1 primeiro, depois pelo horário de entrada) */
+function mtqDados(cfg,t){ const m0=t.slice(0,8)+'01', mes=t.slice(0,7), fm=fimMes(m0), cm=cfgMes(cfg,t), cols=mtqCols(cm), ag=colabAgg(cfg,m0,t);
+  const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false&&!/caixa/i.test(l.nome)&&(!souLider()||l.id===S.eu.lider));
+  const escTxt=l=>{ const k=colabDoLider(cfg,l); const e=k?escalaDe(k,t):null; let a=e?((ESCALAS.find(x=>x[0]===e.tipo)||[])[1]||e.tipo||''):''; if(e&&e.tipo==='12x36') a='12x36 · dias '+(trabalha(k,m0.slice(0,8)+'02')?'pares':'ímpares'); a=a.replace(/\s*\(.*\)$/,''); const ini=l.ini||k?.ini, fim=l.fim||k?.fim; return [a,ini&&fim?`${ini}–${fim}`:''].filter(Boolean).join(' · ')||'escala não cadastrada' };
+  const ord=l=>{ const k=colabDoLider(cfg,l); return [k&&trabalha(k,m0)?0:1,hmin(l.ini||k?.ini||'12:00')] };
+  const L=ls.map(l=>{ const K=plmEquipe(cfg,l.id,mes).map(k=>{ const md=metaColPer(cfg,k,m0,fm), r=ag[String(k.cod)]?.v||{}; let n=0;
+      const c=cols.map(cc=>{ const m=cc.ids.reduce((a,id)=>a+(md[id]||0),0), v=cc.ids.reduce((a,id)=>a+(r[id]||0),0); if(!(m>0)) return {t:'–',cor:'#9aa5b1'}; if(v>=m){ n++; return {t:'🏆',cor:'#111',tt:fmtP(v/m)+' da meta'} } const f=(1-v/m)*100; return {t:'-'+f.toLocaleString('pt-BR',{maximumFractionDigits:0})+'%',cor:f<=10?'#0B8A3A':f<=40?'#B26A00':'#C62828',tt:fmtP(v/m)+' da meta'} });
+      return {nome:String(k.nome||'').trim().split(/\s+/).slice(0,2).join(' '),c,n} });
+    return {l,esc:escTxt(l),o:ord(l),K,nT:K.reduce((a,k)=>a+k.n,0)} }).filter(x=>x.K.length).sort((a,b)=>a.o[0]-b.o[0]||a.o[1]-b.o[1]);
+  return {cols,L} }
+/* imagem para a diretoria: cabeçalho verde, uma faixa azul por líder (nome + escala), linhas com 🏆 / -% */
+function imgTrofEquipes(cfg,D,L,t){ const m0=t.slice(0,8)+'01', W1=250, WC=118, W=Math.max(1080,36+W1+WC*D.cols.length), RH=50, HH=52;
+  const H=140+L.reduce((a,x)=>a+HH+RH+x.K.length*RH+14,0)+40; const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.fillStyle='#0DA537'; g.fillRect(18,14,W-36,100); g.fillStyle='#fff'; g.textAlign='left'; g.textBaseline='alphabetic';
+  caber(g,`🏆 ${cfg.codigo} - ${cfg.nome}: metas do mês por equipe${L.length===1?' – '+L[0].l.nome:''}`,W-76,700,40); g.fillText(`🏆 ${cfg.codigo} - ${cfg.nome}: metas do mês por equipe${L.length===1?' – '+L[0].l.nome:''}`,38,60);
+  g.font=`500 24px ${FONT}`; g.fillText(`Vendas de ${dataBR(m0)} a ${dataBR(t)} · 🏆 = meta do mês batida · -% = quanto falta · Comb. = combustíveis somados`,38,98);
+  const xs=[18,18+W1]; D.cols.forEach(()=>xs.push(xs[xs.length-1]+WC)); const RW=xs[xs.length-1]-18; let y=126;
+  for(const x of L){ g.fillStyle='#0E3D78'; g.fillRect(18,y,RW,HH); g.fillStyle='#fff'; g.textAlign='left'; g.textBaseline='middle'; caber(g,`${x.l.nome}  ·  ${x.esc}  ·  🏆×${x.nT}`,RW-24,700,28); g.fillText(`${x.l.nome}  ·  ${x.esc}  ·  🏆×${x.nT}`,30,y+HH/2); y+=HH;
+    ['Equipe',...D.cols.map(c=>c.nome)].forEach((h,i)=>{ g.fillStyle='#3A6FD8'; g.fillRect(xs[i],y,xs[i+1]-xs[i],RH); g.strokeStyle='#5c5c5c'; g.strokeRect(xs[i],y,xs[i+1]-xs[i],RH); g.fillStyle='#fff'; caber(g,h,xs[i+1]-xs[i]-12,700,22); g.textAlign=i?'center':'left'; g.fillText(h,i?(xs[i]+xs[i+1])/2:xs[i]+8,y+RH/2) }); y+=RH;
+    x.K.forEach((k,j)=>{ const bg=k.n?'#FFF8D6':j%2?'#F6F8FB':'#fff'; [k.nome,...k.c.map(c=>c.t)].forEach((v,i)=>{ g.fillStyle=i?(j%2?'#F6F8FB':'#fff'):bg; g.fillRect(xs[i],y,xs[i+1]-xs[i],RH); g.strokeStyle='#9a9a9a'; g.strokeRect(xs[i],y,xs[i+1]-xs[i],RH);
+      g.fillStyle=i?k.c[i-1].cor:'#111'; caber(g,v,xs[i+1]-xs[i]-12,i?700:600,i&&v==='🏆'?30:25); g.textAlign=i?'center':'left'; g.fillText(v,i?(xs[i]+xs[i+1])/2:xs[i]+8,y+RH/2+1) }); y+=RH }); y+=14 }
+  g.fillStyle='#777'; g.font=`500 20px ${FONT}`; g.textAlign='left'; g.textBaseline='alphabetic'; g.fillText(`Parciais de venda · Postos Pichilau · gerado em ${dataBR(hojeReal())} ${agoraHM()}`,18,H-12); return cv }
 /* 2.43.0: masonry do Início – cada bloco ocupa só a altura que precisa */
 function ajustarGradeInicio(){ const g=$('#v-inicio .blkgrid'); if(!g) return; const larga=innerWidth>=1100; g.classList.toggle('mason',larga); const kids=[...g.children];
   if(!larga){ kids.forEach(c=>{ c.style.gridRowEnd=''; c.style.alignSelf='' }); return }
