@@ -458,7 +458,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.51.0';
+const VERSAO='2.51.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3595,21 +3595,21 @@ async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE
   if(!S._semFog) foguetes(bat); S._semFog=false; atualizarTrofeus() }
 /* 2.51.0: foguetes do DIA ATUAL – ao salvar parcial/acompanhamento (produtos) ou o relatório por vendedor de HOJE: posto, categorias e cada
    colaborador que bateu a meta do dia ("ADRIANO / BATEU ARLA"). Cada meta sobe uma vez por dia neste aparelho (parc-fogVisto). */
-function fogDia(cod,d){ try{ if(d!==hojeReal()) return; const cfg=cfgDe(cod); if(!cfg) return; const cD=cfgMes(cfg,d), L=[]; let vis={}; try{ const o=JSON.parse(lsGet('fogVisto')||'{}'); if(o.d===d) vis=o.k||{} }catch{}
+function fogDia(cod,d){ try{ if(d!==hojeReal()) return; const cfg=cfgDe(cod); if(!cfg) return; const cD=cfgMes(cfg,d), L=[], Lc=[]; let vis={}; try{ const o=JSON.parse(lsGet('fogVisto')||'{}'); if(o.d===d) vis=o.k||{} }catch{}
   const novo=k=>{ if(vis[k]) return false; vis[k]=1; return true };
   const pD=ultimo(S.dias[cod+'_'+d]); if(pD){ const vD=calc(cD,pD.itens).v;
     [['comb','Combustíveis'],['mix','Mix de produtos']].forEach(([g,n])=>{ if(metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)&&novo('P:'+g)) L.push(`Meta do *DIA* batida\nPOSTO – ${n}`) });
-    cfg.categorias.forEach(c=>{ const m=(cD.categorias.find(x=>x.id===c.id)||{}).meta||0; if(m>0&&(vD[c.id]||0)>=m&&novo('C:'+c.id)) L.push(`Meta do *DIA* batida\n${c.nome}`) }) }
+    cfg.categorias.forEach(c=>{ const m=(cD.categorias.find(x=>x.id===c.id)||{}).meta||0; if(m>0&&(vD[c.id]||0)>=m&&novo('C:'+c.id)) Lc.push(`Meta do *DIA* batida\n${c.nome}`) }) }
   const ag=colabAgg(cfg,d,d), comb=grupo(cD,'comb').map(c=>c.id);
   for(const vd in ag){ const k=colab(cfg,vd); if(!k) continue; const md=metaColPer(cfg,k,d,d), r=ag[vd].v, bt=[];
     const mc=comb.reduce((t,id)=>t+(md[id]||0),0), rc=comb.reduce((t,id)=>t+(r[id]||0),0); if(mc>0&&rc>=mc&&novo('V:'+vd+':comb')) bt.push('COMBUSTÍVEL');
     cfg.categorias.filter(c=>!comb.includes(c.id)).forEach(c=>{ if((md[c.id]||0)>0&&(r[c.id]||0)>=md[c.id]&&novo('V:'+vd+':'+c.id)) bt.push(String(c.nome).toUpperCase()) });
     if(bt.length) L.push({txt:`${String(k.nome||ag[vd].nome||'').trim().split(/\s+/)[0].toUpperCase()}\nBATEU ${bt.join(' · ')}`,nome:true}) }
-  lsSet('fogVisto',JSON.stringify({d,k:vis})); if(L.length) foguetes(L) }catch(e){ console.error(e) } }
-function foguetes(L){ L=L.slice(0,10); if(!L.length) return; torcida(600+L.length*3500+6000);
+  lsSet('fogVisto',JSON.stringify({d,k:vis})); L.push(...Lc); if(L.length) foguetes(L) }catch(e){ console.error(e) } }
+function foguetes(L){ L=L.slice(0,20); if(!L.length) return; const IV=L.length>6?2600:3500; torcida(600+L.length*IV+6000);
   const xs=innerWidth<700?[50,50,50,50,50,50]:[50,28,72,38,62,50]; L.forEach((it,i)=>setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':'')+(it&&it.nome?' nome':''); e.style.left=xs[i%xs.length]+'vw';
     e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">${(()=>{ const [a,b]=String(txt).split('\n'), f=x=>esc(x).replace(/\*([^*]+)\*/g,'<b class="dst">$1</b>'); return `<span class="l1">${ouro?"🏆🏆 ":it&&it.nome?"⭐ ":"🏆 "}${f(a)}</span>${b?`<span class="l2">${f(b)}</span>`:''}` })()}</span>${ouro?`<span class="brilhos">${["✨","⭐","✨","🌟","✨","⭐"].map((b,k)=>`<i style="left:${[0,85,10,90,40,60][k]}%;top:${[5,10,40,45,80,85][k]}%;animation-delay:${k*.15}s">${b}</i>`).join("")}</span>`:""}`; document.body.appendChild(e);
-    setTimeout(()=>e.classList.add('forte'),9000*.30); setTimeout(()=>e.remove(),9300) },600+i*3500)) }
+    setTimeout(()=>e.classList.add('forte'),9000*.30); setTimeout(()=>e.remove(),9300) },600+i*IV)) }
 /* torcida (sombras de pessoas pulando) e fogos no rodapé enquanto os foguetes sobem */
 function torcida(ms){ $('#torcida')?.remove(); const W=1200, n=16; let g='';
   for(let i=0;i<n;i++){ const x=20+i*(W-40)/(n-1)+(i%2?8:-8), h=70+((i*37)%30), br=i%3===0; const cor=['#13509B','#0E3D78','#1B5FAF'][i%3];
