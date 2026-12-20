@@ -424,7 +424,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.47.0';
+const VERSAO='2.47.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3535,8 +3535,8 @@ async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE
   document.body.appendChild(d); const f=()=>d.remove(); d.querySelector('button').onclick=f; d.onclick=e=>{ if(e.target===d) f() };
   /* 🚀 foguetes: cada categoria (e cada grupo) que já bateu a meta do dia ou do mês */
   const bat=[]; const vM=v; cfg.categorias.forEach(c=>{ const mD=(cD.categorias.find(x=>x.id===c.id)||{}).meta||0, mMd=(cm.categorias.find(x=>x.id===c.id)||{}).meta||0;
-    if(pD&&mD>0&&(vD[c.id]||0)>=mD) bat.push(`${c.nome} – meta do dia batida!`); if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`${c.nome} – meta do mês batida!`) });
-  [['comb','Combustíveis'],['mix','Mix de produtos']].forEach(([g,n])=>{ if(pD&&metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)) bat.unshift(`${n} – meta do dia batida!`) });
+    if(pD&&mD>0&&(vD[c.id]||0)>=mD) bat.push(`${c.nome} – meta ${dD===t?'do dia':'de ontem'} batida!`); if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`${c.nome} – meta do mês batida!`) });
+  [['comb','Combustíveis'],['mix','Mix de produtos']].forEach(([g,n])=>{ if(pD&&metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)) bat.unshift(`${n} – meta ${dD===t?'do dia':'de ontem'} batida!`) });
   foguetes(bat) }
 function foguetes(L){ L.slice(0,8).forEach((txt,i)=>setTimeout(()=>{ const e=document.createElement('div'); e.className='foguete'; e.style.top=(14+(i%4)*14)+'vh'; e.innerHTML=`<span class="fx">🏆 ${esc(txt)}</span><span class="corda"></span><span class="fr">🚀</span>`; document.body.appendChild(e); setTimeout(()=>e.remove(),4800) },600+i*1500)) }
 
