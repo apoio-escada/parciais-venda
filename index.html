@@ -439,7 +439,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.48.0';
+const VERSAO='2.48.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -863,7 +863,7 @@ function mostrarLidoVend(){ const R=S.lidoV, box=$('#lido'); const cod=R.posto, 
   f('tipo').value=tipoPadrao(cfg,f('hora').value); f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value);
   let escolheu=false; f('lider').onchange=()=>{escolheu=true}; f('hora').onchange=()=>{f('tipo').value=tipoPadrao(cfg,f('hora').value); if(!escolheu) f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value)};
   card.querySelector('[data-vsalvar]').onclick=async e=>{ const bt=e.currentTarget, d=f('data').value, h=f('hora').value, t=f('tipo').value, lid=(cfg.lideres||[]).find(l=>l.id===f('lider').value);
-    if(!d||!h) return toast('Informe data e horário'); if(d<hojeReal()&&!ultimo(S.vend[cod+'_'+d])&&!(await dialogo(`<h3>Parcial de dia anterior</h3><p>O dia ${dataBR(d)} ainda não tem o <b>relatório de vendas por vendedor</b>. A parcial fica marcada como <b>⏳ aguardando vendedores</b> até ele ser anexado (os números por colaborador e por líder só fecham com ele).</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar assim mesmo',v:1}]))) return; if(!lid) return toast('Escolha quem está enviando');
+    if(!d||!h) return toast('Informe data e horário'); if(!lid) return toast('Escolha quem está enviando');
     const p={h,tipo:t==='a'?'acomp':'fech',turno:t==='a'?null:+t,lider:{id:lid.id,nome:lid.nome},por:meuQuem(),obs:(f('obs')?.value||'').trim(),folgas:lerFolgas(card),em:new Date().toISOString(),itens:its.map(i=>({vd:i.vd,s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100}))};
     const nomes=Object.fromEntries(Object.entries(R.vend).map(([vd,x])=>[vd,x.nome])); bt.disabled=true; bt.textContent='Salvando…';
     try{ S.vend[cod+'_'+d]=await Store.salvarVend(cod,d,p,nomes);
@@ -1514,7 +1514,7 @@ function mostrarLido(){ const R=S.lido, box=$('#lido'); const data=R.de||R.emiss
 }
 async function salvarLido(card,cod,bt){ const cfg=cfgDe(cod), R=S.lido, f=n=>card.querySelector(`[name="${n}"]`);
   const data=f('data').value, h=f('hora').value, tipo=f('tipo').value, lid=(cfg.lideres||[]).find(l=>l.id===f('lider').value);
-  if(!data||!h){toast('Informe data e horário');return} if(!lid){toast('Escolha quem está enviando');f('lider').focus();return}
+  if(!data||!h){toast('Informe data e horário');return} if(!lid){toast('Escolha quem está enviando');f('lider').focus();return} /* 2.48.1: aviso só na parcial de PRODUTOS de dia anterior (antes aparecia ao salvar o próprio relatório por vendedor) */ if(data<hojeReal()&&!ultimo(S.vend[cod+'_'+data])&&!(await dialogo(`<h3>Parcial de dia anterior</h3><p>O dia ${dataBR(data)} ainda não tem o <b>relatório de vendas por vendedor</b>. A parcial fica marcada como <b>⏳ aguardando vendedores</b> até ele ser anexado (os números por colaborador e por líder só fecham com ele).</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar assim mesmo',v:1}]))) return;
   if(data>hojeReal()){toast('A data não pode ser futura');return}
   const exist=S.dias[cod+'_'+data]?.parciais?.[h.replace(':','')]; if(exist&&!(await confirmar(`Já existe parcial às ${h} de ${dataBR(data)}. Substituir?`,'Substituir'))) return;
   const itens=R.postos[cod].itens.map(i=>({s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100,k:i.k}));
