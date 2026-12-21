@@ -464,7 +464,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.54.0';
+const VERSAO='2.54.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3477,8 +3477,10 @@ function plmPinta(box,cfg,ls,lid,d,mes,carregando){ const l=(cfg.lideres||[]).fi
 
 /* 2.54.0: Relatórios › "Parciais registradas (rank)" (gerente/admin): cada parcial de FECHAMENTO esperada (Ajustes › horários de fechamento)
    e o relatório por vendedor (comissão) do dia; responsável = líder de plantão pela escala (liderDaJanela). No prazo = enviada até N min depois do horário. */
-function parcEsperadas(cfg,d){ const c=cfgMes(cfg,d)||cfg, F=c.fechamentos||[], dd=S.dias[cfg.codigo+'_'+d], porT=dd?fechPorTurno(dd):{}, tol=+((cfg.alertaParcial||{}).min||10), out=[]; let ini=0;
-  F.forEach((h,t)=>{ const fim=fimFech(c,t), l=liderDaJanela(c,d,t,ini,fim,null), p=porT[t]; const lim=new Date(d+'T'+(t===F.length-1?'23:59':h)+':00'); lim.setMinutes(lim.getMinutes()+tol);
+function parcEsperadas(cfg,d){ const c=cfgMes(cfg,d)||cfg, F=c.fechamentos||[], dd=S.dias[cfg.codigo+'_'+d], PS=parciaisOrd(dd), tol=+((cfg.alertaParcial||{}).min||10), out=[]; let ini=0;
+  F.forEach((h,t)=>{ const fim=fimFech(c,t), l=liderDaJanela(c,d,t,ini,fim,null), hm=t===F.length-1?1439:hmin(h);
+    /* 2.54.1: vale a parcial com hora perto do horário (±45 min; a do fim do dia: de 23:15 em diante), mesmo marcada com outro turno ou como acompanhamento – fechamento primeiro */
+    const cand=PS.filter(p=>{ const x=hmin(p.h); return t===F.length-1?x>=1395:Math.abs(x-hm)<=45 }).sort((a,b)=>(a.tipo==='fech'?0:1)-(b.tipo==='fech'?0:1)||String(a.em||'').localeCompare(String(b.em||''))), p=cand[0]; const lim=new Date(d+'T'+(t===F.length-1?'23:59':h)+':00'); lim.setMinutes(lim.getMinutes()+tol);
     const em=p&&p.em?new Date(p.em):null, atr=em?Math.round((em-lim)/60000)+tol:null; out.push({d,t,h:t===F.length-1?'23:59':h,lider:l,feita:!!p,em,atr,noPrazo:!!p&&(!em||em<=lim),por:p?.por||''}); ini=fim });
   const v=ultimo(S.vend[cfg.codigo+'_'+d]), ul=out[out.length-1]; out.push({d,t:'vend',h:'Comissão',lider:ul?ul.lider:{id:'',nome:'Sem líder'},feita:!!v,em:v&&v.em?new Date(v.em):null,noPrazo:!!v,atr:null,por:v?.por||''}); return out }
 function relParcRank(out,cfg,de,ate){ if(!cfg){ out.innerHTML='<div class="card vazio">Escolha um posto.</div>'; return } const hj=hojeReal(), agora=new Date(), tol=+((cfg.alertaParcial||{}).min||10);
