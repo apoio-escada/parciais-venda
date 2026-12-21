@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.20.1'; // 20/12/2026: líder/gerente cola a chave do Banho enquanto não está ligado. 1.20.0: 19/12/2026: economia do app do Banho em Relatórios (banhoEconomia, banhoCfg; líder, gerente, auditoria e admin). Antes: 1.19.0 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
+const VERSAO='1.21.0'; // 21/12/2026: aviso por e-mail de parcial de fechamento não enviada (alertaParciais, gatilho a cada 10 min; instalarAlertaParciais) e plano do líder de plantão (parcPlano). Antes: 1.20.1 20/12/2026: líder/gerente cola a chave do Banho enquanto não está ligado. 1.20.0: 19/12/2026: economia do app do Banho em Relatórios (banhoEconomia, banhoCfg; líder, gerente, auditoria e admin). Antes: 1.19.0 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
 const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista','auditoria','financeiro'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -110,6 +110,9 @@ function acao_(b){ const A=b.action;
   if(A==='appsVis') return appsVis_(a);
   if(A==='banhoEconomia') return banhoEconomia_(a,b);
   if(A==='banhoCfg') return banhoCfg_(a,b);
+  if(A==='parcPlano'){ pode_(a,b.posto); const L=(b.plano||[]).filter(function(x){ return x&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.d)); }).slice(0,30).map(function(x){ return {d:String(x.d),t:+x.t,h:String(x.h||''),lider:String(x.lider||'').slice(0,60)}; });
+    const k='PLANO_PARC_'+String(b.posto); let ant=[]; try{ ant=JSON.parse(PR().getProperty(k)||'[]'); }catch(e){} const hoje=Utilities.formatDate(new Date(),'America/Recife','yyyy-MM-dd'), lim=Utilities.formatDate(new Date(Date.now()-3*864e5),'America/Recife','yyyy-MM-dd');
+    const novo=ant.filter(function(x){ return x.d>=lim&&!L.some(function(y){ return y.d===x.d&&y.t===x.t; }); }).concat(L); PR().setProperty(k,JSON.stringify(novo)); return {ok:true,n:L.length,hoje:hoje}; }
   if(A==='chatEnviar') return chatEnviar_(a,b);
   if(A==='anexos'){ pode_(a,b.posto); const L=linhas_('Anexos').filter(function(r){ return String(r[1])===String(b.posto); }).slice(-(Math.min(Number(b.max)||20,100))).reverse();
     return L.map(function(r){ return {em:String(r[0]),quem:String(r[2]),papel:String(r[3]),tipo:String(r[4]),arquivo:String(r[5]),resumo:String(r[6])}; }); }
@@ -194,6 +197,21 @@ function ajustarEscalasDez2026(){
   log_('ajustarEscalasDez2026',POSTO,feito.join(', '));
   Logger.log('Feito: '+feito.length+' ajustes. '+feito.join(', '));
 }
+/* 1.21.0: aviso por e-mail – parcial de FECHAMENTO não enviada até N min (Ajustes › alertaParcial) depois do horário.
+   Rode instalarAlertaParciais() uma vez no editor (pede autorização para o gatilho). Confere a cada 10 min; cada horário avisa uma vez só. */
+function instalarAlertaParciais(){ ScriptApp.getProjectTriggers().forEach(function(t){ if(t.getHandlerFunction()==='alertaParciais') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('alertaParciais').timeBased().everyMinutes(10).create(); return 'Gatilho criado: alertaParciais a cada 10 min'; }
+function alertaParciais(){ const TZ='America/Recife', agora=new Date(), C=cfgs_(), pr=PR(); let rows=null;
+  Object.keys(C).forEach(function(posto){ const cfg=C[posto].cfg||{}, al=cfg.alertaParcial||{}; if(!al.on) return; const para=String(al.para||cfg.emailPista||'').trim(); if(!para) return; const tol=Math.max(5,+al.min||10), F=cfg.fechamentos||[]; if(!F.length) return;
+    let plano=[]; try{ plano=JSON.parse(pr.getProperty('PLANO_PARC_'+posto)||'[]'); }catch(e){}
+    [-1,0].forEach(function(dd){ const d=Utilities.formatDate(new Date(agora.getTime()+dd*864e5),TZ,'yyyy-MM-dd');
+      F.forEach(function(h,t){ const hh=t===F.length-1?'23:59':String(h); const lim=Utilities.parseDate(d+' '+hh+':00','yyyy-MM-dd HH:mm:ss',TZ); const ate=new Date(lim.getTime()+tol*60000);
+        if(agora<ate||agora-ate>6*3600000) return; const kk='ALP_'+posto+'_'+d+'_'+t; if(pr.getProperty(kk)) return;
+        rows=rows||linhas_('Parciais'); const feita=rows.some(function(r){ if(String(r[1])!==posto||String(r[2])!==d||String(r[4])!=='fech') return false; try{ return +JSON.parse(r[6]).p.turno===t; }catch(e){ return false; } });
+        pr.setProperty(kk,'1'); if(feita) return; const pl=plano.filter(function(x){ return x.d===d&&+x.t===t; })[0], lid=pl&&pl.lider?pl.lider:'líder de plantão';
+        const hv=hh==='23:59'?'00:00 (fim do dia '+d.slice(8,10)+'/'+d.slice(5,7)+')':hh;
+        try{ MailApp.sendEmail({to:para,subject:'⚠ Parcial das '+hv.slice(0,5)+' não enviada – '+lid+' – '+(cfg.nome||posto),body:'A parcial de fechamento das '+hv+' do dia '+d.slice(8,10)+'/'+d.slice(5,7)+' ainda não foi enviada no app Parciais de Venda ('+tol+' min depois do horário).\n\nLíder de plantão: '+lid+'\nPosto: '+posto+' - '+(cfg.nome||'')+'\n\nEnvie em: https://apoio-escada.github.io/parciais-venda/#enviar\n\nAviso automático do app Parciais de Venda.'}); log_('alerta_parcial',posto,d+' '+hh+' '+lid+' -> '+para); }catch(e){ log_('alerta_parcial_erro',posto,String(e)); } }); }); });
+  /* limpa marcas antigas */ const lim=Utilities.formatDate(new Date(agora.getTime()-5*864e5),TZ,'yyyy-MM-dd'); Object.keys(pr.getProperties()).forEach(function(k){ const m=k.match(/^ALP_[^_]+_(\d{4}-\d{2}-\d{2})_/); if(m&&m[1]<lim) pr.deleteProperty(k); }); }
 function configurar(){ const ss=ss_(); MailApp.getRemainingDailyQuota(); try{ UrlFetchApp.fetch('https://www.google.com',{muteHttpExceptions:true}); }catch(e){} Logger.log('Planilha: '+ss.getUrl()); }
 /** Emergência: apaga a senha do administrador; o próximo login de administrador cria a nova. */
 function redefinirSenhaAdmin(){ const r=luLinhaSenha_('admin',false); if(r){ r.Alg='';r.Sal='';r.Hash='';r.Extra='';r.Erros='0';r.BloqueadoAte=''; luGravar_('LoginSenhas',r); } Logger.log('Senha do admin apagada: entre com o código admin › Primeiro acesso (código vai para apoio.escada@pichilau.com.br).'); }
