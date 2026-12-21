@@ -464,7 +464,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.55.0';
+const VERSAO='2.55.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3503,6 +3503,7 @@ async function encApi(action,data){ if(!S._encUrl){ const t=await (await fetch('
 async function relEncerrante(out,cfg,de,ate){ out.innerHTML='<p class="muted">Lendo o app do Encerrante…</p>'; let J; try{ J=await encApi('painel',{de,ate,posto:S._encPosto||''}) }catch(e){ out.innerHTML=`<div class="aviso bad">${esc(e.message)}</div>`; return }
   const L=J.leituras||[], P=J.pendencias||[], tol=+J.tolerancia||5, tM=t=>{ const m=String(t).match(/(\d{1,2})/); return m?(+m[1])*60:0 };
   const lidDe=(d,t)=>{ try{ const x=lideresNoHorario(cfg,d,Math.min(1439,tM(t)+1)); return x.length?((cfg.lideres||[]).find(l=>l.id===x[0].id)||{}).nome||'':'' }catch{ return '' } };
+  /* 2.55.1: nome do registro (completo) → nome do líder no Parciais quando todas as palavras do líder estão no nome */ const nLid=n=>{ const a=semAc(n).split(/\s+/); const l=(cfg.lideres||[]).find(l=>{ const w=semAc(l.nome).split(/\s+/).filter(Boolean); return w.length&&w.every(x=>a.includes(x)) }); return l?l.nome:n }; L.forEach(x=>x.lider=nLid(x.lider));
   /* quem preencheu × faltou (registro = data + horário) */ const reg={}; L.forEach(x=>{ const k=x.d+'|'+x.t; reg[k]=reg[k]||{d:x.d,t:x.t,lider:x.lider,n:0,al:0}; reg[k].n++; if(x.st&&x.st!=='OK') reg[k].al++ });
   const Q={}; const q=n=>Q[n||'—']=Q[n||'—']||{nome:n||'—',feitos:0,alertas:0,faltou:0,bicoF:0,lista:[]};
   Object.values(reg).forEach(r=>{ const o=q(r.lider); o.feitos++; o.alertas+=r.al });
