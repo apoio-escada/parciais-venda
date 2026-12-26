@@ -11,7 +11,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.1.4"></script>
+<script src="login-unico.js?v=1.2.1"></script>
+<script src="recursos.js?v=2.59.0"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -211,7 +212,10 @@ section.blk{position:relative}
 .ladoNav.aberto .ladoLista{display:block}.ladoIt{display:flex;align-items:center;gap:4px}.ladoIt a{flex:1;padding:7px 8px;border-radius:8px;text-decoration:none;color:inherit}.ladoIt a:hover{background:#F2F5F9}.ladoIt button{border:0;background:none;cursor:pointer;color:var(--muted)}
 @media (min-width:1100px){ .ladoNav{position:fixed;left:8px;top:120px;width:200px;margin:0} .ladoBt{display:none} .ladoLista{display:block;position:static;box-shadow:none;max-height:calc(100vh - 220px);min-width:0} [id^="v-"]:has(> .ladoNav){padding-left:215px} }
 .piscar{outline:3px solid var(--orange);outline-offset:4px;transition:outline .3s}
-.cartaoLogin{position:fixed;inset:0;background:rgba(10,20,40,.35);display:flex;align-items:center;justify-content:center;z-index:60;padding:14px}.cartaoLogin .card{max-width:560px;width:100%}
+.cartaoLogin{position:fixed;inset:0;background:rgba(10,20,40,.35);display:flex;align-items:center;justify-content:center;z-index:60;padding:14px}.cartaoLogin .card{max-width:560px;width:100%;max-height:calc(100dvh - 28px);overflow:auto}
+body.travado>*:not(#travaTela):not(.lu-fundo){visibility:hidden!important}#travaTela{border:0;background:transparent;width:100vw;height:100dvh;max-width:none;max-height:none;padding:16px;align-items:center;justify-content:center}#travaTela[open]{display:flex}#travaTela::backdrop{background:#13509B}
+.f.relSel{display:none;max-width:420px}.relLado{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:76px;max-height:calc(100dvh - 170px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px}.relLado button{border:0;background:none;text-align:left;font:inherit;font-size:14px;color:inherit;padding:8px 10px;border-radius:8px;cursor:pointer}.relLado button:hover{background:var(--paper)}.relLado button[aria-pressed="true"]{background:var(--blue);color:#fff}.relLado button:focus-visible{outline:2px solid var(--orange)}@media (min-width:900px){.relGrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px}}@media (max-width:899px){.relLado{display:none}.f.relSel{display:block}}
+body.comGestao #v-ajustes:not(.soRH)>.rhCard,body.comGestao #v-metas:not(.soDef) .defMeta,#v-ajustes.soRH>.card:not(.rhCard),#v-ajustes.soRH>h2,#v-ajustes.soRH>.ladoNav,#v-metas.soDef>*:not(.defMeta){display:none!important}#v-ajustes.soRH{padding-left:0!important}
 #menuConta{position:fixed;top:56px;left:12px;background:#fff;color:#16202C;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;z-index:70;min-width:230px}#menuConta button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;font-size:15px;border-radius:8px;cursor:pointer}#menuConta button:hover{background:#F2F5F9}
 #subttl{text-decoration:underline dotted;text-underline-offset:3px}
 .nt-conv{border-left:3px solid var(--line);margin:6px 0 0 4px;padding-left:8px}.nt-resp{margin:4px 0}
@@ -359,6 +363,7 @@ main,nav.tabs,header{transition:opacity .9s ease}
   <section class="v" id="v-estoque"></section>
   <section class="v" id="v-enviar"></section>
   <section class="v" id="v-relatorios"></section>
+  <section class="v" id="v-gestao"></section>
   <section class="v" id="v-metas"></section>
   <section class="v" id="v-ajustes"></section>
   <section class="v" id="v-mensagens"></section>
@@ -372,6 +377,7 @@ main,nav.tabs,header{transition:opacity .9s ease}
   <a href="#estoque" data-v="estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Estoque</a>
   <a href="#enviar" data-v="enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Anexar/Parciais</a>
   <a href="#metas" data-v="metas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Metas</a>
+  <a href="#gestao" data-v="gestao" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 12.5"/></svg>Escala e metas</a>
   <a href="#tarefas" data-v="tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tarefas</a>
   <a href="#mensagens" data-v="mensagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mensagens</a>
   <a href="#ajustes" data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a>
@@ -464,7 +470,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.58.1';
+const VERSAO='2.59.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -489,7 +495,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),3200)}
 function lsGet(k){try{return localStorage.getItem('parc-'+k)}catch{return null}}
 function lsSet(k,v){try{localStorage.setItem('parc-'+k,v)}catch{}}
-function dialogo(html,botoes,init){return new Promise(res=>{const d=$('#dlg'), tk={}; d._tk=tk; /* 2.26.0: o 'fechar' do diálogo anterior não fecha o próximo */d.innerHTML=html+`<div class="row" style="justify-content:flex-end;margin-top:14px">${botoes.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div>`;
+function dialogo(html,botoes,init){ if(S._trava) return S._trava.pr.then(()=>dialogo(html,botoes,init)); return new Promise(res=>{const d=$('#dlg'), tk={}; d._tk=tk; /* 2.26.0: o 'fechar' do diálogo anterior não fecha o próximo */d.innerHTML=html+`<div class="row" style="justify-content:flex-end;margin-top:14px">${botoes.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div>`;
   d.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const v=botoes[+b.dataset.i].v;const extra=botoes[+b.dataset.i].ler?botoes[+b.dataset.i].ler(d):null;d._tk=null;d.close();res(extra??v)});d.onclose=()=>{ if(d._tk===tk&&!d.open) res(null) };d.showModal();if(init)try{init(d)}catch{}})}
 const confirmar=(t,ok='Confirmar')=>dialogo(`<h3>${esc(t)}</h3>`,[{t:'Cancelar',cls:'alt',v:false},{t:ok,v:true}]);
 
@@ -660,7 +666,7 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
   if(S.organizar&&S.canEdit){ $$('[data-mvm]',el).forEach(x=>x.onchange=()=>moverBlocoMenu(x.dataset.mvm,x.value)); $$('[data-blk]',el).forEach(x=>x.addEventListener('dragstart',()=>{ S.dragBlk=x.dataset.blk })); montarNav() }
   (cfgP.blocosCustom||[]).forEach(b=>F('cx_'+b.id,x=>blocoCustom(x,cfgP,b))); $$('[data-info]',el).forEach(b=>b.onclick=e=>{ e.stopPropagation(); mostrarInfo(b.dataset.info) });
   if(!S.organizar) menuLado(el,ordem.filter(id=>B[id].html).map(id=>[id,B[id].t]),{titulo:'Blocos'});
-  F('lembIni',b=>lembretesInicio(b,cfgP)); F('eqAviso',b=>avisoEquipe(b,cfgP)); F('precosIni',b=>{ b.innerHTML=totemHtml(cfgP,cfgP.precos||PRECO_PADRAO)+(S.canEdit?'<p class="small"><a href="#estoque" onclick="S.estAba=\'precos\'">Mudar preços</a></p>':'') });
+  F('lembIni',b=>lembretesInicio(b,cfgP)); F('eqAviso',b=>avisoEquipe(b,cfgP)); F('precosIni',b=>{ b.innerHTML=totemHtml(cfgP,cfgP.precos||PRECO_PADRAO)+(S.canEdit?'<p class="small"><a href="#estoque" onclick="S.estAba=\'precos\'">Mudar preços</a></p>':''); precoBotoes(b,cfgP) });
   F('blocoEscala',b=>blocoEscala(b,cfgP)); F('destaques',b=>destaques(b,cfgP)); if(alvo==='inicio') muralRodizio(cfgP); F('compMes',b=>compMes(b,cfgP)); F('bombas',b=>blocoBombas(b,cfgP)); F('grafPosto',b=>grafPosto(b,cfgP)); F('mural',b=>mural(b,cfgP)); F('vendasEquipe',b=>blocoVendasEquipe(b,cfgP));
   $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio(alvoEl,alvo)}); if($('#btMetasEq')) $('#btMetasEq').onclick=()=>pedirMetasEquipe(cfgP);
   if(sel&&$('#btImgHoje')) $('#btImgHoje').onclick=async()=>{await fontes();mostrarImagem($('#imgHoje'),imgParcial(cfg,S.posto,d.data,sel),`parcial_${S.posto}_${d.data}_${sel.h.replace(':','')}.png`,textoParcial(cfg,d.data,sel),emailDe(cfg))};
@@ -686,7 +692,7 @@ async function dashLideres(box,cfg){
   box.innerHTML=`<div class="lideres">${lista.map((x,i)=>`<div class="lider" data-lid="${x.l.id}" role="button" tabindex="0" style="cursor:pointer"><span class="rank ${i===0&&x.a?'r1':''}">${x.a?i+1+'º':''}</span><span data-foto="${x.l.id}">${htmlFoto(null,x.l.nome)}</span><div class="nome">${esc(x.l.nome)}</div><div class="small muted">${x.a?x.a.n+(x.a.modelo?(x.a.n>1?' dias':' dia'):(x.a.n>1?' turnos':' turno')):'sem venda no período'}</div><div data-obb="${x.l.id}" style="min-height:24px;margin-top:4px"></div><div class="tanques">${tanque(x.pc,'Comb.')}${tanque(x.pm,'Mix')}</div>${infoLid(cfg,x.a,de,hoje())}</div>`).join('')}</div>
   <p class="small muted">${porHorario(cfg)?'Tanque cheio até a linha tracejada = meta do líder batida. Venda e meta contam pelo horário do plantão de cada líder (Ajustes › Líderes): o plantão da noite soma das 18:00 à meia-noite com a madrugada do dia seguinte.':usaEquipe(cfg)?'Tanque cheio até a linha tracejada = meta da equipe batida. Meta e vendas do líder = soma dos colaboradores dele (líder de cada um + escala; quem trabalha na folga conta para o líder do horário).':`Tanque cheio até a linha tracejada = meta do turno batida. Conta só os turnos fechados (${cfg.fechamentos.join(', ')}).`} Toque no líder para ver a equipe (produtividade, meta, venda, projeção), obrigações e parciais.</p>`;
   $$('[data-lid]',box).forEach(c=>{c.onclick=()=>detalheLider(cfg,c.dataset.lid);c.onkeydown=e=>{if(e.key==='Enter')detalheLider(cfg,c.dataset.lid)}});
-  try{ const mk=await marcasDe(cfg.codigo,hoje()); for(const x of lista){ const obs=obrigHoje(cfg,x.l,hoje()); const b=box.querySelector(`[data-obb="${x.l.id}"]`); if(b&&obs.length){const f=obs.filter(o=>mk[o.id+'_'+x.l.id]).length; b.innerHTML=`<span class="pill ${f===obs.length?'ok':'bad'}">${f}/${obs.length} obrigações</span>`} } }catch{}
+  try{ const mk=await marcasDe(cfg.codigo,hoje()); for(const x of lista){ const obs=obrigHoje(cfg,x.l,hoje()); const b=box.querySelector(`[data-obb="${x.l.id}"]`); if(b&&obs.length)b.innerHTML=obrigPill(obs,mk,x.l.id) } }catch{}
   for(const x of lista){ const src=await fotoDe(cfg.codigo,x.l.id); if(src){const s=box.querySelector(`[data-foto="${x.l.id}"]`); if(s) s.innerHTML=htmlFoto(src,x.l.nome)} }
 }
 /* ---------- v2.14: líder = soma da equipe (líder do colaborador + escala, com histórico por data) ---------- */
@@ -1002,13 +1008,13 @@ async function vMetas(){ const el=$('#v-metas');
   h+=`<div class="row noprint" id="mtFil" style="gap:6px;margin:8px 2px 4px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="margin:0;max-width:220px">Filtrar vendedores<input type="search" id="mtQ" placeholder="código ou nome"></label><label class="f" style="margin:0;max-width:170px">Função<select id="mtF"><option value="">Todas</option>${[...new Set((cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>k.funcao).filter(Boolean))].sort().map(f=>`<option>${esc(f)}</option>`).join('')}</select></label><label class="f" style="margin:0;max-width:170px">Líder<select id="mtL"><option value="">Todos</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option>${esc(l.nome)}</option>`).join('')}</select></label><button class="btn alt sm" id="mtPrint">🖨 Imprimir</button><button class="btn alt sm" id="mtImg">🖼 Imagem</button><button class="btn alt sm" id="mtLote">🖼 Metas individuais (lote)</button></div><div id="mtVend">`+tabela('Vendedores',vds.filter(vd=>naEquipe(cfg,vd)).sort((a,b)=>semAc(colab(cfg,a)?.nome||nomeVend(cfg,a,null)).localeCompare(semAc(colab(cfg,b)?.nome||nomeVend(cfg,b,null)))).map(vd=>{const k=colab(cfg,vd);return linhaInd(k?nomeKc(k):vd+' · '+nomeVend(cfg,vd,null).split(' ').slice(0,2).join(' '),k?.funcao,'col',vd,colAgg(vd),colMeta(k)).replace('<tr>',`<tr data-fn="${esc(k?.funcao||'')}" data-ld="${esc(lideresDe(cfg,k).join('|'))}">`)}).join(''))+'</div>';
   if(S.canEdit){ const mes=S.metaMesEd||t.slice(0,7), m=S.metaPre||(cfg.metasMes||{})[mes]||{}; const L=(cfg.lideres||[]).filter(l=>l.ativo!==false), K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false);
     const ind=(tipo,id,nome)=>`<div style="border-top:1px solid var(--line);padding-top:8px"><div style="font-weight:600;margin-bottom:4px">${esc(nome)}</div><div class="grid2"><label class="f">Comb. (L no mês)<input data-mi="${tipo}" data-id="${esc(id)}" data-k="c" inputmode="decimal" value="${m[tipo]?.[id]?.c?fmtN(m[tipo][id].c,0):''}"></label><label class="f">Mix (R$ no mês)<input data-mi="${tipo}" data-id="${esc(id)}" data-k="m" inputmode="decimal" value="${m[tipo]?.[id]?.m?fmtN(m[tipo][id].m,2):''}"></label></div></div>`;
-    h+=`<div class="card"><h3>Definir metas do mês</h3><div class="row"><label class="f" style="max-width:200px">Mês<input type="month" id="mMes" value="${mes}"></label><button class="btn alt sm" id="mCopiar">Copiar do mês anterior</button></div>
+    h+=`<div class="card defMeta"><h3>Definir metas do mês</h3><div class="row"><label class="f" style="max-width:200px">Mês<input type="month" id="mMes" value="${mes}"></label><button class="btn alt sm" id="mCopiar">Copiar do mês anterior</button></div>
     <div class="small muted" style="margin:6px 0">Posto: meta por dia</div><div class="grid2">${cfg.categorias.map(c=>`<label class="f">${esc(c.nome)} (${c.un==='L'?'L':'R$'} por dia)<input data-mc="${c.id}" inputmode="decimal" value="${fmtN(m.cat?.[c.id]??c.meta,2)}"></label>`).join('')}</div>
     <div class="small muted" style="margin:6px 0">Líderes: meta do mês</div>${L.map(l=>ind('lid',l.id,l.nome)).join('')||'<p class="small muted">Sem líderes.</p>'}
     ${blocoPlanilha(cfg,mes,m)}<button class="btn alt sm" id="mDistrib" style="margin-top:6px">Distribuir meta do posto pelos dias de cada um</button>
     <button class="btn orange" id="mSalvar" style="width:100%;margin-top:8px">Salvar metas de ${mes.slice(5)}/${mes.slice(0,4)}</button></div>`; }
   if(!S.canEdit) h+=cardCorrMeta(cfg);
-  h=painelLiderHtml(cfg)+`<div class="card" id="plmCard" style="padding:10px"><h3 style="margin:0 0 4px">🖨 Planilha de metas da equipe (para imprimir)</h3><div id="plmBox"><p class="muted small">Carregando…</p></div></div><div class="card" id="mtqCard" style="padding:10px"><h3 style="margin:0 0 4px">🏆 Metas do mês por equipe</h3><div id="mtqBox"><p class="muted small">Carregando…</p></div></div>`+h; h='<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn alt sm" id="mTiras">🖨 Imprimir metas da equipe (tiras para recortar)</button></div>'+h; el.innerHTML=h; if($('#mTiras',el)) $('#mTiras',el).onclick=()=>pedirMetasEquipe(cfg);
+  h=painelLiderHtml(cfg)+`<div class="card" id="plmCard" style="padding:10px"><h3 style="margin:0 0 4px">🖨 Planilha de metas da equipe (para imprimir)</h3><div id="plmBox"><p class="muted small">Carregando…</p></div></div><div class="card" id="mtqCard" style="padding:10px"><h3 style="margin:0 0 4px">🏆 Metas do mês por equipe</h3><div id="mtqBox"><p class="muted small">Carregando…</p></div></div>`+blocoEqCaixa(cfg)+(podeGestao(cfg)&&S.canEdit?'<p class="small noprint" style="margin:4px 2px 10px">Para lançar metas: menu <a href="#gestao" onclick="S.gsAba=\'def\'">Escala e metas</a>.</p>':'')+h; h='<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn alt sm" id="mTiras">🖨 Imprimir metas da equipe (tiras para recortar)</button></div>'+h; el.innerHTML=h; if($('#mTiras',el)) $('#mTiras',el).onclick=()=>pedirMetasEquipe(cfg);
   $$('[data-mm]',el).forEach(b=>b.onclick=()=>{S.metaMed=b.dataset.mm;vMetas()}); ligarPainelLider(el,cfg); blocoPlanilhaMetas($('#plmBox',el),cfg); blocoTrofEquipes($('#mtqBox',el),cfg);
   { const fl=()=>{ const q=semAc($('#mtQ',el)?.value||''), f=$('#mtF',el)?.value||'', l=$('#mtL',el)?.value||''; $$('#mtVend tbody tr',el).forEach(tr=>{ tr.style.display=((!q||semAc(tr.textContent).includes(q))&&(!f||tr.dataset.fn===f)&&(!l||String(tr.dataset.ld||'').split('|').includes(l)))?'':'none' }) };
     ['mtQ','mtF','mtL'].forEach(i=>{ const x=$('#'+i,el); if(x) x.oninput=x.onchange=fl });
@@ -1626,11 +1632,12 @@ async function vRelatorios(){ const el=$('#v-relatorios');
   if(S.rel==='financeiro'&&(!veFin()||rede||S.mode!=='api')) S.rel=rede?'posto':'resumo';
   if(rede&&S.rel==='banho') S.rel='posto';
   const [de,ate]=periodo();
-  el.innerHTML=`<h2>Relatórios</h2><div class="chips" role="group" aria-label="Tipo">${tipos.map(([k,t])=>`<button class="chip" data-r="${k}" aria-pressed="${S.rel===k}">${t}</button>`).join('')}</div>
+  el.innerHTML=`<h2>Relatórios</h2><div class="${rec('relMenu')==='lado'?'relGrid':''}"><div>${relMenuHtml(tipos)}</div><div style="min-width:0">
   ${S.rel==='banho'||S.rel==='financeiro'?'':S.rel==='semana'?`<label class="f" style="max-width:240px;margin-top:8px">Dia da semana<select id="selDs">${NOMES_DIA.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select></label>`:
   `<div class="chips" role="group" aria-label="Período" style="margin-top:6px">${[['hoje','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['pers','Escolher datas']].map(([k,t])=>`<button class="chip" data-p="${k}" aria-pressed="${S.per===k}">${t}</button>`).join('')}</div>
   ${S.per==='pers'?`<div class="grid2" style="max-width:420px;margin-top:8px"><label class="f">De<input type="date" id="pDe" value="${de}"></label><label class="f">Até<input type="date" id="pAte" value="${ate}"></label></div>`:''}`}
-  <div id="relOut"><p class="muted">Carregando…</p></div>`;
+  <div id="relOut"><p class="muted">Carregando…</p></div><div id="relAnx"></div></div></div>`;
+  relAnexos($('#relAnx',el),cfgDe(S.posto),S.rel,(tipos.find(x=>x[0]===S.rel)||[])[1]||S.rel); if($('#relEsc',el)) $('#relEsc',el).onchange=e=>{S.rel=e.target.value;vRelatorios()};
   $$('[data-r]',el).forEach(b=>b.onclick=()=>{S.rel=b.dataset.r;vRelatorios()});
   $$('[data-p]',el).forEach(b=>b.onclick=()=>{S.per=b.dataset.p;vRelatorios()});
   if($('#pDe')){ $('#pDe').onchange=$('#pAte').onchange=()=>{S.perDe=$('#pDe').value;S.perAte=$('#pAte').value;vRelatorios()} }
@@ -1927,6 +1934,8 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
    ${(()=>{ const P=S.bvP&&perfisVis(ED).some(([p])=>p===S.bvP)?S.bvP:'lider', O=ED.blocosOcultos||{}, oc=(O[P]??O.pista)||[]; return `<div data-bvlist="${esc(P)}">${BLOCOS_VIS.map(([id,n])=>`<label class="ck" style="display:block;padding:3px 0"><input type="checkbox" data-bv="${esc(P)}|${id}" ${oc.includes(id)?'':'checked'} ${dis}> ${esc(n)}</label>`).join('')}</div>` })()}
    <div class="row" style="margin-top:6px"><button class="btn alt sm" id="bvTudo" ${dis}>Marcar tudo</button></div>
    <h4 style="margin:10px 0 4px">Dados do líder</h4><label class="ck"><input type="checkbox" data-lv="posto" ${ED.liderVe?.posto?'checked':''}> o líder vê o geral do posto (realizado × meta, equipe do dia)</label> <label class="ck"><input type="checkbox" data-lv="comparativo" ${ED.liderVe?.comparativo?'checked':''}> o líder vê os outros líderes e o ranking do posto</label><p class="small muted">Desmarcado: o líder vê só os turnos dele e a equipe dele.</p></div>`;
+  h+=cardRecursos(dis)+cardAppUso(dis);
+  if(podeGestao(cfgDe(S.posto))) h+='<div class="card small">🗓 Líderes, funções, colaboradores e escala ficam no menu <a href="#gestao" onclick="S.gsAba=\'cad\'"><b>Escala e metas</b></a>.</div>';
   h+=cardLayout(dis)+cardAppsPerfil(dis)+cardTabela(dis);
   h+=S.canEdit?`<div class="card" id="cardEqMes"><h3>👥 Equipes do mês (confirmação dos líderes)</h3><p class="small muted">No começo de cada mês o líder confirma quem trabalha com ele e avisa mudanças de horário ou escala com a data. Confira e toque em "Aplicar no cadastro".</p><div id="eqMesBox"></div></div>`:"";
   h+=cardProcessos(dis)+`<div class="card" id="cardBlocosCx"><h3>🧩 Blocos do gerente (fórmulas)</h3><p class="small muted">Monte um bloco com as contas que quiser (ex.: meta * dia / 100 - 14). Ele aparece no Início e pode ir para qualquer menu em Layout dos menus.</p>${(ED.blocosCustom||[]).map((b,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span><b>${esc(b.titulo)}</b> <span class="small muted">${esc(b.per)} · ${b.colunas.length} coluna(s)</span></span>${dis?'':`<button class="btn alt sm" data-bce="${i}">Editar</button>`}</div>`).join('')||'<p class="small muted">Nenhum bloco ainda.</p>'}${dis?'':'<button class="btn alt sm" id="bcNovo" style="margin-top:6px">+ Novo bloco</button>'}</div>`;
@@ -1983,7 +1992,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
   ${ro?'':'<button class="btn alt sm" id="atMais">+ atalho</button>'}</div>`;
   h+=`<div class="card"><h3>Parciais de hoje</h3><div id="ajParc"></div></div>`;
   if(!ro) h+=`<div style="position:sticky;bottom:78px;z-index:4;padding:8px 0"><button class="btn orange" id="btSalvarAj" style="width:100%">Salvar alterações</button></div>`;
-  el.innerHTML=h; ligarAjustes(el,ro); ligarProcessos(el); $$('[data-bce]',el).forEach(b=>b.onclick=()=>{ lerCampos(el); editarBlocoCustom(ED.blocosCustom[+b.dataset.bce]) }); if($('#bcNovo',el)) $('#bcNovo',el).onclick=()=>{ lerCampos(el); editarBlocoCustom(null) }; try{ ajustesComMenu(el) }catch(e){ console.error(e) } if($('#eqMesBox',el)) cardEquipesMes($('#eqMesBox',el)).catch(e=>console.error(e));
+  el.innerHTML=h; ligarAjustes(el,ro); ligarProcessos(el); $$('[data-bce]',el).forEach(b=>b.onclick=()=>{ lerCampos(el); editarBlocoCustom(ED.blocosCustom[+b.dataset.bce]) }); if($('#bcNovo',el)) $('#bcNovo',el).onclick=()=>{ lerCampos(el); editarBlocoCustom(null) }; gestaoMarcar(el); ligarRecursos(el); try{ ajustesComMenu(el) }catch(e){ console.error(e) } if($('#eqMesBox',el)) cardEquipesMes($('#eqMesBox',el)).catch(e=>console.error(e));
   for(const l of ED.lideres){ const src=await fotoDe(ED.codigo,l.id); const s=el.querySelector(`[data-lf="${l.id}"]`); if(s&&src) s.innerHTML=htmlFoto(src,l.nome) }
   listaParciaisAj(ro);
 }
@@ -2015,7 +2024,7 @@ function lerCampos(el){ if(!ED) return; const v=s=>el.querySelector(s);
   $$('[data-on]',el).forEach(i=>ED.obrigacoes[+i.dataset.on].nome=i.value.trim());
   if(el.querySelector('[data-an]')){ const A0=ED.atalhos||ATALHOS_PADRAO; ED.atalhos=$$('[data-an]',el).map(i=>{ const n=i.dataset.an, q=$$(`[data-aq="${n}"]`,el).filter(x=>x.checked).map(x=>x.value); return {id:A0[+n]?.id||uid(),nome:i.value.trim(),url:el.querySelector(`[data-au="${n}"]`).value.trim(),quem:q.length?q:['todos'],tipo:el.querySelector(`[data-at="${n}"]`)?.value||'opc'} }) }
   if(el.querySelector('[data-de]')){ ED.destinos={}; $$('[data-de]',el).forEach(i=>ED.destinos[i.dataset.de]={email:i.value.trim()}) }
-  lerLayout(el); lerTabela(el); lerApps(el);
+  lerLayout(el); lerTabela(el); lerApps(el); lerRecursos(el);
   if(el.querySelector('[data-fq]')) ED.feedQuem=$$('[data-fq]',el).filter(i=>i.checked).map(i=>i.dataset.fq);
   if(el.querySelector('[data-crh]')) ED.chatRH=$$('[data-crh]',el).filter(i=>i.checked).map(i=>i.dataset.crh);
   if(el.querySelector('[data-bv]')){ const O={...(ED.blocosOcultos||{})}, P=el.querySelector('[data-bvlist]').dataset.bvlist; O[P]=[]; $$('[data-bv]',el).forEach(i=>{ const id=i.dataset.bv.split('|')[1]; if(!i.checked) O[P].push(id) }); ED.blocosOcultos=O }
@@ -2118,9 +2127,9 @@ function preencherPostos(){ const s=$('#selPosto'); const cods=Object.keys(S.cfg
   s.innerHTML=cods.map(c=>`<option value="${esc(c)}">${esc(c+' - '+S.cfgs[c].nome)}</option>`).join('')+(cods.length>1?'<option value="REDE">Toda a rede</option>':'');
   s.value=S.posto||''; s.style.display=cods.length?'':'none';
   $('#subttl').textContent=(S.posto==='REDE'?'Toda a rede Pichilau':S.posto?`${S.posto} - ${S.cfgs[S.posto].nome}`:'Postos Pichilau')+(S.eu?.nome?' · '+S.eu.nome:'') }
-const VIEWS={chamados:()=>vChamados(),chat:vChat,mural:()=>vInicio($('#v-mural'),'mural'),tarefas:vTarefas,parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
+const VIEWS={gestao:()=>vGestao(),chamados:()=>vChamados(),chat:vChat,mural:()=>vInicio($('#v-mural'),'mural'),tarefas:vTarefas,parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
 function rota(){ let v=(location.hash||'#inicio').slice(1);
-  if(v==='contatos'){ history.replaceState(null,'','#inicio'); v='inicio'; let n=0; const t=setInterval(()=>{ if(S.eu&&S.mode==='api'||++n>30){ clearInterval(t); try{ if(S.eu) contatos() }catch(e){} } },500) }   /* 2.43.0: link direto para a agenda (botão 📞 dos outros apps) */ const cust=v.startsWith('m-')&&(cfgDe(S.posto)?.layout?.menus||[]).some(m=>'m-'+m.id===v); if(!VIEWS[v]&&!cust) v='inicio';
+  if(v==='contatos'){ history.replaceState(null,'','#inicio'); v='inicio'; let n=0; const t=setInterval(()=>{ if(S.eu&&S.mode==='api'||++n>30){ clearInterval(t); try{ if(S.eu) contatos() }catch(e){} } },500) }   /* 2.43.0: link direto para a agenda (botão 📞 dos outros apps) */ const cust=v.startsWith('m-')&&(cfgDe(S.posto)?.layout?.menus||[]).some(m=>'m-'+m.id===v); if(!VIEWS[v]&&!cust) v='inicio'; if(v!=='inicio'&&menuVedado(cfgDe(S.posto),v)) v='inicio'; gestaoLimpa();
   montarNav(); chatBadge(); document.body.classList.toggle('emChat',v==='chat'); $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+(cust?'menu':v))); $$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)); $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page')});
   window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null;
   if(cust) return vInicio($('#v-menu'),v);
@@ -2216,7 +2225,7 @@ async function iniciar(){
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
   try{ introStart(); try{ mesPreCarga() }catch(e){ console.error(e) } S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); try{ const ci=cfgDe(lsGet('posto')||S.posto)||Object.values(S.cfgs||{})[0]; if(ci&&ci.introSeg!=null) lsSet('introSeg',String(ci.introSeg)) }catch{} setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>introDadosProntos(),0) }catch(e){ introFim(); if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
-  S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
+  S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); recIniciar(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
 /* ===================== v2.15: tela larga, anotações, anexar único, bombas, destaques, ficha, líder ===================== */
@@ -2426,7 +2435,7 @@ function notasAbrir(on){ if(largo()){ lsSet('notasFixo',on?'1':'0'); document.bo
   $('#notas').classList.toggle('on',on); $('#notasBg').classList.toggle('on',on); if(on) setTimeout(()=>$('#ntT')?.focus(),200) }
 function opcDestinos(cfg){ if(!cfg) return ''; return `<option value="gerente">Gerente</option><option value="triagem">Triagem</option><option value="pista">Pista (celular do posto)</option><option value="lideres">Todos os líderes</option>
   <optgroup label="Líder">${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="lider:${esc(l.id)}">${esc(l.nome)}</option>`).join('')}</optgroup>
-  <optgroup label="Colaborador">${(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>`<option value="col:${esc(k.cod)}">${esc(k.nome)}</option>`).join('')}</optgroup>` }
+  <optgroup label="Pessoa">${pessoasPosto(cfg).map(k=>`<option value="col:${esc(k.cod)}">${esc(k.nome)}</option>`).join('')}</optgroup>` }
 function notasRender(){ const a=$('#notas'); if(!a) return; const L=notasLer(), cfg=cfgDe(S.posto), api_=S.mode==='api'&&cfg&&S.posto!=='REDE';
   a.innerHTML=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0">📝 Anotações</h3><button class="btn alt sm" id="ntX" aria-label="Fechar anotações">✕</button></div>
   <textarea id="ntT" rows="4" placeholder="Escreva aqui…" style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:9px;padding:8px;background:var(--card);color:var(--ink)"></textarea>
@@ -2764,7 +2773,7 @@ async function dashLideres(box,cfg){ const ativos=(cfg.lideres||[]).filter(l=>l.
     ${x.a?`<div class="small" style="margin-top:4px">Diferença até hoje: <span class="${x.c.r-x.c.mAte>=0?'pos':'neg'}">${x.c.r-x.c.mAte>=0?'+':'−'}${fmtUc(Math.abs(x.c.r-x.c.mAte),'L')}</span> · <span class="${x.x.r-x.x.mAte>=0?'pos':'neg'}">${x.x.r-x.x.mAte>=0?'+':'−'}${fmtUc(Math.abs(x.x.r-x.x.mAte),'R$')}</span></div>`:''}</div>`).join('')}</div>
   <p class="small muted">Nível = vendido ÷ meta do período inteiro; linha grossa = meta; ▸ laranja = onde deveria estar hoje. Meta e vendas do líder = soma da equipe dele pela escala. Toque no líder para ver a equipe.</p>`;
   $$('[data-lid]',box).forEach(c=>{ c.onclick=()=>detalheLider(cfg,c.dataset.lid); c.onkeydown=e=>{ if(e.key==='Enter') detalheLider(cfg,c.dataset.lid) } });
-  try{ const mk=await marcasDe(cfg.codigo,hoje()); for(const x of lista){ const obs=obrigHoje(cfg,x.l,hoje()); const b=box.querySelector(`[data-obb="${x.l.id}"]`); if(b&&obs.length){ const f=obs.filter(o=>mk[o.id+'_'+x.l.id]).length; b.innerHTML=`<span class="pill ${f===obs.length?'ok':'bad'}">${f}/${obs.length} obrigações</span>` } } }catch{}
+  try{ const mk=await marcasDe(cfg.codigo,hoje()); for(const x of lista){ const obs=obrigHoje(cfg,x.l,hoje()); const b=box.querySelector(`[data-obb="${x.l.id}"]`); if(b&&obs.length)b.innerHTML=obrigPill(obs,mk,x.l.id) } }catch{}
   for(const x of lista){ const src=await fotoDe(cfg.codigo,x.l.id); if(src){ const s=box.querySelector(`[data-foto="${x.l.id}"]`); if(s) s.innerHTML=htmlFoto(src,x.l.nome) } } }
 
 /* ---------- Posto: realizado × meta com bomba/frasco (hoje e mês) ---------- */
@@ -2949,7 +2958,7 @@ async function blocoVendasEquipe(box,cfg){ if(!box) return; const k=S.veqPer||'d
 const STATUS_PAD=['A fazer','Fazendo','Feito'];
 const statusTarefa=cfg=>(cfg.tarefaStatus&&cfg.tarefaStatus.length?cfg.tarefaStatus:STATUS_PAD);
 function tarefaMinha(cfg,t){ const p=t.para||{}, eu=String(S.eu?.codigo||'').toLowerCase(), pf=perfilVis(cfg); return !pf||(p.perfis||[]).includes('todos')||(p.perfis||[]).includes(pf)||(p.cods||[]).map(x=>String(x).toLowerCase()).includes(eu) }
-const paraTxt=(cfg,t)=>{ const p=t.para||{}, P=Object.fromEntries([['todos','Todos'],...perfisVis(cfg)]); return [...(p.perfis||[]).map(x=>P[x]||x),...(p.cods||[]).map(c=>(colab(cfg,c)?.nome||c).split(' ').slice(0,2).join(' '))].join(', ')||'—' };
+const paraTxt=(cfg,t)=>{ const p=t.para||{}, P=Object.fromEntries([['todos','Todos'],...perfisVis(cfg)]); return [...(p.perfis||[]).map(x=>P[x]||x),...(p.cods||[]).map(c=>(colab(cfg,c)?.nome||pessoasPosto(cfg).find(k=>String(k.cod)===String(c))?.nome||c).split(' ').slice(0,2).join(' '))].join(', ')||'—' };
 async function vTarefas(){ const el=$('#v-tarefas'), cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE'){ el.innerHTML='<div class="card vazio">Escolha um posto.</div>'; return }
   el.innerHTML='<h2>✅ Tarefas e lembretes</h2><p class="muted">Carregando…</p>'; let L=[]; try{ L=await regLer('tarefa',{de:addDias(hojeReal(),-120),forcar:true}) }catch{}
   const ger=S.canEdit, ST=statusTarefa(cfg), F=S.tfFil||'abertas', vis=L.filter(t=>ger||tarefaMinha(cfg,t)).filter(t=>F==='todas'||(F==='abertas'?t.status!==ST[ST.length-1]:t.status===ST[ST.length-1])).sort((a,b)=>String(a.prazo||'9').localeCompare(String(b.prazo||'9')));
@@ -2966,7 +2975,7 @@ async function vTarefas(){ const el=$('#v-tarefas'), cfg=cfgDe(S.posto); if(!cfg
     if(obs===null) return; try{ await api('tarefaStatus',{posto:S.posto,id,status:st,obs}); toast('Atualizado'); vTarefas() }catch(e){ toast(e.msg||e.message) } });
   $$('[data-tfe]',el).forEach(b=>b.onclick=()=>formTarefa(cfg,L.find(t=>t.id===b.dataset.tfe)));
   $$('[data-tfd]',el).forEach(b=>b.onclick=async()=>{ if(!await confirmar('Apagar esta tarefa?','Apagar')) return; try{ await regApagar('tarefa',b.dataset.tfd); vTarefas() }catch(e){ toast(e.msg||e.message) } }) }
-async function formTarefa(cfg,t){ t=t||{}; const p=t.para||{}, PF=[['todos','Todos'],...perfisVis(cfg)], K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome));
+async function formTarefa(cfg,t){ t=t||{}; const p=t.para||{}, PF=[['todos','Todos'],...perfisVis(cfg)], K=pessoasPosto(cfg).slice().sort((a,b)=>a.nome.localeCompare(b.nome));
   const r=await dialogo(`<h3>${t.id?'Editar':'Nova'} tarefa ou lembrete</h3><label class="f">Tipo<select id="tfT"><option value="tarefa">Tarefa (tem situação)</option><option value="lembrete" ${t.tipo==='lembrete'?'selected':''}>Lembrete (aparece no Início)</option></select></label>
     <label class="f">Título<input id="tfTi" maxlength="100" value="${esc(t.titulo||'')}"></label><label class="f">Detalhes<textarea id="tfX" rows="3">${esc(t.texto||'')}</textarea></label>
     <div class="grid2"><label class="f">Prazo / dia<input type="date" id="tfP" value="${esc(t.prazo||'')}"></label><label class="f">Hora<input type="time" id="tfH" value="${esc(t.hora||'')}"></label></div>
@@ -2989,7 +2998,7 @@ async function moverBlocoMenu(id,menu){ if(!S.canEdit) return; try{ await salvar
 /** Menu de baixo: Mural primeiro, Tarefas, menus criados pelo gerente; esconde o que o perfil não vê. */
 function montarNav(){ const cfg=cfgDe(S.posto), nav=$('.tabs'); if(!nav) return; $$('.tabs a.cust').forEach(a=>a.remove());
   for(const m of (cfg?.layout?.menus||[])){ const a=document.createElement('a'); a.className='cust'; a.href='#m-'+m.id; a.dataset.v='m-'+m.id; a.innerHTML=`<span style="font-size:22px;line-height:24px">${esc(m.ic||'📁')}</span>${esc(m.nome)}`; nav.insertBefore(a,nav.querySelector('[data-v="mensagens"]')) }
-  const mu=nav.querySelector('[data-v="mural"]'); if(mu) mu.style.display=cfg&&!podeVer(cfg,'mural')?'none':'';
+  $$('.tabs a[data-v]').forEach(a=>{ const v=a.dataset.v; if(v!=='inicio') a.style.display=menuVedado(cfg,v)?'none':'' }); const mu=nav.querySelector('[data-v="mural"]'); if(mu&&cfg&&!podeVer(cfg,'mural')) mu.style.display='none';
   if(S.organizar&&S.canEdit) $$('.tabs a',nav).forEach(a=>{ a.ondragover=e=>{ e.preventDefault(); a.classList.add('dragalvo') }; a.ondragleave=()=>a.classList.remove('dragalvo'); a.ondrop=e=>{ e.preventDefault(); a.classList.remove('dragalvo'); if(S.dragBlk&&a.dataset.v&&a.dataset.v!=='ajustes') moverBlocoMenu(S.dragBlk,a.dataset.v) } }) }
 function cardLayout(dis){ const cfg=ED, ids=BLOCOS_VIS.map(b=>b[0]).concat(['precos','vendasEquipe']).filter((x,i,a)=>a.indexOf(x)===i), nomes=Object.fromEntries([...BLOCOS_VIS,['precos','⛽ Preços de combustível e Arla'],['vendasEquipe','Vendas da equipe (formato parcial)']]), ord=ordemLayout(cfg,ids), M=menusTodos(cfg);
   return `<div class="card" id="cardLayout"><h3>🧩 Layout dos menus</h3><p class="small muted">Escolha em que menu cada bloco aparece e a posição (1 = primeiro). Crie menus novos (ex.: "Gráficos"). Vale para todos os logins; o que cada perfil vê continua em "O que cada login vê". Também dá para arrastar: Início › ⚙ Organizar tela › arraste o bloco até o menu de baixo.</p>
@@ -3100,14 +3109,14 @@ const CHAT={msgs:[],ult:'',timer:0};
 function chatNaoLidas(){ const eu=String(S.eu?.codigo||'').toLowerCase(), lido=c=>{ try{ return localStorage.getItem('chatLido_'+S.posto+'_'+c)||'' }catch{ return '' } }; return CHAT.msgs.filter(m=>m.de!==eu&&m.em>lido(m.c)).length }
 function chatBadge(){ const a=$('.tabs a[data-v="chat"]'); if(!a) return; let b=a.querySelector('.bdg'); const n=chatNaoLidas(); if(!b){ b=document.createElement('span'); b.className='bdg'; a.appendChild(b) } b.textContent=n>99?'99+':n; b.style.display=n?'':'none'; const t=$('#btChat'); if(t) t.dataset.n=n||'' }
 async function chatPuxar(){ if(S.mode!=='api'||!S.posto||S.posto==='REDE'||!S.eu) return; try{ if(!CHAT.ult){ const c=JSON.parse(lsGet('chatMsgs_'+S.posto+'_'+String(S.eu.codigo||'').toLowerCase())||'null'); if(c){ CHAT.msgs=c.msgs||[]; CHAT.ult=c.ult||'' } }
-    const r=await api('chatLer',{posto:S.posto,desde:CHAT.ult}); if(r.msgs?.length){ const ids=new Set(CHAT.msgs.map(m=>m.id)); r.msgs.forEach(m=>{ if(!ids.has(m.id)) CHAT.msgs.push(m) }); CHAT.msgs=CHAT.msgs.slice(-800) } if(r.ult&&r.ult>CHAT.ult) CHAT.ult=r.ult; chatBadge() }catch{} }
+    const r=await api('chatLer',{posto:S.posto,desde:CHAT.ult,at:Math.round((Date.now()-ativUltima())/1000)}); if(r.msgs?.length){ const ids=new Set(CHAT.msgs.map(m=>m.id)); r.msgs.forEach(m=>{ if(!ids.has(m.id)) CHAT.msgs.push(m) }); CHAT.msgs=CHAT.msgs.slice(-800) } if(r.ult&&r.ult>CHAT.ult) CHAT.ult=r.ult; chatBadge() }catch{} }
 function chatCiclo(){ clearTimeout(CHAT.timer); CHAT.timer=setTimeout(async()=>{ if(location.hash!=='#chat') await chatPuxar(); chatBadge(); chatCiclo() },document.visibilityState==='visible'?20000:60000) }
 function vChat(){ const el=$('#v-chat'); if(!el.querySelector('iframe')) el.innerHTML='<iframe src="chat.html?embed=1" title="Chat" style="width:100%;border:0;display:block;height:calc(100dvh - var(--topH,64px) - var(--navH,64px))"></iframe>';
   const top=$('.top')?.offsetHeight||64, nav=$('.tabs')?.offsetHeight||64; el.style.setProperty('--topH',top+'px'); el.style.setProperty('--navH',nav+'px'); setTimeout(chatBadge,1500) }
 
 /* ---------- 2.25.0: pergunta sobre a imagem do mural (vai para o chat com a imagem) ---------- */
 async function perguntarImagem(cfg,p,src){ const eu=String(S.eu?.codigo||'').toLowerCase(), autor=(String(p.usuario||'').match(/^col:(.+)$/)||[])[1];
-  const K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false&&String(k.cod).toLowerCase()!==eu).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const K=pessoasPosto(cfg).filter(k=>String(k.cod).toLowerCase()!==eu).sort((a,b)=>a.nome.localeCompare(b.nome));
   const r=await dialogo(`<h3>Perguntar sobre esta imagem</h3><img src="${src}" style="max-width:100%;max-height:200px;border-radius:8px"><label class="f">Para<select id="piP">${autor&&autor.toLowerCase()!==eu?`<option value="d:${esc(autor)}">${esc(p.por||'Quem publicou')} (quem publicou)</option>`:''}<option value="g:geral">Grupo Geral do posto</option><option value="g:lideres">Grupo Líderes</option>${K.map(k=>`<option value="d:${esc(k.cod)}">${esc(nomeKc(k))}</option>`).join('')}</select></label><label class="f">Mensagem<textarea id="piT" rows="3" placeholder="Escreva sua pergunta"></textarea></label>`,
     [{t:'Cancelar',cls:'alt',v:null},{t:'Enviar no chat',ler:d=>({para:$('#piP',d).value,t:$('#piT',d).value.trim()})}]);
   if(!r||!r.t) return; const conv=r.para.startsWith('d:')?'d:'+[eu,r.para.slice(2).toLowerCase()].sort().join('|'):r.para;
@@ -3398,7 +3407,7 @@ function chCard(c){ const [ic,nm]=CH_ST[c.st||'aberto']||CH_ST.aberto, nA=(c.arq
     <div class="row" style="justify-content:space-between;gap:6px"><b>${c.lacrado&&chAberto(c)?'🔒 ':''}${esc(c.titulo||'Chamado')}</b><span class="small" style="white-space:nowrap">${ic} ${nm}</span></div>
     <div class="small muted">${esc(c.tipoCh||'')}${c.local?' · 📍 '+esc(c.local):''}${c.prio&&c.prio!=='Normal'?' · ⚠ '+esc(c.prio):''}${nA?' · 📎 '+nA:''}</div>
     <div class="small">Aberto por <b>${esc(c.abertoPor||c.por||'')}</b> ${chQuando(c.abertoEm||c.em)}${c.resp?` · 👷 Com: <b>${esc(c.resp)}</b>`:' · <span style="color:#c62828">sem responsável</span>'}${c.conclPor?` · ✅ Concluído por <b>${esc(c.conclPor)}</b> ${chQuando(c.conclEm)}`:''}</div></div>` }
-async function chAbrir(cfg,c){ const pode=S.mode==='api', ger=souGer(), L=(cfg.colaboradores||[]).filter(k=>k.ativo!==false).sort((a,b)=>semAc(a.nome).localeCompare(semAc(b.nome)));
+async function chAbrir(cfg,c){ const pode=S.mode==='api', ger=souGer(), L=pessoasPosto(cfg).slice().sort((a,b)=>semAc(a.nome).localeCompare(semAc(b.nome)));
   const [ic,nm]=CH_ST[c.st||'aberto']||CH_ST.aberto;
   const d0=dialogo(`<h3 style="margin:0">${c.lacrado&&chAberto(c)?'🔒 ':''}${esc(c.titulo||'Chamado')}</h3><div class="small muted">${esc(c.tipoCh||'')}${c.local?' · 📍 '+esc(c.local):''} · ${esc(c.prio||'Normal')} · nº ${esc(String(c.id).slice(4))}</div>
     <div style="margin:6px 0"><b>${ic} ${nm}</b></div>
@@ -3446,17 +3455,18 @@ function plmNum(v,un,dec){ const n=(+v||0).toLocaleString('pt-BR',{minimumFracti
 function plmEquipe(cfg,lid,mes){ const conf=equipeConfirmada(cfg,lid,mes); let K=(cfg.colaboradores||[]).filter(x=>x.ativo!==false&&vendeK(cfg,x)&&!ehLiderK(cfg,x));
   K=conf?K.filter(x=>conf.includes(String(x.cod))):K.filter(x=>x.lider===lid||(x.lideres||[]).includes(lid)); return K.sort((a,b)=>semAc(a.nome).localeCompare(semAc(b.nome))) }
 function plmDados(cfg,k,d){ const m0=d.slice(0,8)+'01', fm=fimMes(d), ont=addDias(d,-1), vd=String(k.cod);
-  const meta=metaColPer(cfg,k,m0,fm)||zeros(cfg), real=d>m0?(colabAgg(cfg,m0,ont)[vd]?.v||zeros(cfg)):zeros(cfg);
+  const hjV=rec('plmReal',cfg)&&ultimo(S.vend[cfg.codigo+'_'+d])?(colabAgg(cfg,d,d)[vd]?.v||zeros(cfg)):null, meta=metaColPer(cfg,k,m0,fm)||zeros(cfg), real=d>m0?(colabAgg(cfg,m0,ont)[vd]?.v||zeros(cfg)):zeros(cfg);
   let dRest=0,dMes=0; for(let x=m0;x<=fm;x=addDias(x,1)){ if(trabalha(k,x)){ dMes++; if(x>=d) dRest++ } }
   return PLM_LIN.map(([rot,id,un])=>{ const Y=plmVal(cfg,meta,id), E=plmVal(cfg,real,id), bat=Y>0&&E>=Y; const S_=Y?(bat?Y/Math.max(1,dMes):(Y-E)/Math.max(1,dRest)):0;
-    return {rot,un,dec:un==='L'?3:2,metaDia:S_,metaMes:Y,real:E,dif:Y?(E>Y?'MÊS BATIDO':E-Y):null,pct:Y?E/Y:null} }) }
+    const H=hjV?plmVal(cfg,hjV,id):0, ET=E+H;
+    return {rot,un,dec:un==='L'?3:2,metaDia:S_,metaMes:Y,hj:hjV?H:null,hjDif:hjV&&Y?H-S_:null,hjPct:hjV&&S_?H/S_:null,real:ET,dif:Y?(ET>Y?'MÊS BATIDO':ET-Y):null,pct:Y?ET/Y:null} }) }
 function plmCartao(cfg,k,lidNome,d){ const L=plmDados(cfg,k,d), nm=String(k.nome||'').toUpperCase(), dt=dataBR(d).slice(0,6)+dataBR(d).slice(8);
   const cz=i=>i%2===1; /* linhas 5, 7 e 9 da planilha ficam cinza */
   return `<table class="plm" style="width:${PLM_COLS.reduce((t,[,w])=>t+plmPx(w),0)}px"><colgroup>${PLM_COLS.map(([,w])=>`<col style="width:${plmPx(w)}px">`).join('')}</colgroup><tbody>
    <tr><td class="b0"></td><td colspan="3" class="lid">${esc(lidNome)}</td><td class="btr"></td><td class="sp"></td><td class="bt"></td><td class="btr"></td><td colspan="3" class="lid">${esc(lidNome)}</td></tr>
    <tr><td rowspan="2" class="am c">META DIA</td><td colspan="3" class="am l">${esc(nm)}</td><td class="am c">${dt}</td><td class="sp"></td><td rowspan="2" class="am c">META MÊS</td><td colspan="2" class="am c">${esc(nm)}</td><td class="am c">${dt}</td></tr>
    <tr><td class="la c">META DIA</td><td class="la c">REALIZADO</td><td class="la c">DIFERENÇA</td><td class="la c p8">REALIZADO %</td><td class="sp"></td><td class="az c">META MÊS</td><td class="az c">REALIZADO</td><td class="az c">DIFERENÇA</td><td class="az c p8">REALIZADO %</td></tr>
-   ${L.map((x,i)=>`<tr><td class="rl">${x.rot}</td><td class="n bd${cz(i)?' g1':''}">${x.metaMes?plmNum(x.metaDia,x.un,x.dec):x.un==='L'?'0,000':'R$ 0,00'}</td><td class="n${cz(i)?' g2':''}"></td><td class="n"></td><td class="c${cz(i)?' g2':''}"></td><td class="sp"></td><td class="rlz">${x.rot}</td><td class="n${cz(i)?' g2':''}">${plmNum(x.metaMes,x.un,2)}</td><td class="n${cz(i)?' g2':''}">${plmNum(x.real,x.un,2)}</td><td class="n${x.dif==='MÊS BATIDO'?' ok':''}">${x.dif==null?'':x.dif==='MÊS BATIDO'?'MÊS BATIDO':plmNum(x.dif,'',x.dec)}</td><td class="c${cz(i)?' g2':''}">${x.pct==null?'':(x.pct*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</td></tr>`).join('')}
+   ${L.map((x,i)=>`<tr><td class="rl">${x.rot}</td><td class="n bd${cz(i)?' g1':''}">${x.metaMes?plmNum(x.metaDia,x.un,x.dec):x.un==='L'?'0,000':'R$ 0,00'}</td><td class="n${cz(i)?' g2':''}">${x.hj==null?'':plmNum(x.hj,x.un,2)}</td><td class="n${x.hjDif!=null&&x.hjDif>=0?' ok':''}">${x.hjDif==null?'':plmNum(x.hjDif,'',2)}</td><td class="c${cz(i)?' g2':''}">${x.hjPct==null?'':(x.hjPct*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</td><td class="sp"></td><td class="rlz">${x.rot}</td><td class="n${cz(i)?' g2':''}">${plmNum(x.metaMes,x.un,2)}</td><td class="n${cz(i)?' g2':''}">${plmNum(x.real,x.un,2)}</td><td class="n${x.dif==='MÊS BATIDO'?' ok':''}">${x.dif==null?'':x.dif==='MÊS BATIDO'?'MÊS BATIDO':plmNum(x.dif,'',x.dec)}</td><td class="c${cz(i)?' g2':''}">${x.pct==null?'':(x.pct*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</td></tr>`).join('')}
    <tr class="vz"><td colspan="11"></td></tr></tbody></table>` }
 const PLM_CSS=`table.plm{border-collapse:collapse;table-layout:fixed;font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#000;background:#fff;margin:0}
  table.plm td{height:17px;padding:0 2px;border:1px solid #000;white-space:nowrap;overflow:hidden;line-height:15px;font-size:11pt}
@@ -3471,7 +3481,7 @@ const PLM_CSS=`table.plm{border-collapse:collapse;table-layout:fixed;font-family
  .plmPer,.plmPer *{-webkit-print-color-adjust:exact;print-color-adjust:exact}`;
 async function blocoPlanilhaMetas(box,cfg){ if(!box||!cfg) return; const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false&&!/caixa/i.test(l.nome));
   const lid=souLider()?S.eu.lider:(S.plmLid&&ls.some(l=>l.id===S.plmLid)?S.plmLid:ls[0]?.id), d=S.plmData||hoje(), mes=d.slice(0,7); if(!lid){ box.innerHTML='<p class="muted">Cadastre os líderes.</p>'; return }
-  const ch=cfg.codigo+'_'+d; if(!S._plmOk?.[ch]){ S._plmOk=S._plmOk||{}; plmPinta(box,cfg,ls,lid,d,mes,true); try{ await carregarEquipesMes(cfg,mes); await carregarDias([cfg.codigo],d.slice(0,8)+'01',d); S._plmOk[ch]=1 }catch{} if(!document.body.contains(box)) return }
+  const ch=cfg.codigo+'_'+d; if(!(S._plmOk?.[ch]>Date.now()-300000)){ S._plmOk=S._plmOk||{}; plmPinta(box,cfg,ls,lid,d,mes,true); try{ await carregarEquipesMes(cfg,mes); await carregarDias([cfg.codigo],d.slice(0,8)+'01',d); S._plmOk[ch]=Date.now() }catch{} if(!document.body.contains(box)) return }
   plmPinta(box,cfg,ls,lid,d,mes,false) }
 /* 2.49.4: período dos dados do realizado do mês (e dias sem parcial), no topo da tela e da impressão */
 function plmPeriodo(cfg,d){ const m0=d.slice(0,8)+'01', ont=addDias(d,-1); if(d<=m0) return `<div class="plmPer">Metas para ${dataBR(d)} · realizado do mês: ainda sem dias (1º dia do mês)</div>`;
@@ -3479,7 +3489,7 @@ function plmPeriodo(cfg,d){ const m0=d.slice(0,8)+'01', ont=addDias(d,-1); if(d<
   return `<div class="plmPer${falt.length?' falta':''}">Metas para <b>${dataBR(d)}</b> · realizado do mês com as vendas de <b>${dataBR(m0).slice(0,5)} a ${dataBR(ont).slice(0,5)}</b>${falt.length?` · <b>⚠ faltam as vendas de ${falt.join(', ')}</b> (META DIA fica maior até lançar)`:' · todos os dias lançados'}</div>` }
 function plmPinta(box,cfg,ls,lid,d,mes,carregando){ const l=(cfg.lideres||[]).find(x=>x.id===lid), K=plmEquipe(cfg,lid,mes);
   box.innerHTML=`<div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin:4px 0 8px">${souLider()?'':`<label class="f" style="margin:0;max-width:220px">Líder<select id="plmL">${ls.map(x=>`<option value="${x.id}" ${x.id===lid?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`}<label class="f" style="margin:0;max-width:160px">Dia<input type="date" id="plmD" value="${d}"></label><button class="btn orange" id="plmP">🖨 Imprimir planilha da equipe</button></div>
-   <p class="small muted" style="margin:0 2px 6px">Igual à aba do líder da planilha de vendas: <b>META DIA</b> = o que falta para a meta do mês ÷ dias de escala que faltam (com hoje); se o mês já foi batido, meta do mês ÷ dias de escala. <b>REALIZADO</b>, <b>DIFERENÇA</b> e <b>REALIZADO %</b> do dia ficam em branco para anotar. Realizado do mês = até ontem. ${K.length} colaborador${K.length===1?'':'es'}.${carregando?' <b>Atualizando as vendas do mês…</b>':''}</p>
+   <p class="small muted" style="margin:0 2px 6px">Igual à aba do líder da planilha de vendas: <b>META DIA</b> = o que falta para a meta do mês ÷ dias de escala que faltam (com hoje); se o mês já foi batido, meta do mês ÷ dias de escala. <b>REALIZADO</b>, <b>DIFERENÇA</b> e <b>REALIZADO %</b> do dia ${ultimo(S.vend[cfg.codigo+'_'+d])&&rec('plmReal',cfg)?`vêm do relatório de vendedores das <b>${esc(ultimo(S.vend[cfg.codigo+'_'+d]).h)}</b>; o realizado do mês já soma esse dia.`:'aparecem quando o relatório de vendedores do dia for anexado (antes, ficam em branco para anotar). Realizado do mês = até ontem.'} ${K.length} colaborador${K.length===1?'':'es'}.${carregando?' <b>Atualizando as vendas do mês…</b>':''}</p>
    <style>${PLM_CSS}</style><div class="scroll" id="plmTela" style="background:#fff;padding:6px">${plmPeriodo(cfg,d)}${K.map(k=>plmCartao(cfg,k,l?.nome||'',d)).join('')||'<p class="muted">Nenhum colaborador na equipe deste líder.</p>'}</div>`;
   if($('#plmL',box)) $('#plmL',box).onchange=e=>{ S.plmLid=e.target.value; blocoPlanilhaMetas(box,cfg) };
   $('#plmD',box).onchange=e=>{ S.plmData=e.target.value||null; blocoPlanilhaMetas(box,cfg) };
@@ -3705,12 +3715,12 @@ function menuLado(el,itens,{titulo='Ir para',ren=null}={}){ if(!el||!itens.lengt
   if(ren) m.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>ren(b.dataset.ren)) }
 const idCard=h=>'aj_'+semAc(h).toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,30);
 function ajustesComMenu(el){ const cfg=cfgDe(S.posto), N=cfg?.ajNomes||{}, itens=[];
-  $$('.card',el).forEach(c=>{ const h=c.querySelector(':scope > h3, :scope > .row h3'); if(!h) return; const t=h.textContent.trim(); if(!t) return; if(!c.id) c.id=idCard(t); if(N[c.id]){ h.childNodes.forEach(n=>{ if(n.nodeType===3) n.textContent='' }); h.prepend(document.createTextNode(N[c.id])) } itens.push([c.id,N[c.id]||t]) });
+  $$('.card',el).forEach(c=>{ const h=c.querySelector(':scope > h3, :scope > .row h3'); if(!h||(c.classList.contains('rhCard')&&document.body.classList.contains('comGestao'))) return; const t=h.textContent.trim(); if(!t) return; if(!c.id) c.id=idCard(t); if(N[c.id]){ h.childNodes.forEach(n=>{ if(n.nodeType===3) n.textContent='' }); h.prepend(document.createTextNode(N[c.id])) } itens.push([c.id,N[c.id]||t]) });
   menuLado(el,itens,{titulo:'Configurações',ren:S.canEdit?async id=>{ const atual=N[id]||itens.find(x=>x[0]===id)?.[1]||''; const r=await dialogo(`<h3>Renomear</h3><input id="rnN" value="${esc(atual)}" style="width:100%" maxlength="60"><p class="small muted">Vale para todos (padrão do app). Vazio = nome original.</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>$('#rnN',d).value.trim()}]); if(r==null) return;
     try{ await salvarCfgParte(c=>{ c.ajNomes={...(c.ajNomes||{})}; if(r) c.ajNomes[id]=r; else delete c.ajNomes[id] }); vAjustes() }catch(e){ toast(e.msg||e.message) } }:null}) }
 
 /* ---------- 2.29.0: cartão de boas-vindas com o mês e a projeção ---------- */
-async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE') return; $$('.cartaoLogin').forEach(x=>x.remove());
+async function cartaoLogin(){ await travaLivre(); const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE') return; $$('.cartaoLogin').forEach(x=>x.remove());
   /* 2.47.0: sempre depois da abertura, para todos (líder inclusive): mês do POSTO e, abaixo, o DIA ATUAL do posto, seja quem for o plantão */
   const t=hojeReal(), m0=t.slice(0,8)+'01', fM=fimMes(m0), v=somaPeriodoVend(cfg,m0,t); if(somaG(cfg,v,'comb')+somaG(cfg,v,'mix')<=0) return; const dm=+fM.slice(8), dp=+t.slice(8), cm=cfgMes(cfg,t);
   const box=(tit,val,l1,l2,cor)=>`<div style="flex:1;min-width:150px;text-align:center;padding:8px;border-radius:12px;background:#F4F7FB"><div class="small muted">${tit}</div><div style="font:700 24px var(--fd)">${val}</div><div class="small">${l1}</div><div class="small" style="color:${cor}">${l2}</div></div>`;
@@ -3724,8 +3734,9 @@ async function cartaoLogin(){ const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${linM('comb','L')}${linM('mix','R$')}</div>
     <h4 style="margin:12px 0 0">📅 ${tDia} <span class="small muted">(posto inteiro, todos os plantões)</span></h4>
     ${pD?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${linD('comb','L')}${linD('mix','R$')}</div>`:''}
+    ${(()=>{ try{ return cartLiderHtml(cfg,dD===t) }catch(e){ console.error(e); return '' } })()}
     <p class="small muted" style="margin:8px 0 0">Projeção do mês = se o posto continuar no mesmo ritmo até ${dataBR(fM)}. Projeção do dia = onde o dia termina no ritmo do posto.</p></div>`;
-  document.body.appendChild(d); const f=()=>d.remove(); d.querySelector('button').onclick=f; d.onclick=e=>{ if(e.target===d) f() };
+  document.body.appendChild(d); contarNumeros(d); const f=()=>d.remove(); d.querySelector('button').onclick=f; d.onclick=e=>{ if(e.target===d) f() };
   /* 🚀 2.51.0: no login só os foguetes do MÊS já batido (posto em ouro e cada categoria); os do DIA sobem quando a parcial do dia atual é enviada (fogDia) */
   const bat=[]; const vM=v; cfg.categorias.forEach(c=>{ const mMd=(cm.categorias.find(x=>x.id===c.id)||{}).meta||0; if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`Meta do *MÊS* batida\n${c.nome}`) });
   [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`Meta do *MÊS* batida\nPOSTO – ${n}`,ouro:true}) });
@@ -3774,7 +3785,7 @@ function menuConta(ev){ ev&&ev.stopPropagation(); let m=$('#menuConta'); if(m){ 
   const exp=lsGet('pv_exp_'+(S.eu?.codigo||'')); m.innerHTML=`<div class="small muted" style="padding:4px 8px">${esc(S.eu?.nome||'')}${S.eu?.codigo?' · cód. '+esc(S.eu.codigo):''}${exp?'<br>Sai sozinho às '+esc(exp.slice(11,16)):''}</div><button type="button" data-mc="senha">🔑 Redefinir minha senha</button><button type="button" data-mc="apps">▦ Outros apps</button><button type="button" data-mc="sair" style="color:#C62828">⎋ Sair</button>`;
   document.body.appendChild(m); m.querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>{ m.remove(); const a=b.dataset.mc; if(a==='sair') sair(); else if(a==='senha') minhaSenha(); else LU.menuApps() }); setTimeout(()=>document.addEventListener('click',()=>m.remove(),{once:true}),10) }
 /** Fim do expediente pela escala + 1 h; fora da escala pergunta até que horas fica. Admin não sai sozinho. */
-async function controleSaida(){ if(S.mode!=='api'||!S.eu||S.eu.admin) return; const cfg=cfgDe(S.posto), k=colab(cfg,S.eu.codigo); if(!k||!k.ini||!k.fim) return;
+async function controleSaida(){ await travaLivre(); if(S.mode!=='api'||!S.eu||S.eu.admin) return; const cfg=cfgDe(S.posto), k=colab(cfg,S.eu.codigo); if(!k||!k.ini||!k.fim) return;
   const ch='pv_exp_'+S.eu.codigo, agora=new Date(), ag=agora.getFullYear()+'-'+pad(agora.getMonth()+1)+'-'+pad(agora.getDate())+' '+pad(agora.getHours())+':'+pad(agora.getMinutes()); let exp=lsGet(ch);
   if(!exp||exp<ag){ const t=hojeReal(), mi=hmin(agoraHM()), i=hmin(k.ini), f=hmin(k.fim); let fim=null;
     if(i<f){ if(trabalha(k,t)&&mi>=i-60&&mi<f+60) fim=t+' '+k.fim } else { if(trabalha(k,t)&&mi>=i-60) fim=addDias(t,1)+' '+k.fim; else if(trabalha(k,addDias(t,-1))&&mi<f+60) fim=t+' '+k.fim }
@@ -3868,7 +3879,7 @@ function notasMinhas(box,cfg,api_){ const L=notasLer();
 const NT_ST={aberto:['🟠','Aberto'],analise:['🔎','Em análise'],ajustado:['✅','Ajustado – confira'],concluido:['🏁','Concluído']};
 function tempoTxt(min){ min=Math.max(0,Math.round(min)); if(min<60) return min+' min'; const h=Math.floor(min/60), d=Math.floor(h/24); return d?d+' d '+(h%24)+' h':h+' h '+(min%60)+' min' }
 function minutosEntre(a,b){ const p=x=>{ const t=String(x||'').replace(' ','T'); return Date.parse(t.length===10?t+'T00:00:00':t) }; const A=p(a), B=b?p(b):Date.now(); return isFinite(A)&&isFinite(B)?(B-A)/60000:0 }
-function pessoasNota(cfg){ return (cfg?.colaboradores||[]).filter(k=>k.ativo!==false&&k.cod).sort((a,b)=>String(a.nome).localeCompare(b.nome)).map(k=>[String(k.cod).toLowerCase(),nomeKc(k)+(k.funcao?' – '+k.funcao:'')]) }
+function pessoasNota(cfg){ return pessoasPosto(cfg).slice().sort((a,b)=>String(a.nome).localeCompare(b.nome)).map(k=>[String(k.cod).toLowerCase(),nomeKc(k)+(k.funcao?' – '+k.funcao:'')]) }
 async function printTela(){ if(!window.html2canvas){ for(const u of ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js']){ try{ await carregarScript(u); if(window.html2canvas) break }catch{} } } if(!window.html2canvas) throw new Error('Não consegui tirar o print da tela.');
   const n=$('#notas'), bg=$('#notasBg'), aberto=n?.classList.contains('on'); n?.classList.remove('on'); bg?.classList.remove('on'); document.body.classList.add('printando'); await new Promise(r=>setTimeout(r,350));
   try{ const esc_=Math.min(1,1280/innerWidth), cv=await html2canvas(document.body,{x:scrollX,y:scrollY,width:innerWidth,height:innerHeight,windowWidth:innerWidth,windowHeight:innerHeight,scale:esc_,useCORS:true,logging:false,backgroundColor:'#ffffff',ignoreElements:el=>el.id==='notas'||el.id==='notasBg'||el.classList?.contains('toast')});

@@ -20,6 +20,8 @@ main{flex:1;display:flex;min-height:0}
 .it .m{flex:1;min-width:0}.it .n{display:flex;justify-content:space-between;gap:6px}.it .n b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.it .n span{font-size:11px;color:var(--mut);flex:0 0 auto}
 .it .u{display:flex;justify-content:space-between;gap:6px;color:var(--mut);font-size:13px}.it .u span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bd{background:#25D366;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:700;flex:0 0 auto}
+.av{position:relative}.dot{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:#B8BEC6}.dot.v{background:#22B14C}.dot.a{background:#F5B800}.dot.r{background:#E53935}.it.off .av{filter:grayscale(.55) brightness(.92)}.it.sem{opacity:.5}.it.sem .av{filter:grayscale(1)}
+details>summary.sec{cursor:pointer;list-style-position:inside}.leg{padding:6px 12px;font-size:12px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 .sec{padding:6px 12px;font-size:12px;color:var(--mut);background:#FAFAFA;text-transform:uppercase;letter-spacing:.04em}
 #novo{margin:8px;padding:9px;border:0;border-radius:10px;background:var(--azul);color:#fff;font-weight:600;cursor:pointer}
 #conv{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--fundo)}
@@ -44,7 +46,7 @@ html.embed header{display:none}html.embed body{height:100%}
 @media (max-width:760px){#lado{width:100%;border-right:0}#conv{display:none}body.aberta #lado{display:none}body.aberta #conv{display:flex}#cTop .vol{display:block}#msgs{padding:8px 3%}}
 </style>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.1.2"></script>
+<script src="login-unico.js?v=1.2.1"></script>
 </head>
 <body>
 <header><button id="volta" type="button" title="Voltar" aria-label="Voltar" style="font-size:18px">←</button><h1 id="ttl">💬 Chat</h1><select id="postoSel" style="display:none"></select><button id="apps" type="button" onclick="LU.menuApps()">▦ Apps</button></header>
@@ -56,21 +58,33 @@ html.embed header{display:none}html.embed body{height:100%}
 <dialog id="dlg"></dialog>
 <script>
 /* Chat único 1.0.0 – servidor do Parciais (ações chatLer/chatEnviar, aba Chat). Sessão do login único (vale para todos os apps). */
-const VERSAO_CHAT='1.0.1';
+const VERSAO_CHAT='1.1.0';
+/* 1.1.0 (26/12/2026): todas as pessoas do posto (com os gerentes) e dos outros postos, quem ainda não tem acesso fica apagado, bolinha de status e mensagens quase na hora. Liga/desliga em Parciais › Ajustes › Recursos. */
 /* 1.0.1: dentro do Parciais (menu Chat) some o topo; fora dele o botão ← volta para o app de onde veio */
 const EMBED=new URLSearchParams(location.search).get('embed')==='1'; if(EMBED) document.documentElement.classList.add('embed');
 document.getElementById('volta').onclick=()=>{ if(history.length>1&&document.referrer) history.back(); else location.href='./' };
 const $=(s,e=document)=>e.querySelector(s), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GRUPOS=[['g:geral','Geral do posto','📢','#13509B'],['g:comanda','Comanda','🧾','#C8561B'],['g:troca','Troca de Óleo','🛢️','#6B4E16'],['g:lideres','Líderes','⭐','#7B3FA0'],['g:frentistas','Frentistas','⛽','#1C7A33'],['g:rh','RH','👥','#B4235A']];
-const S={tok:'',eu:null,posto:'',cfg:null,msgs:[],ult:'',aberta:'',podeRH:false,podeLid:false,timer:0,pend:[]};
+const S={tok:'',eu:null,posto:'',cfg:null,msgs:[],ult:'',aberta:'',podeRH:false,podeLid:false,timer:0,pend:[],pes:[],postos:[],on:{},onEm:0,inter:Date.now(),abertos:{}};
+const REC={chatTodos:true,chatStatus:true,chatRapido:true,gerListas:true}, rec=k=>{ const v=S.cfg?.rec?.[k]; return v===undefined?REC[k]:v };
+/* pessoas: a lista do servidor (escala + gerentes, todos os postos); sem ela, a escala do posto */
+const pessoas=()=>{ const L=S.pes.length?S.pes:(S.cfg?.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>({c:String(k.cod),n:k.nome,f:k.funcao||'',p:S.posto,r:'',a:true})); const esc_=new Set((S.cfg?.colaboradores||[]).map(k=>String(k.cod))); return L.filter(k=>k.c.toLowerCase()!==meu()&&(rec('chatTodos')||k.p===S.posto)&&(rec('gerListas')||k.p!==S.posto||esc_.has(k.c))) };
+const pessoa=c=>S.pes.find(k=>k.c.toLowerCase()===String(c).toLowerCase());
+const curto=n=>{ const p=String(n||'').trim().split(/\s+/); return p.slice(0,3).join(' ') };
+/* status: on = [segundos desde a última chamada, segundos desde o último toque] */
+function stDe(c){ const o=S.on[String(c).toLowerCase()], d=(Date.now()-S.onEm)/1000; if(!o||o[0]+d>150) return ['','offline']; const t=o[1]+(o[0]<30?0:0); return t<180?['v','online agora']:t<600?['a','parado há '+Math.round(t/60)+' min']:['r',t>=3600?'sem mexer há mais de 1 h':'sem mexer há '+Math.round(t/60)+' min'] }
+const dotDe=c=>rec('chatStatus')?`<span class="dot ${stDe(c)[0]}" title="${stDe(c)[1]}"></span>`:'';
+const outroDe=conv=>conv.startsWith('d:')?(conv.slice(2).split('|').find(x=>x!==meu())||meu()):'';
 const CORES=['#1F7A8C','#8E44AD','#C0392B','#16A085','#D35400','#2C3E50','#27AE60','#B7950B'];
 const corDe=t=>CORES[[...String(t)].reduce((a,c)=>a+c.charCodeAt(0),0)%CORES.length];
 const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const meu=()=>String(S.eu?.codigo||'').toLowerCase();
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 async function api(action,d={}){ const r=await fetch(window.API_URL,{method:'POST',body:JSON.stringify({action,tok:S.tok,...d})}); const j=await r.json(); if(!j.ok){ const e=new Error(j.erro||'Erro'); e.code=j.code; throw e } return j.r }
-function nomeConv(c){ const g=GRUPOS.find(x=>x[0]===c); if(g) return g[1]; if(c.startsWith('d:')){ const o=c.slice(2).split('|').find(x=>x!==meu())||meu(); const k=(S.cfg?.colaboradores||[]).find(k=>String(k.cod).toLowerCase()===o); if(k) return k.nome.split(' ').slice(0,3).join(' '); const m=S.msgs.find(m=>m.c===c&&m.de===o); return m?m.nome:(o==='admin'?'Administrador':'Código '+o) } return c }
-function avConv(c){ const g=GRUPOS.find(x=>x[0]===c); if(g) return `<div class="av" style="background:${g[3]}">${g[2]}</div>`; const n=nomeConv(c); return `<div class="av" style="background:${corDe(n)}">${esc(ini(n))}</div>` }
+function nomeConv(c){ const g=GRUPOS.find(x=>x[0]===c); if(g) return g[1]; if(c.startsWith('d:')){ const o=c.slice(2).split('|').find(x=>x!==meu())||meu(); const k=(S.cfg?.colaboradores||[]).find(k=>String(k.cod).toLowerCase()===o); if(k) return curto(k.nome); const pp=pessoa(o); if(pp) return curto(pp.n); const m=S.msgs.find(m=>m.c===c&&m.de===o); return m?m.nome:(o==='admin'?'Administrador':'Código '+o) } return c }
+function avConv(c){ const g=GRUPOS.find(x=>x[0]===c); if(g) return `<div class="av" style="background:${g[3]}">${g[2]}</div>`; const n=nomeConv(c); return `<div class="av" style="background:${corDe(n)}">${esc(ini(n))}${dotDe(outroDe(c))}</div>` }
+function itPessoa(k,extra){ const st=stDe(k.c); return `<div class="it ${k.a?(rec('chatStatus')&&!st[0]?'off':''):'sem'}" data-p="${esc(k.c)}"><div class="av" style="background:${corDe(curto(k.n))}">${esc(ini(k.n))}${k.a?dotDe(k.c):''}</div><div class="m"><b>${esc(curto(k.n))}</b><div class="u"><span>${esc([k.c,k.f].filter(Boolean).join(' · '))}${extra?' · '+esc(extra):''}${k.a?(rec('chatStatus')?' · '+st[1]:''):' · colaborador ainda sem acesso'}</span></div></div></div>` }
+const ordP=(a,b)=>{ const q=k=>!k.a?3:({v:0,a:1,r:1}[stDe(k.c)[0]]??2); return (rec('chatStatus')?q(a)-q(b):(!a.a)-(!b.a))||a.n.localeCompare(b.n) };
 const lido=c=>ls.get('chatLido_'+S.posto+'_'+c)||'';
 const hora=em=>String(em).slice(11,16);
 const diaTxt=d=>{ const h=new Date(), f=x=>x.toISOString().slice(0,10); const hj=new Date(h.getTime()-h.getTimezoneOffset()*6e4); if(d===f(hj)) return 'Hoje'; if(d===f(new Date(hj.getTime()-864e5))) return 'Ontem'; return d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4) };
@@ -78,13 +92,18 @@ function convs(){ const vis=GRUPOS.filter(g=>g[0]!=='g:rh'||S.podeRH).filter(g=>
   return [...set].map(c=>{ const L=S.msgs.filter(m=>m.c===c), u=L[L.length-1]; return {c,u,nao:L.filter(m=>m.em>lido(c)&&m.de!==meu()).length} }).sort((a,b)=>(b.u?.em||'').localeCompare(a.u?.em||'')||vis.indexOf(a.c)-vis.indexOf(b.c)) }
 function pintarLista(){ const q=$('#busca').value.trim().toLowerCase(), C=convs().filter(x=>!q||nomeConv(x.c).toLowerCase().includes(q));
   let h=C.map(x=>`<div class="it ${x.c===S.aberta?'on':''}" data-c="${esc(x.c)}">${avConv(x.c)}<div class="m"><div class="n"><b>${esc(nomeConv(x.c))}</b><span>${x.u?esc(diaTxt(x.u.em.slice(0,10))==='Hoje'?hora(x.u.em):diaTxt(x.u.em.slice(0,10))):''}</span></div><div class="u"><span>${x.u?esc((x.c.startsWith('g:')&&x.u.de!==meu()?x.u.nome.split(' ')[0]+': ':x.u.de===meu()?'Você: ':'')+(x.u.t||'📷 Foto')):'<i>sem mensagens</i>'}</span>${x.nao?`<span class="bd">${x.nao}</span>`:''}</div></div></div>`).join('');
-  if(q){ const P=(S.cfg?.colaboradores||[]).filter(k=>k.ativo!==false&&String(k.cod).toLowerCase()!==meu()&&k.nome.toLowerCase().includes(q)).slice(0,20); if(P.length) h+=`<div class="sec">Pessoas</div>`+P.map(k=>`<div class="it" data-p="${esc(k.cod)}"><div class="av" style="background:${corDe(k.nome)}">${esc(ini(k.nome))}</div><div class="m"><b>${esc(k.nome.split(' ').slice(0,3).join(' '))}</b><div class="u"><span>${esc(k.funcao||'')}</span></div></div></div>`).join('') }
+  const jaTem=new Set(C.map(x=>outroDe(x.c)).filter(Boolean)), P=pessoas().filter(k=>!jaTem.has(k.c.toLowerCase())&&(!q||(k.n+' '+k.c+' '+k.f).toLowerCase().includes(q))).sort(ordP), daqui=P.filter(k=>k.p===S.posto), fora=S.postos.filter(p=>p.posto!==S.posto&&P.some(k=>k.p===p.posto));
+  if(rec('chatTodos')||q){ if(daqui.length) h+=`<div class="sec">Pessoas do posto (${daqui.length})</div>`+(rec('chatStatus')?'<div class="leg"><span><i style="background:#22B14C"></i>online</span><span><i style="background:#F5B800"></i>3 min parado</span><span><i style="background:#E53935"></i>10 min</span><span><i style="background:#B8BEC6"></i>offline</span></div>':'')+daqui.map(k=>itPessoa(k)).join('');
+    fora.forEach(p=>{ const L=P.filter(k=>k.p===p.posto); h+=`<details data-po="${esc(p.posto)}" ${q||S.abertos[p.posto]?'open':''}><summary class="sec">${esc(p.posto+' - '+p.nome)} (${L.length})</summary>${L.map(k=>itPessoa(k)).join('')}</details>` }) }
+  const rol=$('#lista').scrollTop;
   $('#lista').innerHTML=h||'<p style="padding:14px;color:#667085">Nada encontrado.</p>';
+  $('#lista').scrollTop=rol; document.querySelectorAll('#lista [data-po]').forEach(d=>d.ontoggle=()=>{ S.abertos[d.dataset.po]=d.open });
   document.querySelectorAll('#lista [data-c]').forEach(e=>e.onclick=()=>abrir(e.dataset.c)); document.querySelectorAll('#lista [data-p]').forEach(e=>e.onclick=()=>abrir(dConv(e.dataset.p)));
   const tot=convs().reduce((a,x)=>a+x.nao,0); document.title=(tot?'('+tot+') ':'')+'Chat – Postos Pichilau' }
 const dConv=cod=>'d:'+[meu(),String(cod).toLowerCase()].sort().join('|');
+const stConv=c=>{ const o=outroDe(c), p=pessoa(o); return esc(p&&!p.a?'Ainda sem acesso ao app: vai ler quando entrar':rec('chatStatus')?stDe(o)[1]:'Conversa particular') };
 function abrir(c){ S.aberta=c; document.body.classList.add('aberta'); const g=GRUPOS.find(x=>x[0]===c);
-  $('#conv').innerHTML=`<div id="cTop"><button class="vol" type="button" aria-label="Voltar">←</button>${avConv(c)}<div><b>${esc(nomeConv(c))}</b><div class="info">${g?(c==='g:rh'?'Só gerente, RH e quem o gerente liberar':c==='g:lideres'?'Gerente, líderes e triagem':'Todos do posto'):'Conversa particular'}</div></div></div><div id="msgs"></div>
+  $('#conv').innerHTML=`<div id="cTop"><button class="vol" type="button" aria-label="Voltar">←</button>${avConv(c)}<div><b>${esc(nomeConv(c))}</b><div class="info">${g?(c==='g:rh'?'Só gerente, RH e quem o gerente liberar':c==='g:lideres'?'Gerente, líderes e triagem':'Todos do posto'):`<span id="cSt">${stConv(c)}</span>`}</div></div></div><div id="msgs"></div>
    <div id="entrada"><button id="foto" type="button" title="Foto">📷</button><input type="file" id="arq" accept="image/*" hidden><textarea id="txt" rows="1" placeholder="Mensagem"></textarea><button id="env" type="button" title="Enviar">➤</button></div>`;
   $('#cTop .vol').onclick=()=>{ S.aberta=''; document.body.classList.remove('aberta'); pintarLista() };
   const t=$('#txt'); t.oninput=()=>{ t.style.height='auto'; t.style.height=Math.min(120,t.scrollHeight)+'px' };
@@ -109,16 +128,16 @@ async function enviar(img,texto){ const t=texto!=null?texto:($('#txt')?.value||'
 function reduzir(f){ return new Promise((ok,ruim)=>{ const im=new Image(); im.onload=()=>{ let w=im.width,h=im.height,lado=720,q=.65,url=''; for(let i=0;i<6;i++){ const s=Math.min(1,lado/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext('2d').drawImage(im,0,0,c.width,c.height); url=c.toDataURL('image/jpeg',q); if(url.length<46000) break; lado*=.8; q=Math.max(.4,q-.07) } URL.revokeObjectURL(im.src); url.length<48000?ok(url):ruim(new Error('Foto grande demais')) }; im.onerror=()=>ruim(new Error('Não abriu a foto')); im.src=URL.createObjectURL(f) }) }
 function guardar(){ ls.set('chatMsgs_'+S.posto+'_'+meu(),JSON.stringify({ult:S.ult,msgs:S.msgs.slice(-600).map(m=>({...m,img:m.img&&m.img.length>20000?'':m.img}))})) }
 let puxando=false;
-async function puxar(){ if(puxando) return; puxando=true; try{ const r=await api('chatLer',{posto:S.posto,desde:S.ult}); if(r.podeRH!=null){ S.podeRH=r.podeRH; S.podeLid=r.podeLid }
+async function puxar(){ if(puxando) return; puxando=true; try{ const pedeOn=rec('chatStatus')&&Date.now()-S.onEm>15000, r=await api('chatLer',{posto:S.posto,desde:S.ult,at:Math.round((Date.now()-S.inter)/1000),...(pedeOn?{on:1}:{})}); if(r.on){ S.on=r.on; S.onEm=Date.now(); if(!r.msgs.length) pintarLista(); const cs=$('#cSt'); if(cs&&S.aberta) cs.textContent=stConv(S.aberta) } if(r.podeRH!=null){ S.podeRH=r.podeRH; S.podeLid=r.podeLid }
     if(r.msgs.length){ const ids=new Set(S.msgs.map(m=>m.id)); r.msgs.forEach(m=>{ if(!ids.has(m.id)) S.msgs.push(m) }); S.msgs.sort((a,b)=>a.em.localeCompare(b.em)); const novas=r.msgs.filter(m=>m.de!==meu());
       if(novas.length&&document.visibilityState!=='visible') try{ navigator.vibrate&&navigator.vibrate(120) }catch(e){} pintarLista(); pintarMsgs(); }
     if(r.ult&&r.ult>S.ult){ S.ult=r.ult; guardar() } }
   catch(e){ if(e.code==='auth'){ await LU.expirou(e.message); location.reload() } } finally{ puxando=false } }
-function ciclo(){ clearTimeout(S.timer); S.timer=setTimeout(async()=>{ await puxar(); ciclo() },document.visibilityState==='visible'?2500:15000) }
+function ciclo(){ clearTimeout(S.timer); S.timer=setTimeout(async()=>{ await puxar(); ciclo() },document.visibilityState!=='visible'?15000:rec('chatRapido')&&S.aberta&&Date.now()-S.inter<120000?700:Date.now()-S.inter>600000?8000:2500) }
 function alerta(t){ const d=$('#dlg'); d.innerHTML=`<p>${esc(t)}</p><button onclick="this.closest('dialog').close()">Ok</button>`; d.showModal() }
-function novaConversa(){ const d=$('#dlg'), P=(S.cfg?.colaboradores||[]).filter(k=>k.ativo!==false&&String(k.cod).toLowerCase()!==meu()).sort((a,b)=>a.nome.localeCompare(b.nome));
-  d.innerHTML=`<h3 style="margin:0 0 6px">Nova conversa</h3><input id="pq" placeholder="Nome ou função"><div class="pes"></div><button type="button" id="pX" style="margin-top:8px">Fechar</button>`;
-  const pinta=()=>{ const q=$('#pq',d).value.toLowerCase(); $('.pes',d).innerHTML=P.filter(k=>!q||(k.nome+' '+(k.funcao||'')).toLowerCase().includes(q)).map(k=>`<div class="it" data-p="${esc(k.cod)}"><div class="av" style="background:${corDe(k.nome)}">${esc(ini(k.nome))}</div><div class="m"><b>${esc(k.nome.split(' ').slice(0,3).join(' '))}</b><div class="u"><span>${esc(k.funcao||'')}</span></div></div></div>`).join('');
+function novaConversa(){ const d=$('#dlg'), P=pessoas().sort(ordP), nP=p=>S.postos.find(x=>x.posto===p)?.nome||('posto '+p);
+  d.innerHTML=`<h3 style="margin:0 0 6px">Nova conversa</h3><input id="pq" placeholder="Nome, código ou função"><div class="pes"></div><button type="button" id="pX" style="margin-top:8px">Fechar</button>`;
+  const pinta=()=>{ const q=$('#pq',d).value.toLowerCase(); $('.pes',d).innerHTML=P.filter(k=>!q||(k.n+' '+k.c+' '+k.f).toLowerCase().includes(q)).map(k=>itPessoa(k,k.p===S.posto?'':nP(k.p))).join('')||'<p>Ninguém encontrado.</p>';
     d.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{ d.close(); abrir(dConv(e.dataset.p)) }) };
   $('#pq',d).oninput=pinta; $('#pX',d).onclick=()=>d.close(); pinta(); d.showModal() }
 async function iniciar(){ LU.config({app:'chat',nome:'Chat',servidor:window.API_URL,aoMudar:()=>location.reload()});
@@ -128,8 +147,10 @@ async function iniciar(){ LU.config({app:'chat',nome:'Chat',servidor:window.API_
   if(S.eu.admin&&ks.length>1){ const sel=$('#postoSel'); sel.style.display=''; sel.innerHTML=ks.map(k=>`<option value="${k}" ${k===S.posto?'selected':''}>${esc(cfgs[k].nome||k)}</option>`).join(''); sel.onchange=()=>{ ls.set('chatPosto',sel.value); location.reload() } }
   S.cfg=cfgs[S.posto]||{colaboradores:[]}; $('#ttl').textContent='💬 Chat · '+(S.cfg.nome||'Posto '+S.posto);
   try{ const c=JSON.parse(ls.get('chatMsgs_'+S.posto+'_'+meu())||'null'); if(c){ S.msgs=c.msgs||[]; S.ult=c.ult||'' } }catch(e){}
+  /* uso: serve para o status e para a senha por tempo parado do Parciais */ let ua=0; ['pointerdown','keydown','touchstart','wheel'].forEach(t=>document.addEventListener(t,()=>{ const antes=Date.now()-S.inter; S.inter=Date.now(); if(S.inter-ua>8000){ ua=S.inter; ls.set('parc-ativ',String(ua)) } if(antes>120000){ puxar(); ciclo() } },{passive:true,capture:true}));
+  api('chatPessoas').then(r=>{ S.pes=r.pessoas||[]; S.postos=r.postos||[]; S.on=r.on||{}; S.onEm=Date.now(); pintarLista(); const b=$('#cTop b'); if(b&&S.aberta) b.textContent=nomeConv(S.aberta) }).catch(()=>{});
   pintarLista(); await puxar(); pintarLista();
-  const q=new URLSearchParams(location.search).get('c'); if(q) abrir(q);
+  const q=new URLSearchParams(location.search).get('c'); if(q) abrir(q); 
   $('#busca').oninput=pintarLista; $('#novo').onclick=novaConversa;
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ puxar(); pintarMsgs() } ciclo() }); ciclo() }
 iniciar();

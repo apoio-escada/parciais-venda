@@ -1,4 +1,5 @@
-/* Login único 1.2.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.2.1 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.2.1 (26/12/2026): relogar (pede a senha de novo depois de um tempo sem uso), aviso de senha fácil e troca obrigatória.
  * 1.2.0 (26/12/2026): cada pessoa escolhe a cor do app (cores.js) e a linha "Desenvolvido por J.Magno · versão · atualização" abaixo do nome (no lugar do rodapé).
  * 1.1.2 (13/12/2026): rodapé "Desenvolvido por José Magno" no fim de todos os apps que usam este arquivo (some dentro de iframe).
  * 1.1.1 (12/12/2026): app Fechamento de Caixa no menu (admin, gerente e líderes).
@@ -76,6 +77,14 @@
   }
   function ocupado(btn, f) { return async () => { if (btn.disabled) return; btn.disabled = true; const t = btn.textContent; btn.textContent = 'Aguarde…'; try { await f(); } finally { btn.disabled = false; btn.textContent = t; } }; }
 
+  /* 1.2.1: senha fácil = sequência, repetida, nome da empresa ou o próprio código. Só a resposta sim/não fica na sessão; a senha não é guardada. */
+  function fraca(codigo, senha) {
+    const s = String(senha || '').toLowerCase().replace(/\s/g, ''), c = String(codigo || '').toLowerCase();
+    if (!s) return false;
+    if (/^(.)\1+$/.test(s) || '01234567890123456789'.indexOf(s) >= 0 || '98765432109876543210'.indexOf(s) >= 0) return true;
+    if (c && (s === c || s === c + c || (s.length > 4 && s.replace(/\D/g, '') === c && s.length - c.length <= 2))) return true;
+    return /^(senha|mudar|trocar|pichilau|escada|escadabr|posto|abc|abcdef|qwerty|teste|admin|brasil)[@#_.\-!]?\d{0,4}[@#!]?$/.test(s);
+  }
   /* ---------- telas ---------- */
   function telaEntrar(msg) {
     return new Promise(resolver => {
@@ -96,7 +105,7 @@
         try {
           const j = await chamar('luLogin', { codigo, senha, aparelho: aparelho() });
           localStorage.setItem('pich_lu_ultimo', j.pessoa.codigo);
-          const s = { tok: j.tok, pessoa: j.pessoa, em: Date.now() }; gravar(s);
+          const s = { tok: j.tok, pessoa: j.pessoa, em: Date.now(), fraca: fraca(j.pessoa.codigo, senha) }; gravar(s);
           w.fechar();
           if (j.apelido) await aviso(`A partir de agora entre com o seu código <b>${esc(j.apelido)}</b>. O login antigo vai parar de funcionar.`);
           if (j.trocar) await telaTrocar(true);
@@ -139,6 +148,7 @@
       w.q('#luSalvar').onclick = ocupado(w.q('#luSalvar'), async () => {
         const a = w.q('#luN').value, b = w.q('#luN2').value;
         if (a !== b) return erro('Os dois campos não são iguais.');
+        if (fraca(cod, a)) return erro('Fácil demais de adivinhar. Escolha outra combinação.');
         try {
           const j = await chamar('luRedefinir', { codigo: cod, cod: w.q('#luK').value.trim(), nova: a, aparelho: aparelho() });
           localStorage.setItem('pich_lu_ultimo', j.pessoa.codigo); gravar({ tok: j.tok, pessoa: j.pessoa, em: Date.now() });
@@ -149,19 +159,20 @@
       setTimeout(() => w.q('#luC').focus(), 60);
     });
   }
-  function telaTrocar(obrig) {
+  function telaTrocar(obrig, facil) {   // facil: '' | 'sim' (não fecha) | 'depois' (pode deixar para depois)
     const s = ler(); if (!s) return Promise.resolve(false);
     const pin = s.pessoa.tipo === 'pin';
     return new Promise(resolver => {
-      const w = janela(`<h2>${pin ? 'Trocar o PIN' : 'Trocar a senha'}</h2>${obrig ? `<p class="lu-sub">Senha provisória: defina ${pin ? 'o seu PIN' : 'a sua senha'} para continuar.</p>` : ''}<div id="luMsg"></div>
+      const w = janela(`<h2>${pin ? 'Trocar o PIN' : 'Trocar a senha'}</h2>${obrig ? `<p class="lu-sub">Senha provisória: defina ${pin ? 'o seu PIN' : 'a sua senha'} para continuar.</p>` : facil ? `<p class="lu-sub">${pin ? 'O seu PIN' : 'A sua senha'} é fácil de adivinhar. Crie ${pin ? 'outro' : 'outra'} para proteger o seu login.</p>` : ''}<div id="luMsg"></div>
         ${obrig ? '' : `<label for="luA">${pin ? 'PIN atual' : 'Senha atual'}</label><input id="luA" type="password" ${pin ? 'inputmode="numeric" maxlength="4"' : ''}>`}
         <label for="luN">${pin ? 'Novo PIN (4 números)' : 'Nova senha (6 ou mais)'}</label><input id="luN" type="password" ${pin ? 'inputmode="numeric" maxlength="4"' : ''}>
         <label for="luN2">Repita</label><input id="luN2" type="password" ${pin ? 'inputmode="numeric" maxlength="4"' : ''}>
-        <button class="lu-btn" id="luOk">Salvar</button>${obrig ? '' : '<button class="lu-btn lu-alt" id="luX">Cancelar</button>'}`);
+        <button class="lu-btn" id="luOk">Salvar</button>${obrig || facil === 'sim' ? '' : `<button class="lu-btn lu-alt" id="luX">${facil ? 'Deixar para depois' : 'Cancelar'}</button>`}`);
       const erro = m => { w.q('#luMsg').innerHTML = `<div class="lu-erro">${esc(m)}</div>`; };
       w.q('#luOk').onclick = ocupado(w.q('#luOk'), async () => {
         const a = w.q('#luN').value; if (a !== w.q('#luN2').value) return erro('Os dois campos não são iguais.');
-        try { await chamar('luTrocar', { tok: s.tok, atual: obrig ? '' : w.q('#luA').value, nova: a }); w.fechar(); resolver(true); }
+        if (fraca(s.pessoa.codigo, a)) return erro('Fácil demais de adivinhar. Escolha outra combinação.');
+        try { await chamar('luTrocar', { tok: s.tok, atual: obrig ? '' : w.q('#luA').value, nova: a }); const n = ler(); if (n) { n.fraca = false; gravar(n); } w.fechar(); resolver(true); }
         catch (e) { if (e.codigo === 'SESSAO') { gravar(null); w.fechar(); resolver(false); location.reload(); } else erro(e.message); }
       });
       if (w.q('#luX')) w.q('#luX').onclick = () => { w.fechar(); resolver(false); };
@@ -201,7 +212,7 @@
   }
 
   window.LU = {
-    versao: '1.2.0',
+    versao: '1.2.1',
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
@@ -218,6 +229,16 @@
     },
     trocarSenha: () => telaTrocar(false),
     trocarObrigatorio: () => telaTrocar(true),
+    /** 1.2.1: senha fácil: pede uma nova (obriga = não dá para fechar). */
+    trocarFraca: obriga => telaTrocar(false, obriga ? 'sim' : 'depois'),
+    /** 1.2.1: confere a senha da mesma pessoa e troca a sessão do aparelho (tela parada muito tempo). */
+    async relogar(senha) {
+      const s = ler(); if (!s) throw new Error('Sua sessão terminou. Entre de novo.');
+      const j = await chamar('luLogin', { codigo: s.pessoa.codigo, senha: senha, aparelho: aparelho() });
+      gravar({ tok: j.tok, pessoa: j.pessoa, em: Date.now(), fraca: fraca(j.pessoa.codigo, senha) });
+      setTimeout(() => { chamar('luSair', { tok: s.tok }).catch(() => { }); }, 4000);
+      return j;
+    },
     menuApps,
     /** Atualiza os dados da pessoa (função, perfil) sem pedir login de novo. */
     async atualizar() { const s = ler(); if (!s) return null; try { const j = await chamar('luSessao', { tok: s.tok }); s.pessoa = j.pessoa; gravar(s); return s; } catch (e) { if (e.codigo === 'SESSAO') gravar(null); return null; } },
