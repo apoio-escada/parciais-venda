@@ -1,4 +1,4 @@
-/* Parciais de Venda 2.59.0 (26/12/2026) – recursos com liga/desliga (Ajustes › 🔌 Recursos: ligar e desligar).
+/* Parciais de Venda 2.59.1 (26/12/2026) – recursos com liga/desliga (Ajustes › 🔌 Recursos: ligar e desligar).
    Carregado antes do script principal do index.html: aqui só ficam funções, usadas depois que o app abre. Guardado em cfg.rec. */
 const REC_GRUPOS=[
  ['🔐 Acesso e senha',[
@@ -88,7 +88,7 @@ function cartLiderHtml(cfg,mostrouHoje){ if(!rec('cartLider',cfg)) return ''; co
   const row=(tit,a,b)=>`<h4 style="margin:12px 0 0">${tit}</h4><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${a}${b}</div>`; let h='';
   const pO=ultimo(S.dias[cfg.codigo+'_'+on]); if(mostrouHoje&&pO){ const c=cfgMes(cfg,on), v=calc(c,pO.itens).v; h+=row(`🌙 Ontem (${dataBR(on).slice(0,5)}) até ${esc(pO.h)} <span class="small muted">(posto)</span>`,bx('⛽ Combustíveis',somaG(cfg,v,'comb'),metaG(c,'comb'),'L'),bx('🛒 Mix de produtos',somaG(cfg,v,'mix'),metaG(c,'mix'),'R$')) }
   const ag=lideresNoHorario(cfg,t,hmin(agoraHM()))[0], l=ag&&(cfg.lideres||[]).find(x=>x.id===ag.id);
-  if(l){ const a=porHorario(cfg)?agregarLideresHorario(cfg.codigo,ag.dia,ag.dia,cfg)[l.id]:agregarLideres(cfg.codigo,ag.dia,ag.dia)[l.id]; if(a) h+=row(`👤 Plantão de agora: ${esc(l.nome)} <span class="small muted">(${dataBR(ag.dia).slice(0,5)}, ${esc(l.ini)}–${esc(l.fim)})</span>`,bx('⛽ Combustíveis',somaG(cfg,a.v,'comb'),somaG(cfg,a.m,'comb'),'L'),bx('🛒 Mix de produtos',somaG(cfg,a.v,'mix'),somaG(cfg,a.m,'mix'),'R$')) }
+  if(l){ const a=porHorario(cfg)?agregarLideresHorario(cfg.codigo,ag.dia,ag.dia,cfg)[l.id]:agregarLideres(cfg.codigo,ag.dia,ag.dia)[l.id]; const tP=`👤 Plantão de agora: ${esc(l.nome)} <span class="small muted">(${dataBR(ag.dia).slice(0,5)}, ${esc(l.ini)}–${esc(l.fim)})</span>`; if(a&&somaG(cfg,a.v,'comb')+somaG(cfg,a.v,'mix')<=0) h+=`<h4 style="margin:12px 0 0">${tP}</h4><p class="small" style="margin:4px 0 0">Ainda sem parcial deste plantão. Meta: <b>${fmtUc(somaG(cfg,a.m,'comb'),'L')}</b> e <b>${fmtUc(somaG(cfg,a.m,'mix'),'R$')}</b>.</p>`; else if(a) h+=row(tP,bx('⛽ Combustíveis',somaG(cfg,a.v,'comb'),somaG(cfg,a.m,'comb'),'L'),bx('🛒 Mix de produtos',somaG(cfg,a.v,'mix'),somaG(cfg,a.m,'mix'),'R$')) }
   const meu=souLider()&&S.eu?.lider?(cfg.lideres||[]).find(x=>x.id===S.eu.lider&&x.ativo!==false):null, lm=meu||l;
   if(lm){ const R=lidMes(cfg,lm.id); if(R.comb.m||R.mix.m) h+=row(`🎯 ${meu?'Seu mês':'Mês de '+esc(lm.nome)} <span class="small muted">(onde deveria estar hoje)</span>`,bx('⛽ Combustíveis',R.comb.v,R.comb.m,'L',R.comb.m?saldoTxt(R.comb.sd,'L'):''),bx('🛒 Mix de produtos',R.mix.v,R.mix.m,'R$',R.mix.m?saldoTxt(R.mix.sd,'R$'):'')) }
   return h }
