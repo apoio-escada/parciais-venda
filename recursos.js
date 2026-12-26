@@ -4,6 +4,7 @@ const REC_GRUPOS=[
  ['🔐 Acesso e senha',[
   ['senhaInat','Pedir a senha de novo quando ficar sem uso',true],
   ['senhaInatMin','Minutos sem uso até pedir a senha',60,'num',5,720],
+  ['senhaIni','Botão "Senha inicial para quem não tem" em Logins por perfil',true],
   ['senhaFraca','Quem usa senha fácil (123456, o próprio código…) precisa trocar',true],
   ['senhaFracaGer','Gerente pode deixar essa troca para depois',true]]],
  ['💬 Chat e anotações',[
@@ -77,7 +78,17 @@ function travar(min){ let ok; const pr=new Promise(r=>ok=r); S._trava={pr}; try{
     try{ const j=await LU.relogar(s); SESS={tok:j.tok}; S._trava=null; _ativU=0; ativMarca(); document.body.classList.remove('travado'); d.close(); d.remove(); ok(); if(j.trocar) await LU.trocarObrigatorio(); else senhaFacil(); if($('.v.on')) contarNumeros($('.v.on')) }
     catch(er){ $('#tvE',d).textContent=er.message||'Senha incorreta.'; b.disabled=false; b.textContent='Continuar'; $('#tvS',d).select() } } }
 /** Senha fácil: a pessoa troca agora (o gerente pode deixar para depois, se estiver ligado). */
-async function senhaFacil(){ if(S._sfOk||S.eu?.admin||!rec('senhaFraca')||!LU.sessao()?.fraca) return; S._sfOk=1; const g=S.eu?.papel==='gerente'&&rec('senhaFracaGer'); await LU.trocarFraca(!g) }
+async function senhaFacil(){ if(LU.sessao()?.trocar) return LU.trocarObrigatorio(); if(S._sfOk||S.eu?.admin||!rec('senhaFraca')||!LU.sessao()?.fraca) return; S._sfOk=1; const g=S.eu?.papel==='gerente'&&rec('senhaFracaGer'); await LU.trocarFraca(!g) }
+
+/* ---------- 2.60.0: senha inicial para quem ainda não tem ---------- */
+const semSenha=x=>!x.temSenha&&!x.bloqueado&&x.colAtivo&&x.papel!=='gerente'&&!/@/.test(x.codigo);
+async function senhaInicial(L){ const P=L.filter(semSenha).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const r=await dialogo(`<h3>🔑 Senha inicial para quem não tem</h3><p class="small">A mesma senha vale para as pessoas marcadas. No 1º acesso cada uma é obrigada a criar a sua. Quem não entrar no prazo perde a senha inicial.</p><p class="small" style="color:var(--bad)">Até a pessoa trocar, quem souber a senha inicial entra no lugar dela. Peça para todos entrarem logo.</p>
+    <div class="grid2"><label class="f">Senha inicial (4 ou mais)<input id="siS" autocomplete="off"></label><label class="f">Vale por quantos dias<input id="siD" type="number" min="1" max="30" value="7"></label></div>
+    <label class="ck"><input type="checkbox" id="siT" checked> <b>Todos (${P.length})</b></label><div style="max-height:38vh;overflow:auto">${P.map(x=>`<label class="ck" style="display:block"><input type="checkbox" data-si="${esc(x.codigo)}" checked> ${esc(x.codigo)} · ${esc(x.nome)} <span class="small muted">${esc(x.funcao||'')}</span></label>`).join('')}</div>`,
+    [{t:'Cancelar',cls:'alt',v:null},{t:'Definir senha inicial',cls:'orange',ler:d=>({s:$('#siS',d).value.trim(),d:+$('#siD',d).value||7,c:$$('[data-si]',d).filter(i=>i.checked).map(i=>i.dataset.si)})}],d=>{ $('#siT',d).onchange=e=>$$('[data-si]',d).forEach(i=>i.checked=e.target.checked) });
+  if(!r) return; if(r.s.length<4) return toast('Digite 4 caracteres ou mais.'); if(!r.c.length) return toast('Marque pelo menos uma pessoa.');
+  try{ const j=await LU.chamar('luInicial',{tok:SESS.tok,codigos:r.c,nova:r.s,dias:r.d}); toast(`${j.feitos.length} pessoa(s) com senha inicial até ${dataBR(j.ate)}`+(j.fora.length?` · ${j.fora.length} ficaram de fora`:'')); cardSenhas() }catch(e){ toast(e.message||'Não salvou') } }
 
 /* ---------- resumo ao entrar: ontem, plantão do líder e mês do líder ---------- */
 function saldoTxt(sd,un){ return `<b style="color:${sd>=0?'var(--ok)':'var(--bad)'}">${sd>=0?'▲ positivo +':'▼ negativo −'}${fmtUc(Math.abs(sd),un)}</b>` }

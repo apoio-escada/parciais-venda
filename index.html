@@ -11,8 +11,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.2.1"></script>
-<script src="recursos.js?v=2.59.1"></script>
+<script src="login-unico.js?v=1.2.2"></script>
+<script src="recursos.js?v=2.60.0"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -470,7 +470,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.59.1';
+const VERSAO='2.60.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2160,14 +2160,14 @@ async function cardSenhas(){ const box=$('#senhasBox'); if(!box) return; box.inn
   let L=[]; try{ L=await api('logins',{posto:S.posto}) }catch(e){ box.innerHTML=`<p class="small muted">${esc(e.msg||e.message)}</p>`; return }
   const filtro=(S.lgBusca||'').toLowerCase(), gr={}; L.filter(x=>!filtro||(x.codigo+' '+x.nome).toLowerCase().includes(filtro)).forEach(x=>{ (gr[perfilLogin(x)]=gr[perfilLogin(x)]||[]).push(x) });
   const sit=x=>!x.colAtivo?'<span class="pill">inativo no cadastro</span>':x.bloqueado?'<span class="pill bad">desativado</span>':x.provisoria?'<span class="pill">senha provisória</span>':x.temSenha?'<span class="pill ok">ativo</span>':'<span class="pill">falta 1º acesso</span>';
-  box.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><input id="lgBusca" placeholder="Buscar código ou nome" value="${esc(S.lgBusca||'')}" style="max-width:220px"><button class="btn sm" id="lgNovo">+ Cadastrar login</button><button class="btn alt sm" id="lgEsc">+ Login do escritório (e-mail)</button></div>
+  box.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><input id="lgBusca" placeholder="Buscar código ou nome" value="${esc(S.lgBusca||'')}" style="max-width:220px"><button class="btn sm" id="lgNovo">+ Cadastrar login</button><button class="btn alt sm" id="lgEsc">+ Login do escritório (e-mail)</button>${rec('senhaIni')&&L.some(semSenha)?`<button class="btn orange sm" id="lgIni">🔑 Senha inicial para quem não tem (${L.filter(semSenha).length})</button>`:''}</div>
    <p class="small">${L.filter(x=>x.temSenha&&!x.bloqueado).length} de ${L.length} com acesso ativo.</p>
    ${PERFIS_LOGIN.filter(([k])=>gr[k]).map(([k,t])=>`<details ${filtro||['gerente','escritorio','lider','triagem'].includes(k)?'open':''} style="margin:6px 0"><summary><b>${t}</b> <span class="small muted">(${gr[k].length})</span></summary>
      <div class="scroll"><table class="t small"><thead><tr><th>Código</th><th>Nome</th><th>Situação</th><th>Último acesso</th><th></th></tr></thead><tbody>${gr[k].sort((a,b)=>a.nome<b.nome?-1:1).map(x=>`<tr><td><b>${esc(x.codigo)}</b></td><td>${esc(x.nome)}<span class="p muted">${esc(x.funcao||PAPEL_N[x.papel]||'')} · ${x.tipo==='pin'?'PIN 4 núm.':'senha 6+'}</span></td><td>${sit(x)}</td><td>${x.ultimoUso?esc(dataBR(x.ultimoUso.slice(0,10))):'–'}</td>
        <td style="white-space:nowrap"><button class="btn alt sm" data-lg="ed" data-c="${esc(x.codigo)}">Editar</button> <button class="btn alt sm" data-lg="pv" data-c="${esc(x.codigo)}">Senha provisória</button> <button class="btn alt sm" data-lg="${x.bloqueado?'at':'de'}" data-c="${esc(x.codigo)}">${x.bloqueado?'Ativar':'Desativar'}</button> <button class="btn alt sm" data-lg="ex" data-c="${esc(x.codigo)}">Excluir</button></td></tr>`).join('')}</tbody></table></div></details>`).join('')||'<p class="small muted">Nenhum login encontrado.</p>'}`;
   $('#lgBusca',box).onchange=e=>{ S.lgBusca=e.target.value.trim(); cardSenhas() };
   $('#lgNovo',box).onclick=()=>formLogin(cfg,null,L);
-  $('#lgEsc',box).onclick=()=>formLoginEsc(null,L);
+  $('#lgEsc',box).onclick=()=>formLoginEsc(null,L); if($('#lgIni',box)) $('#lgIni',box).onclick=()=>senhaInicial(L);
   $$('[data-lg]',box).forEach(bt=>bt.onclick=async()=>{ const x=L.find(y=>y.codigo===bt.dataset.c), op=bt.dataset.lg;
     try{
       if(op==='ed') return /^(auditoria|financeiro)$/.test(x.papel)||/@/.test(x.codigo)?formLoginEsc(x,L):formLogin(cfg,x,L);

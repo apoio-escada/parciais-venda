@@ -1,4 +1,5 @@
-/* Login único 1.2.1 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.2.2 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.2.2 (26/12/2026): senha provisória: fechar a página sem trocar não deixa mais entrar; pede a troca de novo.
  * 1.2.1 (26/12/2026): relogar (pede a senha de novo depois de um tempo sem uso), aviso de senha fácil e troca obrigatória.
  * 1.2.0 (26/12/2026): cada pessoa escolhe a cor do app (cores.js) e a linha "Desenvolvido por J.Magno · versão · atualização" abaixo do nome (no lugar do rodapé).
  * 1.1.2 (13/12/2026): rodapé "Desenvolvido por José Magno" no fim de todos os apps que usam este arquivo (some dentro de iframe).
@@ -105,7 +106,7 @@
         try {
           const j = await chamar('luLogin', { codigo, senha, aparelho: aparelho() });
           localStorage.setItem('pich_lu_ultimo', j.pessoa.codigo);
-          const s = { tok: j.tok, pessoa: j.pessoa, em: Date.now(), fraca: fraca(j.pessoa.codigo, senha) }; gravar(s);
+          const s = { tok: j.tok, pessoa: j.pessoa, em: Date.now(), fraca: fraca(j.pessoa.codigo, senha), trocar: !!j.trocar }; gravar(s);
           w.fechar();
           if (j.apelido) await aviso(`A partir de agora entre com o seu código <b>${esc(j.apelido)}</b>. O login antigo vai parar de funcionar.`);
           if (j.trocar) await telaTrocar(true);
@@ -172,7 +173,7 @@
       w.q('#luOk').onclick = ocupado(w.q('#luOk'), async () => {
         const a = w.q('#luN').value; if (a !== w.q('#luN2').value) return erro('Os dois campos não são iguais.');
         if (fraca(s.pessoa.codigo, a)) return erro('Fácil demais de adivinhar. Escolha outra combinação.');
-        try { await chamar('luTrocar', { tok: s.tok, atual: obrig ? '' : w.q('#luA').value, nova: a }); const n = ler(); if (n) { n.fraca = false; gravar(n); } w.fechar(); resolver(true); }
+        try { await chamar('luTrocar', { tok: s.tok, atual: obrig ? '' : w.q('#luA').value, nova: a }); const n = ler(); if (n) { n.fraca = false; n.trocar = false; gravar(n); } w.fechar(); resolver(true); }
         catch (e) { if (e.codigo === 'SESSAO') { gravar(null); w.fechar(); resolver(false); location.reload(); } else erro(e.message); }
       });
       if (w.q('#luX')) w.q('#luX').onclick = () => { w.fechar(); resolver(false); };
@@ -212,13 +213,13 @@
   }
 
   window.LU = {
-    versao: '1.2.1',
+    versao: '1.2.2',
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
     pessoa() { const s = ler(); return s ? s.pessoa : null; },
     /** Mostra a tela de login (se não houver sessão) e devolve a sessão. */
-    async entrar(msg) { const s = ler(); if (s && s.tok && !msg) return s; return telaEntrar(msg || ''); },
+    async entrar(msg) { const s = ler(); if (s && s.tok && !msg) { if (s.trocar) { await telaTrocar(true); return ler() || telaEntrar(''); } return s; } return telaEntrar(msg || ''); },
     /** A sessão foi recusada pelo servidor (desativado, senha trocada em outro aparelho): limpa e pede login. */
     async expirou(msg) { gravar(null); return telaEntrar(msg || 'Sua sessão terminou. Entre de novo.'); },
     async sair(semRecarregar) {
