@@ -464,7 +464,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.56.1';
+const VERSAO='2.57.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1621,12 +1621,13 @@ function periodo(){ const t=hoje(); if(S.per==='hoje') return [t,t]; if(S.per===
 async function vRelatorios(){ const el=$('#v-relatorios');
   if(!Object.keys(S.cfgs).length){ el.innerHTML=`<div class="card vazio"><h3>Cadastre o posto primeiro</h3><a class="btn" href="#ajustes">Abrir ajustes</a></div>`; return }
   const rede=S.posto==='REDE'; if(rede&&['lider','turnos','semana','colab','produtos','compras','estoque'].includes(S.rel)) S.rel='posto'; if(!rede&&S.rel==='posto') S.rel='lider';
-  const tipos=rede?[['posto','Por posto'],['dia','Por dia']]:(souLider()?[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto'],['banho','Economia do banho']]:[]),['banco','Folgas e extras']]:[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto'],['banho','Economia do banho']]:[]),['lider','Por líder'],['turnos','Semana por turno (seg–dom)'],['colab','Por colaborador'],['dia','Por dia'],['semana','Mesmo dia da semana'],['banco','Folgas e extras'],...(S.canEdit&&S.mode==='api'?[['acessos','Acessos: links e agenda']]:[]),...(S.canEdit?[['parcRank','Parciais registradas (rank)']]:[]),...(S.canEdit&&S.mode==='api'?[['encerrante','Encerrante ARLA/Mobil'],['banhoCx','Banho: OPNF e caixas']]:[])]);
-  if(souLider()&&!['resumo','banco','produtos','compras','estoque','banho'].includes(S.rel)) S.rel='resumo';
+  const tipos=rede?[['posto','Por posto'],['dia','Por dia']]:(souLider()?[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto'],['banho','Economia do banho'],...(souGer()?[['financeiro','💰 Troco, banho e canceladas']]:[])]:[]),['banco','Folgas e extras']]:[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto'],['banho','Economia do banho'],...(souGer()?[['financeiro','💰 Troco, banho e canceladas']]:[])]:[]),['lider','Por líder'],['turnos','Semana por turno (seg–dom)'],['colab','Por colaborador'],['dia','Por dia'],['semana','Mesmo dia da semana'],['banco','Folgas e extras'],...(S.canEdit&&S.mode==='api'?[['acessos','Acessos: links e agenda']]:[]),...(S.canEdit?[['parcRank','Parciais registradas (rank)']]:[]),...(S.canEdit&&S.mode==='api'?[['encerrante','Encerrante ARLA/Mobil'],['banhoCx','Banho: OPNF e caixas']]:[])]);
+  if(souLider()&&!['resumo','banco','produtos','compras','estoque','banho','financeiro'].includes(S.rel)) S.rel='resumo';
+  if(S.rel==='financeiro'&&(!souGer()||rede||S.mode!=='api')) S.rel=rede?'posto':'resumo';
   if(rede&&S.rel==='banho') S.rel='posto';
   const [de,ate]=periodo();
   el.innerHTML=`<h2>Relatórios</h2><div class="chips" role="group" aria-label="Tipo">${tipos.map(([k,t])=>`<button class="chip" data-r="${k}" aria-pressed="${S.rel===k}">${t}</button>`).join('')}</div>
-  ${S.rel==='banho'?'':S.rel==='semana'?`<label class="f" style="max-width:240px;margin-top:8px">Dia da semana<select id="selDs">${NOMES_DIA.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select></label>`:
+  ${S.rel==='banho'||S.rel==='financeiro'?'':S.rel==='semana'?`<label class="f" style="max-width:240px;margin-top:8px">Dia da semana<select id="selDs">${NOMES_DIA.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select></label>`:
   `<div class="chips" role="group" aria-label="Período" style="margin-top:6px">${[['hoje','Hoje'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['pers','Escolher datas']].map(([k,t])=>`<button class="chip" data-p="${k}" aria-pressed="${S.per===k}">${t}</button>`).join('')}</div>
   ${S.per==='pers'?`<div class="grid2" style="max-width:420px;margin-top:8px"><label class="f">De<input type="date" id="pDe" value="${de}"></label><label class="f">Até<input type="date" id="pAte" value="${ate}"></label></div>`:''}`}
   <div id="relOut"><p class="muted">Carregando…</p></div>`;
@@ -1635,6 +1636,7 @@ async function vRelatorios(){ const el=$('#v-relatorios');
   if($('#pDe')){ $('#pDe').onchange=$('#pAte').onchange=()=>{S.perDe=$('#pDe').value;S.perAte=$('#pAte').value;vRelatorios()} }
   if($('#selDs')){ $('#selDs').value=S.ds??diaSemana(hoje()); $('#selDs').onchange=()=>{S.ds=+$('#selDs').value;vRelatorios()} }
   if(S.rel==='banho') return relBanho($('#relOut'));
+  if(S.rel==='financeiro') return relFinanceiro($('#relOut'));
   const out=$('#relOut');
   try{ if(S.rel==='semana') await carregarDias(postosAtivos(),addDias(hoje(),-7*12),hoje()); else { let ini=de, fimC=ate; if(S.rel==='resumo'){ const [pd]=perAnterior(de,ate); ini=[de,pd,ate.slice(0,5)+'01-01'].sort()[0] } if(S.rel==='produtos'||S.rel==='compras'){ const rg=regraCompra(cfgDe(S.posto)); const b0=addDias(hoje(),-rg.base); if(b0<ini) ini=b0; if(hoje()>fimC) fimC=hoje() } await carregarDias(postosAtivos(),ini,fimC) } }
   catch{ out.innerHTML='<div class="aviso bad">Não consegui ler os dados. Confira a internet e tente de novo.</div>'; return }
@@ -3523,6 +3525,11 @@ async function relEncerrante(out,cfg,de,ate){ out.innerHTML='<p class="muted">Le
    <div class="card"><h3 style="margin-top:0">📋 Todas as leituras</h3><div class="scroll" style="max-height:60vh"><table class="t small"><thead><tr><th>Dia</th><th>Hora</th><th>Líder</th><th>Bico</th><th>Relógio</th><th>Fita</th><th>Δ relógio</th><th>Δ fita</th><th>Dif.</th><th>Situação</th><th>Obs.</th><th>Fotos</th></tr></thead><tbody>${L.slice().sort((a,b)=>(b.d+b.t+b.bico).localeCompare(a.d+a.t+a.bico)).map(x=>`<tr><td>${dataBR(x.d).slice(0,5)}</td><td>${esc(x.t)}</td><td>${esc(String(x.lider||'').split(' ').slice(0,2).join(' '))}</td><td><b>${esc(x.bico)}</b> <span class="muted">${esc(x.desc||'')}</span></td><td class="c">${x.ileg?'ilegível':fL(x.rel)}</td><td class="c">${fL(x.fita)}</td><td class="c">${fL(x.dRel)}</td><td class="c">${fL(x.dFita)}</td><td class="c" style="color:${x.dif!==''&&Math.abs(+x.dif)>tol?'#C62828':'inherit'}">${fL(x.dif)}</td><td style="color:${stC(x.st)}">${esc(x.st)}</td><td class="small">${esc(x.obs||'')}</td><td>${fot(x)}</td></tr>`).join('')}</tbody></table></div></div>`;
   const sp=$('#encP',out); if(sp) sp.onchange=()=>{ S._encPosto=sp.value; relEncerrante(out,cfg,de,ate) };
   $$('[data-encf]',out).forEach(b=>b.onclick=async()=>{ const t=b.textContent; b.disabled=true; b.textContent='⏳'; try{ const f=await encApi('painelFoto',{url:b.dataset.encf}); dialogo(`<img src="${f.img}" style="max-width:100%;max-height:75vh;display:block;margin:auto"><p class="small muted">${esc(f.nome||'')}</p>`,[{t:'Fechar',v:null}]) }catch(e){ toast(e.message) } b.disabled=false; b.textContent=t }) }
+/* 2.57.0 (25/12/2026): Relatórios › "Troco, banho e canceladas" (gerente/admin) – a tela de relatórios do app Fechamento de Caixa dentro do Parciais
+   (ver e subir os relatórios do B2Click). Mesmo login; o servidor do Fechamento confere quem pode ver. */
+function relFinanceiro(out){ out.innerHTML=`<p class="small muted" style="margin:6px 0">Relatórios financeiros do app Fechamento de Caixa: troco por caixa, fichas de banho (com conferência no app do Banho), vendas canceladas e comparativo entre anos. Subir ou ver aqui é o mesmo que no app Fechamento. <a href="../fechamento-caixa/#relatorios" target="_blank" rel="noopener">Abrir em tela cheia ↗</a></p>
+  <iframe id="ifFin" src="../fechamento-caixa/?embed=rel#relatorios" title="Relatórios financeiros" style="width:100%;border:0;min-height:900px;background:transparent"></iframe>`;
+  const f=$('#ifFin',out); const aj=()=>{ if(!document.body.contains(f)){ clearInterval(t); return } try{ const d=f.contentDocument; if(d&&d.body){ const hh=Math.max(900,d.documentElement.scrollHeight); if(Math.abs(hh-f.offsetHeight)>8) f.style.height=hh+'px' } }catch{} }; const t=setInterval(aj,700); }
 /* 2.56.0: Relatórios › "Banho: OPNF e caixas" (gerente) – lê o Banho (opnf_externa, servidor Parciais banhoOpnf).
    Cada OPNF de resgate do Pichilau+ gera R$ 0,01 de falta no caixa: lista por caixa e total para pedir abatimento. Abertura do caixa no horário e resgates migrados. */
 async function relBanhoCx(out,cfg,de,ate){ out.innerHTML='<p class="muted">Lendo o app do banho…</p>'; let J; try{ J=await api('banhoOpnf',{posto:S.posto,de,ate}) }catch(e){ out.innerHTML=`<div class="aviso bad">${esc(e.msg||e.message)}</div>`; return }
