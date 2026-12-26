@@ -11,7 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.1.2"></script>
+<script src="login-unico.js?v=1.1.3"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -464,7 +464,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.57.0';
+const VERSAO='2.58.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1621,9 +1621,9 @@ function periodo(){ const t=hoje(); if(S.per==='hoje') return [t,t]; if(S.per===
 async function vRelatorios(){ const el=$('#v-relatorios');
   if(!Object.keys(S.cfgs).length){ el.innerHTML=`<div class="card vazio"><h3>Cadastre o posto primeiro</h3><a class="btn" href="#ajustes">Abrir ajustes</a></div>`; return }
   const rede=S.posto==='REDE'; if(rede&&['lider','turnos','semana','colab','produtos','compras','estoque'].includes(S.rel)) S.rel='posto'; if(!rede&&S.rel==='posto') S.rel='lider';
-  const tipos=rede?[['posto','Por posto'],['dia','Por dia']]:(souLider()?[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto'],['banho','Economia do banho'],...(souGer()?[['financeiro','💰 Troco, banho e canceladas']]:[])]:[]),['banco','Folgas e extras']]:[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto'],['banho','Economia do banho'],...(souGer()?[['financeiro','💰 Troco, banho e canceladas']]:[])]:[]),['lider','Por líder'],['turnos','Semana por turno (seg–dom)'],['colab','Por colaborador'],['dia','Por dia'],['semana','Mesmo dia da semana'],['banco','Folgas e extras'],...(S.canEdit&&S.mode==='api'?[['acessos','Acessos: links e agenda']]:[]),...(S.canEdit?[['parcRank','Parciais registradas (rank)']]:[]),...(S.canEdit&&S.mode==='api'?[['encerrante','Encerrante ARLA/Mobil'],['banhoCx','Banho: OPNF e caixas']]:[])]);
+  const tipos=rede?[['posto','Por posto'],['dia','Por dia']]:(souLider()?[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto'],['banho','Economia do banho'],...(veFin()?[['financeiro','💰 B2Click: troco, banho, canceladas e formas']]:[])]:[]),['banco','Folgas e extras']]:[['resumo','Resumo: comparar, acumular, projetar'],['produtos','Produtos: ranking, ABC e compra'],...(S.mode==='api'?[['compras','Compras: decisão e anexos'],['estoque','Estoque único do posto'],['banho','Economia do banho'],...(veFin()?[['financeiro','💰 B2Click: troco, banho, canceladas e formas']]:[])]:[]),['lider','Por líder'],['turnos','Semana por turno (seg–dom)'],['colab','Por colaborador'],['dia','Por dia'],['semana','Mesmo dia da semana'],['banco','Folgas e extras'],...(S.canEdit&&S.mode==='api'?[['acessos','Acessos: links e agenda']]:[]),...(S.canEdit?[['parcRank','Parciais registradas (rank)']]:[]),...(S.canEdit&&S.mode==='api'?[['encerrante','Encerrante ARLA/Mobil'],['banhoCx','Banho: OPNF e caixas']]:[])]);
   if(souLider()&&!['resumo','banco','produtos','compras','estoque','banho','financeiro'].includes(S.rel)) S.rel='resumo';
-  if(S.rel==='financeiro'&&(!souGer()||rede||S.mode!=='api')) S.rel=rede?'posto':'resumo';
+  if(S.rel==='financeiro'&&(!veFin()||rede||S.mode!=='api')) S.rel=rede?'posto':'resumo';
   if(rede&&S.rel==='banho') S.rel='posto';
   const [de,ate]=periodo();
   el.innerHTML=`<h2>Relatórios</h2><div class="chips" role="group" aria-label="Tipo">${tipos.map(([k,t])=>`<button class="chip" data-r="${k}" aria-pressed="${S.rel===k}">${t}</button>`).join('')}</div>
@@ -2977,7 +2977,7 @@ async function formTarefa(cfg,t){ t=t||{}; const p=t.para||{}, PF=[['todos','Tod
   try{ await regSalvar('tarefa',{id:t.id||'',data:r.prazo||hojeReal(),tipo:r.tipo,titulo:r.titulo,texto:r.texto,prazo:r.prazo,hora:r.hora,para:{perfis:r.perfis,cods:r.cods},status:t.status||statusTarefa(cfg)[0],hist:t.hist||[]},[]); toast('Salvo'); vTarefas() }catch(e){ toast(e.msg||e.message) } }
 /** Lembretes do dia no topo do Início. */
 async function lembretesInicio(box,cfg){ if(!box||S.mode!=='api') return; try{ const ST=statusTarefa(cfg), h=hojeReal(), L=(await regLer('tarefa',{de:addDias(h,-60)})).filter(t=>tarefaMinha(cfg,t)&&t.status!==ST[ST.length-1]&&(t.tipo==='lembrete'?(!t.prazo||t.prazo<=h):(t.prazo&&t.prazo<=h)));
-  box.innerHTML=L.length?`<div class="aviso" style="margin:0 0 10px">${L.slice(0,5).map(t=>`<div>${t.tipo==='lembrete'?'🔔':'☑'} <b>${esc(t.titulo)}</b>${t.hora?' · '+esc(t.hora):''}${t.prazo&&t.prazo<h?' <span style="color:#C62828">(atrasada)</span>':''}</div>`).join('')}<a class="small" href="#tarefas">Ver tarefas</a></div>`:'' }catch{ box.innerHTML='' } }
+  box.innerHTML=L.length?`<div class="aviso" style="margin:0 0 10px">${L.slice(0,5).map(t=>`<div>${t.tipo==='lembrete'?'🔔':'☑'} <b>${esc(t.titulo)}</b>${t.hora?' · '+esc(t.hora):''}${t.prazo&&t.prazo<h?' <span style="color:#C62828">(atrasada)</span>':''}</div>`).join('')}<a class="small" href="#tarefas">Ver tarefas</a></div>`:'' }catch{ box.innerHTML='' } const lr=await lembreteRel(); if(lr) box.insertAdjacentHTML('afterbegin',lr) }
 
 /* ---------- 2.24.0: layout do gerente (blocos por menu, ordem, menus novos) ---------- */
 const MENUS_FIXOS=[['mural','📣 Mural'],['inicio','📊 Início'],['parciais','🕒 Parciais'],['estoque','📦 Estoque'],['relatorios','📋 Relatórios'],['metas','🎯 Metas'],['tarefas','✅ Tarefas'],['mensagens','✉️ Mensagens']];
@@ -3323,6 +3323,12 @@ async function muralRodizio(cfg){ const box=$('#muRod'); if(!box||!cfg||S.mode!=
 
 /* ===== 2.41.0: sugestão de preço (qualquer um sugere; líder/gerente vê; gerente aplica), mensagem do líder para a equipe, chamada de presença ===== */
 const souGer=()=>!!(S.eu?.admin||S.eu?.papel==='gerente');
+/* 2.58.0: líder de caixa (função com "líder" e "caixa") vê e anexa os relatórios do B2Click; é tarefa dele, opcional para o gerente */
+const souLidCx=()=>{ const c0=cfgDe(S.posto), f=semAc(S.eu?.funcao||(c0?colab(c0,S.eu?.codigo)?.funcao:'')||''); return /LIDER|CHEFE|SUPERVISOR|ENCARREGAD/i.test(f)&&/CAIXA/i.test(f) };
+const veFin=()=>souGer()||souLidCx();
+async function lembreteRel(){ if(S.mode!=='api'||!souLidCx()||S.posto!=='16') return ''; try{ const t=await (await fetch('../fechamento-caixa/config.js',{cache:'no-store'})).text(), u=(t.match(/https:\/\/script\.google\.com\/macros\/s\/[^'"\s]+/)||[])[0], s=LU.sessao(); if(!u||!s) return '';
+  const j=await (await fetch(u,{method:'POST',body:JSON.stringify({action:'relTarefa',tok:s.tok})})).json(); if(!j.ok||!j.falta.length) return ''; const N={troco:'troco',opnf:'fichas de banho',canc:'vendas canceladas',forma:'formas de pagamento'};
+  return `<div class="aviso" style="margin:0 0 10px">☑ <b>Anexar os relatórios do B2Click:</b> ${j.falta.map(x=>N[x.rel]).join(', ')}. <a href="#relatorios" onclick="S.rel='financeiro'">Anexar agora</a></div>` }catch{ return '' } }
 const meuLid=cfg=>S.eu?.lider||(cfg.lideres||[]).find(l=>semAc(l.nome)===semAc(S.eu?.nome||''))?.id||'';
 async function blobArq(id,a){ const j=await api('regArquivo',{posto:S.posto,id,arq:a.id}); const bin=atob(j.base64),u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return URL.createObjectURL(new Blob([u8],{type:j.mime})) }
 async function midiaHtml(p){ let h=''; for(const a of (p.arquivos||[])){ try{ const u=await blobArq(p.id,a), m=a.mime||''; h+=/^image\//.test(m)?`<img src="${u}" style="max-width:100%;border-radius:8px;margin-top:6px">`:/^audio\//.test(m)?`<audio controls src="${u}" style="width:100%;margin-top:6px"></audio>`:/^video\//.test(m)?`<video controls src="${u}" style="max-width:100%;margin-top:6px"></video>`:`<a href="${u}" download="${esc(a.nome)}">📎 ${esc(a.nome)}</a>` }catch{} } return h }
@@ -3527,7 +3533,7 @@ async function relEncerrante(out,cfg,de,ate){ out.innerHTML='<p class="muted">Le
   $$('[data-encf]',out).forEach(b=>b.onclick=async()=>{ const t=b.textContent; b.disabled=true; b.textContent='⏳'; try{ const f=await encApi('painelFoto',{url:b.dataset.encf}); dialogo(`<img src="${f.img}" style="max-width:100%;max-height:75vh;display:block;margin:auto"><p class="small muted">${esc(f.nome||'')}</p>`,[{t:'Fechar',v:null}]) }catch(e){ toast(e.message) } b.disabled=false; b.textContent=t }) }
 /* 2.57.0 (25/12/2026): Relatórios › "Troco, banho e canceladas" (gerente/admin) – a tela de relatórios do app Fechamento de Caixa dentro do Parciais
    (ver e subir os relatórios do B2Click). Mesmo login; o servidor do Fechamento confere quem pode ver. */
-function relFinanceiro(out){ out.innerHTML=`<p class="small muted" style="margin:6px 0">Relatórios financeiros do app Fechamento de Caixa: troco por caixa, fichas de banho (com conferência no app do Banho), vendas canceladas e comparativo entre anos. Subir ou ver aqui é o mesmo que no app Fechamento. <a href="../fechamento-caixa/#relatorios" target="_blank" rel="noopener">Abrir em tela cheia ↗</a></p>
+function relFinanceiro(out){ out.innerHTML=`<p class="small muted" style="margin:6px 0">Relatórios do B2Click: troco por caixa, fichas de banho (com conferência no app do Banho), vendas canceladas, formas de pagamento e comparativo entre anos. Só o líder de caixa, o gerente e o administrador veem. <a href="../fechamento-caixa/#relatorios" target="_blank" rel="noopener">Abrir em tela cheia ↗</a></p>
   <iframe id="ifFin" src="../fechamento-caixa/?embed=rel#relatorios" title="Relatórios financeiros" style="width:100%;border:0;min-height:900px;background:transparent"></iframe>`;
   const f=$('#ifFin',out); const aj=()=>{ if(!document.body.contains(f)){ clearInterval(t); return } try{ const d=f.contentDocument; if(d&&d.body){ const hh=Math.max(900,d.documentElement.scrollHeight); if(Math.abs(hh-f.offsetHeight)>8) f.style.height=hh+'px' } }catch{} }; const t=setInterval(aj,700); }
 /* 2.56.0: Relatórios › "Banho: OPNF e caixas" (gerente) – lê o Banho (opnf_externa, servidor Parciais banhoOpnf).

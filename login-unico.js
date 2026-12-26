@@ -1,4 +1,4 @@
-/* Login único 1.1.2 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.1.3 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
  * 1.1.2 (13/12/2026): rodapé "Desenvolvido por José Magno" no fim de todos os apps que usam este arquivo (some dentro de iframe).
  * 1.1.1 (12/12/2026): app Fechamento de Caixa no menu (admin, gerente e líderes).
  * 1.1.0 (11/12/2026): apps Recolha NF-e e Relatórios Pró-Frotas no menu; login do escritório pelo e-mail (auditoria, financeiro).
@@ -21,6 +21,7 @@
     { id: 'recolha', nome: 'Recolha NF-e (portais)', ic: '📑', url: BASE + 'parciais-venda/recolha/', pode: podeRecolha },
     { id: 'relatorios', nome: 'Relatórios Pró-Frotas', ic: '📈', url: BASE + 'parciais-venda/recolha/relatorios.html', pode: podeRecolha },
     { id: 'fechamento', nome: 'Fechamento de Caixa', ic: '💰', url: BASE + 'fechamento-caixa/', pode: p => !!p && (p.admin || acessosFechamento().indexOf(String(p.codigo).toLowerCase()) >= 0) },
+    { id: 'pdvfechamento', nome: 'PDV Fechamento (caixas)', ic: '🧮', url: BASE + 'fechamento-caixa/pdv/', pode: p => !!p && (p.admin || /GERENTE|LIDER|CAIXA/.test((p.perfis || {}).comanda || '') || acessosFechamento().indexOf(String(p.codigo).toLowerCase()) >= 0) },   // 1.1.3 (26/12/2026)
     { id: 'chat', nome: 'Chat (todos os apps)', ic: '💬', url: BASE + 'parciais-venda/chat.html', pode: p => true },
     { id: 'banho', nome: 'Resgate Banho (login próprio)', ic: '🚿', url: BASE + 'resgate-banho/', pode: p => p.admin || /GERENTE|LIDER|CAIXA/.test((p.perfis || {}).comanda || '') }
   ];
@@ -196,7 +197,7 @@
   }
 
   window.LU = {
-    versao: '1.1.2',
+    versao: '1.1.3',
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
