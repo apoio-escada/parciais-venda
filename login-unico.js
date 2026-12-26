@@ -1,4 +1,5 @@
-/* Login único 1.1.4 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.2.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.2.0 (26/12/2026): cada pessoa escolhe a cor do app (cores.js) e a linha "Desenvolvido por J.Magno · versão · atualização" abaixo do nome (no lugar do rodapé).
  * 1.1.2 (13/12/2026): rodapé "Desenvolvido por José Magno" no fim de todos os apps que usam este arquivo (some dentro de iframe).
  * 1.1.1 (12/12/2026): app Fechamento de Caixa no menu (admin, gerente e líderes).
  * 1.1.0 (11/12/2026): apps Recolha NF-e e Relatórios Pró-Frotas no menu; login do escritório pelo e-mail (auditoria, financeiro).
@@ -190,14 +191,17 @@
     const w = janela(`<h2>Apps</h2><p class="lu-sub">${esc(s.pessoa.nome)} · código ${esc(s.pessoa.codigo)}</p><div class="lu-apps">
       ${l.map(a => `<a href="${a.url}" class="${a.id === CFG.app ? 'lu-atual' : ''}"><span class="lu-ic">${a.ic}</span><span>${esc(a.nome)}${a.id === CFG.app ? ' <small>(aberto)</small>' : ''}</span></a>`).join('')}</div>
       <button class="lu-btn lu-alt" id="luSenha">${s.pessoa.tipo === 'pin' ? 'Trocar meu PIN' : 'Trocar minha senha'}</button>
+      ${s.pessoa.admin || s.pessoa.papel === 'gerente' ? '<button class="lu-btn lu-alt" id="luCores" disabled>🎨 Cores dos apps…</button>' : ''}
       <button class="lu-btn lu-alt" id="luSair">Sair (de todos os apps neste aparelho)</button><button class="lu-btn lu-alt" id="luX">Fechar</button>`, true);
     w.q('#luX').onclick = w.fechar;
     w.q('#luSenha').onclick = async () => { w.fechar(); if (await telaTrocar(false)) aviso('Pronto, trocado.'); };
+    const bc = w.q('#luCores'); if (bc) { let on = null; const tx = () => { bc.textContent = '🎨 Cores dos apps: ' + (on ? 'ligadas (toque para desligar)' : 'desligadas (toque para ligar)'); bc.disabled = false; }; tema().then(r => { on = r.on; tx(); }).catch(() => { bc.textContent = '🎨 Cores dos apps: sem resposta agora'; });
+      bc.onclick = async () => { bc.disabled = true; try { on = (await tema({ on: !on })).on; if (window.PCORES) PCORES.recarrega(); } catch (e) { bc.textContent = e.message; return; } tx(); }; }
     w.q('#luSair').onclick = () => { w.fechar(); LU.sair(); };
   }
 
   window.LU = {
-    versao: '1.1.4',
+    versao: '1.2.0',
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
@@ -219,15 +223,15 @@
     async atualizar() { const s = ler(); if (!s) return null; try { const j = await chamar('luSessao', { tok: s.tok }); s.pessoa = j.pessoa; gravar(s); return s; } catch (e) { if (e.codigo === 'SESSAO') gravar(null); return null; } },
     chamar
   };
-  // 1.1.2: crédito no fim da página de todos os apps
-  function credito() {
-    try { if (window.top !== window.self || window.LU_SEM_CREDITO || document.getElementById('luCredito')) return; } catch (e) { return; }
-    const f = document.createElement('footer'); f.id = 'luCredito';
-    f.innerHTML = 'Desenvolvido por <b>José Magno</b>';
-    f.style.cssText = 'text-align:center;font:12px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#7A8594;letter-spacing:.3px;padding:18px 10px calc(18px + var(--lu-cred-pb, 0px));opacity:.85;clear:both';
-    document.body.appendChild(f);
+  // 1.2.0: cores e crédito. A escolha fica no servidor do Parciais, por código: vale em qualquer aparelho e app do login único
+  let urlTema = '';
+  async function tema(dados) {
+    const s = ler(); if (!s) throw new Error('Sem login.');
+    if (!urlTema) { const t = await (await fetch(BASE + 'parciais-venda/config.js', { cache: 'no-store' })).text(); urlTema = (t.match(/https:\/\/script\.google\.com\/macros\/s\/[^'"\s]+/) || [])[0] || ''; }
+    const j = await (await fetch(urlTema, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'tema', tok: s.tok }, dados || {})) })).json();
+    if (!j.ok || !j.r) throw new Error(j.msg || j.erro || 'Não consegui agora.'); return j.r;
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', credito); else credito();
+  (function () { const c = document.createElement('script'); c.src = BASE + 'parciais-venda/cores.js?d=' + new Date().toISOString().slice(0, 10); c.onload = () => { if (window.PCORES) PCORES.inicia({ quem: () => { const s = ler(); return s && s.tok && !document.querySelector('.lu-fundo') ? s.pessoa.codigo : s && s.tok ? (PCORES.estado() ? s.pessoa.codigo : '') : ''; }, carrega: () => tema(), grava: d => tema(d) }); }; document.head.appendChild(c); })();
   // outro app deste aparelho saiu ou entrou: acompanha
   window.addEventListener('storage', e => { if (e.key === CHAVE && CFG.app && typeof CFG.aoMudar === 'function') CFG.aoMudar(ler()); });
 })();
