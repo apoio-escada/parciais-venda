@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.22.0'; // 21/12/2026: 1.22.0 banhoOpnf (OPNF por caixa e abertura no horário, lido do Banho com a chave).  (1.21.1 parcial perto do horário conta)  aviso por e-mail de parcial de fechamento não enviada (alertaParciais, gatilho a cada 10 min; instalarAlertaParciais) e plano do líder de plantão (parcPlano). Antes: 1.20.1 20/12/2026: líder/gerente cola a chave do Banho enquanto não está ligado. 1.20.0: 19/12/2026: economia do app do Banho em Relatórios (banhoEconomia, banhoCfg; líder, gerente, auditoria e admin). Antes: 1.19.0 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
+const VERSAO='1.23.0'; // 26/12/2026: 1.23.0 tema (cor do app por pessoa; gerente liga ou desliga).  21/12/2026: 1.22.0 banhoOpnf (OPNF por caixa e abertura no horário, lido do Banho com a chave).  (1.21.1 parcial perto do horário conta)  aviso por e-mail de parcial de fechamento não enviada (alertaParciais, gatilho a cada 10 min; instalarAlertaParciais) e plano do líder de plantão (parcPlano). Antes: 1.20.1 20/12/2026: líder/gerente cola a chave do Banho enquanto não está ligado. 1.20.0: 19/12/2026: economia do app do Banho em Relatórios (banhoEconomia, banhoCfg; líder, gerente, auditoria e admin). Antes: 1.19.0 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
 const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista','auditoria','financeiro'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -95,6 +95,12 @@ function tarefaStatus_(a,b){ const posto=String(b.posto||a.posto||''); pode_(a,p
   if(b.status!=null) d.status=String(b.status).slice(0,40);
   d.hist=(d.hist||[]).concat([{em:agora_(),por:String(a.nome||quem_(a)),status:d.status||'',obs:String(b.obs||'').slice(0,500)}]).slice(-60);
   r[7]=JSON.stringify(d); sh.getRange(row,8).setValue(r[7]); return regPub_(r); }
+/* 1.23.0: cor do app escolhida por cada pessoa (vale em todos os apps do login único). TEMA_ON='NAO' desliga para todos. */
+function tema_(a,b){ const k='TEMA_'+String(a.codigo||(a.admin?'admin':'')).toLowerCase().replace(/[^a-z0-9._@-]/g,'').slice(0,60), P=PR(); if(k==='TEMA_') throw erro_('Sem código.','perm');
+  if(typeof b.on==='boolean'){ if(!(a.admin||a.papel==='gerente')) throw erro_('Só o gerente ou o administrador.','perm'); P.setProperty('TEMA_ON',b.on?'SIM':'NAO'); log_('tema_'+(b.on?'ligado':'desligado'),'',quem_(a)); }
+  let t={}; try{ t=JSON.parse(P.getProperty(k)||'{}'); }catch(e){}
+  if(b.cor!==undefined||b.visto){ if(b.cor!==undefined){ const c=b.cor, h=c&&Number(c.h), s=c&&Number(c.s); t.cor=c&&isFinite(h)&&isFinite(s)?{h:Math.max(0,Math.min(360,Math.round(h))),s:Math.max(0,Math.min(1,s))}:null; } if(b.visto) t.visto=true; P.setProperty(k,JSON.stringify(t)); }
+  return {on:P.getProperty('TEMA_ON')!=='NAO',cor:t.cor||null,visto:!!t.visto}; }
 function appsVis_(a){ const pf=perfilDe_(a); if(!pf) return []; const O=cfgPosto_(a.posto).appsOcultos||{}; return (O[pf]||O.pista||[]).map(String); }
 function out_(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function acao_(b){ const A=b.action;
@@ -108,6 +114,7 @@ function acao_(b){ const A=b.action;
   if(A==='chatLer') return chatLer_(a,b);
   if(A==='tarefaStatus') return tarefaStatus_(a,b);
   if(A==='appsVis') return appsVis_(a);
+  if(A==='tema') return tema_(a,b);
   if(A==='banhoEconomia') return banhoEconomia_(a,b);
   if(A==='banhoOpnf'){ if(!(a.admin||a.papel==='gerente'||a.papel==='auditoria'||a.papel==='financeiro')) throw erro_('Só gerente, auditoria ou administrador.','perm'); return banhoExt_('opnf_externa',b); } // 1.22.0
   if(A==='banhoCfg') return banhoCfg_(a,b);
