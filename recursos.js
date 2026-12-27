@@ -1,4 +1,4 @@
-/* Parciais de Venda 2.59.1 (26/12/2026) – recursos com liga/desliga (Ajustes › 🔌 Recursos: ligar e desligar).
+/* Parciais de Venda 2.61.0 (27/12/2026) – recursos com liga/desliga (Ajustes › 🔌 Recursos: ligar e desligar).
    Carregado antes do script principal do index.html: aqui só ficam funções, usadas depois que o app abre. Guardado em cfg.rec. */
 const REC_GRUPOS=[
  ['🔐 Acesso e senha',[
@@ -21,21 +21,24 @@ const REC_GRUPOS=[
   ['relAnexos','Cada relatório aceita anexos próprios',true]]],
  ['🧭 Menus e avisos',[
   ['gestao','Menu "Escala e metas" embaixo (gerente, administrador e líder de caixa)',true],
+  ['trocaMenu','Menu "Troca de Óleo" embaixo: O.S. feitas e excluídas, ranking dos trocadores, clientes, pós-venda e mais usados (líder, triagem, gerente e administrador)',true],
   ['precoBt','Botão de preço no Início (gerente edita, os outros sugerem)',true],
   ['obrigTxt','Obrigações do líder explicadas (quais faltam)',true]]],
  ['✨ Visual',[
   ['numSobe','Números sobem até o valor ao abrir a tela',true],
   ['numSeg','Duração do efeito (segundos)',1.2,'num',0.3,5]]]];
 const REC_DEF=Object.fromEntries(REC_GRUPOS.flatMap(g=>g[1]).map(x=>[x[0],x[2]]));
-function rec(k,cfg){ cfg=cfg||cfgDe(S.posto)||Object.values(S.cfgs||{})[0]; const v=cfg&&cfg.rec?cfg.rec[k]:undefined; return v===undefined||v===null||v===''?REC_DEF[k]:v }
+/* 2.61.0: o menu Troca de Óleo vem ligado só no posto que já usa o app (Escada, 16); nos outros é opcional */
+const recPadrao=(k,cfg)=>k==='trocaMenu'?String((cfg&&cfg.codigo)||'')==='16':REC_DEF[k];
+function rec(k,cfg){ cfg=cfg||cfgDe(S.posto)||Object.values(S.cfgs||{})[0]; const v=cfg&&cfg.rec?cfg.rec[k]:undefined; return v===undefined||v===null||v===''?recPadrao(k,cfg):v }
 
 /* ---------- Ajustes: liga/desliga e APP em uso ---------- */
 function cardRecursos(dis){ const R=ED.rec||{};
-  return `<div class="card" id="cardRec"><h3>🔌 Recursos: ligar e desligar</h3><p class="small muted">Vale para todos os logins deste posto. Marque ou desmarque e toque em "Salvar alterações".</p>${REC_GRUPOS.map(([g,L])=>`<div class="cat"><b>${g}</b>${L.map(([k,n,d,t,a,b])=>{ const v=R[k]===undefined?d:R[k];
+  return `<div class="card" id="cardRec"><h3>🔌 Recursos: ligar e desligar</h3><p class="small muted">Vale para todos os logins deste posto. Marque ou desmarque e toque em "Salvar alterações".</p>${REC_GRUPOS.map(([g,L])=>`<div class="cat"><b>${g}</b>${L.map(([k,n,d,t,a,b])=>{ const v=R[k]===undefined?recPadrao(k,ED):R[k];
     return t==='num'?`<label class="f" style="max-width:320px;margin-top:6px">${esc(n)}<input type="number" data-rec="${k}" min="${a}" max="${b}" step="${d%1?0.1:1}" value="${esc(v)}" ${dis}></label>`
      :t==='sel'?`<label class="f" style="max-width:320px;margin-top:6px">${esc(n)}<select data-rec="${k}" ${dis}>${a.map(([x,y])=>`<option value="${x}" ${v===x?'selected':''}>${esc(y)}</option>`).join('')}</select></label>`
      :`<label class="ck" style="display:block;padding:4px 0"><input type="checkbox" data-rec="${k}" ${v?'checked':''} ${dis}> ${esc(n)}</label>` }).join('')}</div>`).join('')}</div>` }
-const MENUS_PESSOA=()=>[['chamados','🛠 Chamados'],['chat','💬 Chat'],['enviar','📎 Anexar/Parciais'],['gestao','🗓 Escala e metas'],...MENUS_FIXOS.filter(m=>m[0]!=='inicio'&&m[0]!=='parciais')];
+const MENUS_PESSOA=()=>[['chamados','🛠 Chamados'],['chat','💬 Chat'],['enviar','📎 Anexar/Parciais'],['gestao','🗓 Escala e metas'],['troca','🛢️ Troca de Óleo'],...MENUS_FIXOS.filter(m=>m[0]!=='inicio'&&m[0]!=='parciais')];
 function cardAppUso(dis){ const P=pessoasPosto(ED).filter(k=>String(k.cod).toLowerCase()!==String(S.eu?.codigo||'').toLowerCase()), A=ED.acessoPessoa||{}, c=S.auP&&P.some(k=>String(k.cod)===S.auP)?S.auP:'', a=A[c.toLowerCase()]||null;
   const base=c?((ED.appsOcultos||{})[perfilOcultos(P.find(k=>String(k.cod)===c))]||[]):[], oc=a&&a.apps?a.apps:base, mn=(a&&a.menus)||[];
   const quem=Object.keys(A).map(x=>P.find(k=>String(k.cod).toLowerCase()===x)).filter(Boolean);
@@ -52,7 +55,8 @@ function lerRecursos(el){ if(el.querySelector('[data-rec]')){ const R={...(ED.re
 function ligarRecursos(el){ const s=$('#auP',el); if(s) s.onchange=()=>{ lerCampos(el); S.auP=s.value; vAjustes().then(()=>$('#cardAppUso')?.scrollIntoView({block:'start'})) };
   const f=el.querySelector('[data-auform]'); if(f) f.addEventListener('change',e=>{ if(e.target.id!=='auOn') $('#auOn',f).checked=true }) }
 const meuAcesso=cfg=>((cfg&&cfg.acessoPessoa)||{})[String(S.eu?.codigo||'').toLowerCase()]||null;
-const menuVedado=(cfg,v)=>{ if(v==='gestao') return !podeGestao(cfg)||!!meuAcesso(cfg)?.menus?.includes('gestao'); return !S.eu?.admin&&!!meuAcesso(cfg)?.menus?.includes(v==='parciais'?'enviar':v) };
+const podeTroca=cfg=>!!S.eu&&S.mode==='api'&&S.posto!=='REDE'&&(S.eu.admin||['gerente','lider','triagem'].includes(S.eu.papel))&&!!rec('trocaMenu',cfg);
+const menuVedado=(cfg,v)=>{ if(v==='troca') return !podeTroca(cfg)||!!meuAcesso(cfg)?.menus?.includes('troca'); if(v==='gestao') return !podeGestao(cfg)||!!meuAcesso(cfg)?.menus?.includes('gestao'); return !S.eu?.admin&&!!meuAcesso(cfg)?.menus?.includes(v==='parciais'?'enviar':v) };
 
 /* ---------- pessoas do posto: escala + gerentes e outros logins (o Diego não está na escala) ---------- */
 function pessoasPosto(cfg){ const L=(cfg?.colaboradores||[]).filter(k=>k.ativo!==false&&k.cod); if(!rec('gerListas',cfg)) return L; const tem=new Set((cfg?.colaboradores||[]).map(k=>String(k.cod).toLowerCase()));

@@ -12,7 +12,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="login-unico.js?v=1.2.2"></script>
-<script src="recursos.js?v=2.60.0"></script>
+<script src="recursos.js?v=2.61.0"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -361,6 +361,7 @@ main,nav.tabs,header{transition:opacity .9s ease}
   <section class="v" id="v-parciais"></section>
   <section class="v" id="v-inicio"></section>
   <section class="v" id="v-estoque"></section>
+  <section class="v" id="v-troca" style="margin:0 -14px"></section>
   <section class="v" id="v-enviar"></section>
   <section class="v" id="v-relatorios"></section>
   <section class="v" id="v-gestao"></section>
@@ -378,6 +379,7 @@ main,nav.tabs,header{transition:opacity .9s ease}
   <a href="#enviar" data-v="enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Anexar/Parciais</a>
   <a href="#metas" data-v="metas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Metas</a>
   <a href="#gestao" data-v="gestao" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 12.5"/></svg>Escala e metas</a>
+  <a href="#troca" data-v="troca" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.4"/></svg>Troca de Óleo</a>
   <a href="#tarefas" data-v="tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tarefas</a>
   <a href="#mensagens" data-v="mensagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mensagens</a>
   <a href="#ajustes" data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a>
@@ -470,7 +472,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-const VERSAO='2.60.0';
+window.APP_DATA='27/12/2026'; const VERSAO='2.61.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2127,10 +2129,13 @@ function preencherPostos(){ const s=$('#selPosto'); const cods=Object.keys(S.cfg
   s.innerHTML=cods.map(c=>`<option value="${esc(c)}">${esc(c+' - '+S.cfgs[c].nome)}</option>`).join('')+(cods.length>1?'<option value="REDE">Toda a rede</option>':'');
   s.value=S.posto||''; s.style.display=cods.length?'':'none';
   $('#subttl').textContent=(S.posto==='REDE'?'Toda a rede Pichilau':S.posto?`${S.posto} - ${S.cfgs[S.posto].nome}`:'Postos Pichilau')+(S.eu?.nome?' · '+S.eu.nome:'') }
-const VIEWS={gestao:()=>vGestao(),chamados:()=>vChamados(),chat:vChat,mural:()=>vInicio($('#v-mural'),'mural'),tarefas:vTarefas,parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
+/* 2.61.0: Gestão da Troca de Óleo (abre o próprio app, com o mesmo login; os dados ficam lá) */
+function vTroca(){ const el=$('#v-troca'); if(!el.querySelector('iframe')) el.innerHTML='<iframe src="../troca-oleo/?tela=gestao" title="Troca de Óleo" allow="clipboard-write; camera" style="width:100%;border:0;display:block;height:calc(100dvh - var(--topH,64px) - var(--navH,64px))"></iframe>';
+  el.style.setProperty('--topH',($('.top')?.offsetHeight||64)+'px'); el.style.setProperty('--navH',($('.tabs')?.offsetHeight||64)+'px') }
+const VIEWS={troca:vTroca,gestao:()=>vGestao(),chamados:()=>vChamados(),chat:vChat,mural:()=>vInicio($('#v-mural'),'mural'),tarefas:vTarefas,parciais:vParciais,estoque:vEstoque,metas:vMetas,inicio:vInicio,enviar:vEnviar,relatorios:vRelatorios,ajustes:vAjustes,mensagens:vMensagens};
 function rota(){ let v=(location.hash||'#inicio').slice(1);
   if(v==='contatos'){ history.replaceState(null,'','#inicio'); v='inicio'; let n=0; const t=setInterval(()=>{ if(S.eu&&S.mode==='api'||++n>30){ clearInterval(t); try{ if(S.eu) contatos() }catch(e){} } },500) }   /* 2.43.0: link direto para a agenda (botão 📞 dos outros apps) */ const cust=v.startsWith('m-')&&(cfgDe(S.posto)?.layout?.menus||[]).some(m=>'m-'+m.id===v); if(!VIEWS[v]&&!cust) v='inicio'; if(v!=='inicio'&&menuVedado(cfgDe(S.posto),v)) v='inicio'; gestaoLimpa();
-  montarNav(); chatBadge(); document.body.classList.toggle('emChat',v==='chat'); $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+(cust?'menu':v))); $$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)); $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page')});
+  montarNav(); chatBadge(); document.body.classList.toggle('emChat',v==='chat'||v==='troca'); $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+(cust?'menu':v))); $$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)); $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page')});
   window.scrollTo(0,0); DATA_REF=(v==='inicio'||v==='metas')?(S.dataRef||null):null;
   if(cust) return vInicio($('#v-menu'),v);
   /* 2.24.0: blocos que o gerente pôs neste menu aparecem embaixo da tela dele */

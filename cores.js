@@ -1,4 +1,4 @@
-/* Cores 1.0.2 (26/12/2026) – a pessoa escolhe a cor do app na bolinha do canto; e a linha "Desenvolvido por J.Magno · versão · atualização" abaixo do nome do app.
+/* Cores 1.0.4 (27/12/2026) – a pessoa escolhe a cor do app na bolinha do canto; e a linha "Desenvolvido por J.Magno · versão · atualização" abaixo do nome do app.
  * Nos apps do login único quem carrega é o login-unico.js. O Banho tem a própria cópia (independente).
  * PCORES.inicia({ quem(): código de quem está usando ou '', carrega(): {on, cor:{h,s}|null, visto}, grava({cor, visto}) })
  * Troca só os tons azul e roxo da marca, mantendo o contraste. Verde, vermelho e laranja (certo, errado, atenção) não mudam. */
@@ -34,8 +34,8 @@
   function versao() { let v = window.APP_VERSAO || ''; if (!v) for (const n of ['VERSAO_APP', 'VERSAO_RECOLHA_APP', 'VERSAO_CHAT', 'VERSAO_SITE', 'VERSAO']) { try { v = (0, eval)(`typeof ${n}==='undefined'?'':${n}`); } catch (e) { } if (v) break; } if (!v) { const t = /Vers[ãa]o ([\d.]+)/.exec((document.getElementById('sobre') || {}).textContent || ''), s = [...document.scripts].map(x => /\/(?:app|index)\.js\?v=([\w.-]+)/.exec(x.src)).find(Boolean); if (t || s) v = (t || s)[1]; } return String(v || ''); }
   let DATA = null; const ondeNome = () => [...document.querySelectorAll('#ttl, header h1, .topo h1, header .marca .txt')].find(e => e.offsetParent !== null && !e.closest('dialog'));
   async function credito() {
-    if (dentro || window.LU_SEM_CREDITO) return; const e = ondeNome(); if (!e || e.querySelector('.pc-cred')) return;
-    if (!DATA) DATA = fetch(location.pathname, { method: 'HEAD', cache: 'no-cache' }).then(r => { const d = r.headers.get('last-modified'); return d ? new Date(d).toLocaleDateString('pt-BR') : ''; }).catch(() => ''); const data = await DATA; if (e.querySelector('.pc-cred') || !e.isConnected) return;
+    if (dentro && !window.CREDITO_DENTRO || window.LU_SEM_CREDITO) return; const e = ondeNome(); if (!e || e.querySelector('.pc-cred')) return;
+    if (!DATA) DATA = window.APP_DATA ? Promise.resolve(window.APP_DATA) : fetch(location.pathname, { method: 'HEAD', cache: 'no-cache' }).then(r => { const d = r.headers.get('last-modified'); return d ? new Date(d).toLocaleDateString('pt-BR') : ''; }).catch(() => ''); const data = await DATA; if (e.querySelector('.pc-cred') || !e.isConnected) return;
     const i = document.createElement('i'), v = versao(); i.className = 'pc-cred'; i.textContent = 'Desenvolvido por J.Magno' + (v ? ' · v' + v.replace(/^v/i, '') : '') + (data ? ' · ' + data : ''); i.title = 'Versão e data da última atualização'; e.appendChild(i);
   }
   /* ---------- bolinha e leque ---------- */
