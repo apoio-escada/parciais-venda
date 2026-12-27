@@ -12,7 +12,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="login-unico.js?v=1.4.0"></script>
-<script src="recursos.js?v=2.63.0"></script>
+<script src="recursos.js?v=2.64.0"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -479,7 +479,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='27/12/2026'; const VERSAO='2.63.1';
+window.APP_DATA='27/12/2026'; const VERSAO='2.64.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -571,7 +571,11 @@ function montarCurva(posto){ const cfg=cfgDe(posto); if(!cfg) return; const n=cf
     if(Object.keys(porT).length<n) continue; const fin=calc(cfg,porT[n-1].itens).v; dias++;
     cfg.categorias.forEach(c=>{ acum[c.id]=acum[c.id]||Array(n).fill(0); for(let t=0;t<n;t++){ const v=calc(cfg,porT[t].itens).v[c.id]; acum[c.id][t]+= fin[c.id]>0? v/fin[c.id] : fimFech(cfg,t)/1440; } }); }
   if(dias<7){ delete S.curvas[posto]; return } S.curvas[posto]={}; for(const k in acum) S.curvas[posto][k]=acum[k].map(x=>Math.min(1,x/dias)) }
-function parciaisOrd(d){return Object.values(d?.parciais||{}).sort((a,b)=>a.h<b.h?-1:1)}
+/* 2.64.0: parcial gravada como fechamento de um turno que ainda ia acontecer (ex.: 18:07 como "23:59") é lida pelo horário dela; a planilha não muda */
+const _tipoVisto=new WeakSet();
+function tipoConfere(d){ for(const p of Object.values(d?.parciais||{})){ if(_tipoVisto.has(p)||p.tipo!=='fech'||p.turno==null) continue; const c0=cfgDe(d.posto||S.posto); if(!c0) continue; const c=cfgMes(c0,d.data)||c0; if(!rec('tipoAuto',c0)||!c.fechamentos?.[p.turno]) continue; _tipoVisto.add(p);
+  if(fimFech(c,+p.turno)-hmin(p.h)>60){ const t=tipoPadrao(c,p.h); p.tipo=t==='a'?'acomp':'fech'; p.turno=t==='a'?null:+t } } }
+function parciaisOrd(d){tipoConfere(d);return Object.values(d?.parciais||{}).sort((a,b)=>a.h<b.h?-1:1)}
 function fechPorTurno(d){const o={};for(const p of parciaisOrd(d)) if(p.tipo==='fech'&&p.turno!=null) o[p.turno]=p;return o}
 function ultimo(d){const a=parciaisOrd(d);return a[a.length-1]||null}
 /** 2.28.0: líder de uma janela entre parciais = quem está de serviço pela escala (no meio da janela); quem enviou a parcial não decide. */
@@ -905,9 +909,9 @@ function mostrarLidoVend(){ const R=S.lidoV, box=$('#lido'); const cod=R.posto, 
   const card=box.querySelector('[data-vposto]'), f=n=>card.querySelector(`[name="${n}"]`);
   f('data').addEventListener('change',()=>{ $('#vFolga',card).innerHTML=htmlFolgas(cfg,f('data').value,pv) });
   f('tipo').value=tipoPadrao(cfg,f('hora').value); f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value);
-  let escolheu=false; f('lider').onchange=()=>{escolheu=true}; f('hora').onchange=()=>{f('tipo').value=tipoPadrao(cfg,f('hora').value); if(!escolheu) f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value)};
+  let escolheu=false; f('lider').onchange=()=>{escolheu=true}; f('hora').onchange=()=>{f('tipo').value=tipoPadrao(cfg,f('hora').value); if(!escolheu) f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value)}; tipoTrava(card,cfg,R);
   card.querySelector('[data-vsalvar]').onclick=async e=>{ const bt=e.currentTarget, d=f('data').value, h=f('hora').value, t=f('tipo').value, lid=(cfg.lideres||[]).find(l=>l.id===f('lider').value);
-    if(!d||!h) return toast('Informe data e horário'); if(!lid) return toast('Escolha quem está enviando');
+    if(!d||!h) return toast('Informe data e horário'); if(!lid) return toast('Escolha quem está enviando'); const te=tipoErro(cfg,d,h,t); if(te) return toast(te);
     const p={h,tipo:t==='a'?'acomp':'fech',turno:t==='a'?null:+t,lider:{id:lid.id,nome:lid.nome},por:meuQuem(),obs:(f('obs')?.value||'').trim(),folgas:lerFolgas(card),em:new Date().toISOString(),itens:its.map(i=>({vd:i.vd,s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100}))};
     const nomes=Object.fromEntries(Object.entries(R.vend).map(([vd,x])=>[vd,x.nome])); bt.disabled=true; bt.textContent='Salvando…';
     try{ S.vend[cod+'_'+d]=await Store.salvarVend(cod,d,p,nomes);
@@ -1527,6 +1531,15 @@ async function lerArquivo(f){ const box=$('#lido'); box.innerHTML='<p class="mut
     S.lido=R; mostrarLido(); }
   catch(err){ box.innerHTML=`<div class="aviso bad">${esc(err.message||'Não consegui ler este arquivo.')}</div>` } }
 function tipoPadrao(cfg,h){ const m=hmin(h); let melhor=null; cfg.fechamentos.forEach((f,i)=>{const dif=Math.abs(hmin(f)-m); if(dif<=30&&(!melhor||dif<melhor.dif)) melhor={i,dif}}); return melhor?String(melhor.i):'a' }
+/* 2.64.0: o horário do relatório define se é fechamento ou acompanhamento. Líder não troca; gerente troca, mas nunca para turno que ainda não chegou. */
+function tipoTrava(card,cfg,R){ const f=n=>card.querySelector(`[name="${n}"]`), av=document.createElement('p'); av.className='aviso'; av.dataset.tipoav='1'; f('tipo').closest('.grid3').after(av);
+  const pinta=()=>{ if(!rec('tipoAuto',cfg)){ av.hidden=true; return } const fx=!S.canEdit, noPdf=!!R.emissao&&R.emissao.data===f('data').value; f('tipo').disabled=fx; f('hora').readOnly=fx&&noPdf; const t=f('tipo').value, h=f('hora').value;
+    av.innerHTML=`${fx?'🔒 ':''}<b>${t==='a'?'Acompanhamento':'Fechamento do turno '+esc(cfg.fechamentos[+t])}</b>${t===tipoPadrao(cfg,h)?`, definido pelo horário ${noPdf?'do relatório':'informado'} (${esc(h)}).`:' escolhido na mão.'}${t==='a'?` Só é fechamento até 30 min antes ou depois de ${esc(cfg.fechamentos.join(', '))}.`:''}` };
+  f('data').addEventListener('change',()=>{ if(rec('tipoAuto',cfg)&&R.emissao&&f('data').value){ f('hora').value=f('data').value<R.emissao.data?'23:59':R.emissao.hora; f('hora').dispatchEvent(new Event('change')) } pinta() });
+  f('hora').addEventListener('change',pinta); f('tipo').addEventListener('change',pinta); pinta() }
+/* devolve o texto do erro, ou '' se pode salvar */
+function tipoErro(cfg,data,h,t){ if(!rec('tipoAuto',cfg)) return ''; if(data===hojeReal()&&hmin(h)>hmin(agoraHM())+10) return `Ainda não são ${h}. Confira o horário do relatório.`;
+  if(t!=='a'&&fimFech(cfg,+t)-hmin(h)>60) return `Relatório das ${h} não pode fechar o turno ${cfg.fechamentos[+t]}.`; return '' }
 function turnoDaHora(cfg,h){ const m=hmin(h); for(let i=0;i<cfg.fechamentos.length;i++) if(m<=fimFech(cfg,i)) return i; return cfg.fechamentos.length-1 }
 function liderPadrao(cfg,tipo,h){ const t=tipo==='a'?turnoDaHora(cfg,h):+tipo; const l=(cfg.lideres||[]).find(l=>l.ativo!==false&&String(l.turno)===String(t)); return l?l.id:'' }
 function mostrarLido(){ const R=S.lido, box=$('#lido'); const data=R.de||R.emissao?.data||hojeReal();
@@ -1553,13 +1566,13 @@ function mostrarLido(){ const R=S.lido, box=$('#lido'); const data=R.de||R.emiss
     let escolheu=false; f('lider').onchange=()=>{escolheu=true};
     const lp=()=>{ if(!escolheu) f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value) };
     f('hora').onchange=()=>{f('tipo').value=tipoPadrao(cfg,f('hora').value);lp();atual()};
-    f('tipo').onchange=()=>{lp();atual()};
+    f('tipo').onchange=()=>{lp();atual()}; tipoTrava(card,cfg,R);
     card.querySelector('[data-salvar]').onclick=e=>salvarLido(card,cod,e.currentTarget); });
 }
 async function salvarLido(card,cod,bt){ const cfg=cfgDe(cod), R=S.lido, f=n=>card.querySelector(`[name="${n}"]`);
   const data=f('data').value, h=f('hora').value, tipo=f('tipo').value, lid=(cfg.lideres||[]).find(l=>l.id===f('lider').value);
   if(!data||!h){toast('Informe data e horário');return} if(!lid){toast('Escolha quem está enviando');f('lider').focus();return} /* 2.48.1: aviso só na parcial de PRODUTOS de dia anterior (antes aparecia ao salvar o próprio relatório por vendedor) */ if(data<hojeReal()&&!ultimo(S.vend[cod+'_'+data])&&!(await dialogo(`<h3>Parcial de dia anterior</h3><p>O dia ${dataBR(data)} ainda não tem o <b>relatório de vendas por vendedor</b>. A parcial fica marcada como <b>⏳ aguardando vendedores</b> até ele ser anexado (os números por colaborador e por líder só fecham com ele).</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar assim mesmo',v:1}]))) return;
-  if(data>hojeReal()){toast('A data não pode ser futura');return}
+  if(data>hojeReal()){toast('A data não pode ser futura');return} const te=tipoErro(cfg,data,h,tipo); if(te){toast(te);return}
   const exist=S.dias[cod+'_'+data]?.parciais?.[h.replace(':','')]; if(exist&&!(await confirmar(`Já existe parcial às ${h} de ${dataBR(data)}. Substituir?`,'Substituir'))) return;
   const itens=R.postos[cod].itens.map(i=>({s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100,k:i.k}));
   const nomes={},setores={}; R.postos[cod].itens.forEach(i=>nomes[i.c]=i.n); Object.entries(R.setores).forEach(([k,v])=>setores[k]=v);

@@ -1,4 +1,4 @@
-/* Parciais de Venda 2.61.0 (27/12/2026) – recursos com liga/desliga (Ajustes › 🔌 Recursos: ligar e desligar).
+/* Parciais de Venda 2.64.0 (27/12/2026) – recursos com liga/desliga (Ajustes › 🔌 Recursos: ligar e desligar).
    Carregado antes do script principal do index.html: aqui só ficam funções, usadas depois que o app abre. Guardado em cfg.rec. */
 const REC_GRUPOS=[
  ['🔐 Acesso e senha',[
@@ -20,6 +20,7 @@ const REC_GRUPOS=[
   ['eqCaixa','Metas mostra a equipe do líder de caixa (todos os caixas)',true]]],
  ['📋 Relatórios',[
   ['relMenu','Como escolher o relatório','lado','sel',[['lado','Menu ao lado (no celular vira lista)'],['lista','Lista para escolher'],['botoes','Botões, como era antes']]],
+  ['tipoAuto','Parcial: o horário do relatório define sozinho se é fechamento ou acompanhamento (líder não troca)',true],
   ['relAnexos','Cada relatório aceita anexos próprios',true]]],
  ['🧭 Menus e avisos',[
   ['gestao','Menu "Escala e metas" embaixo (gerente, administrador e líder de caixa)',true],
