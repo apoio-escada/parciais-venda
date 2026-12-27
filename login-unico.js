@@ -1,4 +1,5 @@
-/* Login único 1.3.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.4.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.4.0 (27/12/2026): botão 💬 do chat dentro de todos os apps (chat-botao.js), com o login já feito; o chat não tem mais abertura.
  * 1.3.0 (27/12/2026): abertura dos apps (ícone e nome do app, Mais Pichilau e J.Magno) no fim deste arquivo; cópia em abertura.js para o Banho.
  * 1.2.2 (26/12/2026): senha provisória: fechar a página sem trocar não deixa mais entrar; pede a troca de novo.
  * 1.2.1 (26/12/2026): relogar (pede a senha de novo depois de um tempo sem uso), aviso de senha fácil e troca obrigatória.
@@ -204,17 +205,18 @@
     const w = janela(`<h2>Apps</h2><p class="lu-sub">${esc(s.pessoa.nome)} · código ${esc(s.pessoa.codigo)}</p><div class="lu-apps">
       ${l.map(a => `<a href="${a.url}" class="${a.id === CFG.app ? 'lu-atual' : ''}"><span class="lu-ic">${a.ic}</span><span>${esc(a.nome)}${a.id === CFG.app ? ' <small>(aberto)</small>' : ''}</span></a>`).join('')}</div>
       <button class="lu-btn lu-alt" id="luSenha">${s.pessoa.tipo === 'pin' ? 'Trocar meu PIN' : 'Trocar minha senha'}</button>
-      ${s.pessoa.admin || s.pessoa.papel === 'gerente' ? '<button class="lu-btn lu-alt" id="luCores" disabled>🎨 Cores dos apps…</button>' : ''}
+      ${window.PCORES && PCORES.pode && PCORES.pode() ? '<button class="lu-btn lu-alt" id="luCor">🎨 Minha cor</button>' : ''}
+      ${s.pessoa.admin || s.pessoa.papel === 'gerente' ? '<button class="lu-btn lu-alt" id="luCores" disabled>Cores por pessoa…</button>' : ''}
       <button class="lu-btn lu-alt" id="luSair">Sair (de todos os apps neste aparelho)</button><button class="lu-btn lu-alt" id="luX">Fechar</button>`, true);
-    w.q('#luX').onclick = w.fechar;
+    w.q('#luX').onclick = w.fechar; if (w.q('#luCor')) w.q('#luCor').onclick = () => { w.fechar(); PCORES.abre(); };
     w.q('#luSenha').onclick = async () => { w.fechar(); if (await telaTrocar(false)) aviso('Pronto, trocado.'); };
-    const bc = w.q('#luCores'); if (bc) { let on = null; const tx = () => { bc.textContent = '🎨 Cores dos apps: ' + (on ? 'ligadas (toque para desligar)' : 'desligadas (toque para ligar)'); bc.disabled = false; }; tema().then(r => { on = r.on; tx(); }).catch(() => { bc.textContent = '🎨 Cores dos apps: sem resposta agora'; });
+    const bc = w.q('#luCores'); if (bc) { let on = null; const tx = () => { bc.textContent = 'Cores por pessoa (posto): ' + (on ? 'ligadas (toque para desligar)' : 'desligadas (toque para ligar)'); bc.disabled = false; }; tema().then(r => { on = r.on; tx(); }).catch(() => { bc.textContent = 'Cores por pessoa: sem resposta agora'; });
       bc.onclick = async () => { bc.disabled = true; try { on = (await tema({ on: !on })).on; if (window.PCORES) PCORES.recarrega(); } catch (e) { bc.textContent = e.message; return; } tx(); }; }
     w.q('#luSair').onclick = () => { w.fechar(); LU.sair(); };
   }
 
   window.LU = {
-    versao: '1.3.0',
+    versao: '1.4.0',
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
@@ -255,18 +257,21 @@
     if (!j.ok || !j.r) throw new Error(j.msg || j.erro || 'Não consegui agora.'); return j.r;
   }
   (function () { const c = document.createElement('script'); c.src = BASE + 'parciais-venda/cores.js?d=' + new Date().toISOString().slice(0, 10); c.onload = () => { if (window.PCORES) PCORES.inicia({ quem: () => { const s = ler(); return s && s.tok && !document.querySelector('.lu-fundo') ? s.pessoa.codigo : s && s.tok ? (PCORES.estado() ? s.pessoa.codigo : '') : ''; }, carrega: () => tema(), grava: d => tema(d) }); }; document.head.appendChild(c); })();
+  // 1.4.0: chat dentro de qualquer app (some para os perfis em que o gerente escondeu o Chat)
+  if (window.self === window.top) (function () { const c = document.createElement('script'); c.src = BASE + 'parciais-venda/chat-botao.js?d=' + new Date().toISOString().slice(0, 10); c.onload = () => { if (window.PCHAT) PCHAT.inicia({ quem: () => { const s = ler(); return s && s.tok && !s.trocar && !document.querySelector('.lu-fundo') && appsOcultos(s).indexOf('chat') < 0 ? s.pessoa.codigo + '|' + s.tok : document.querySelector('.lu-fundo') && s && s.tok && document.getElementById('pcj') ? s.pessoa.codigo + '|' + s.tok : ''; } }); }; document.head.appendChild(c); })();
   // outro app deste aparelho saiu ou entrou: acompanha
   window.addEventListener('storage', e => { if (e.key === CHAVE && CFG.app && typeof CFG.aoMudar === 'function') CFG.aoMudar(ler()); });
 })();
 
-/* Abertura 1.1.0 (27/12/2026) – ao entrar em um app: ícone e nome do app, "Mais Pichilau" embaixo e o nome do desenvolvedor.
+/* Abertura 1.1.1 (27/12/2026) – ao entrar em um app: ícone e nome do app, "Mais Pichilau" embaixo e o nome do desenvolvedor.
    O app carrega por trás; toque pula. Uma vez por abertura (não repete ao trocar de tela nem dentro das janelas do Banho e do Parciais).
    No Parciais ela espera os dados (ABERTURA.segura / ABERTURA.solta). No Banho só no painel do caixa (#caixa), nunca no totem.
    Tempo: o mesmo ajuste do Parciais (Ajustes > Duração da abertura; 0 = desligado), no máximo 2,4 s aqui. */
 (function () {
   if (window.self !== window.top || window.ABERTURA) return;
-  const A = [['parciais-venda/recolha/relatorios', '📈', 'Relatórios Pró-Frotas', ''], ['parciais-venda/recolha', '📑', 'Recolha NF-e', ''], ['parciais-venda/chat', '💬', 'Chat', ''], ['parciais-venda', '📊', 'Parciais de Venda', ''], ['comanda', '🧾', 'Comanda', 'Eletrônica'], ['troca-oleo', '🛢️', 'Troca de Óleo', ''], ['encerrante-arla', '💧', 'Encerrante ARLA', ''], ['fechamento-caixa/pdv', '🧮', 'PDV Fechamento', ''], ['fechamento-caixa', '💰', 'Conferência de Caixas', ''], ['resgate-banho', '🚿', 'Resgate Banho', '']];
-  const p = location.pathname; let a = A.find(x => p.indexOf('/' + x[0]) >= 0);
+  const A = [['parciais-venda/recolha/relatorios', '📈', 'Relatórios Pró-Frotas', ''], ['parciais-venda/recolha', '📑', 'Recolha NF-e', ''], ['parciais-venda', '📊', 'Parciais de Venda', ''], ['comanda', '🧾', 'Comanda', 'Eletrônica'], ['troca-oleo', '🛢️', 'Troca de Óleo', ''], ['encerrante-arla', '💧', 'Encerrante ARLA', ''], ['fechamento-caixa/pdv', '🧮', 'PDV Fechamento', ''], ['fechamento-caixa', '💰', 'Conferência de Caixas', ''], ['resgate-banho', '🚿', 'Resgate Banho', '']];
+  const p = location.pathname; if (/\/parciais-venda\/chat/.test(p)) return;   // o chat abre direto (José, 27/12)
+  let a = A.find(x => p.indexOf('/' + x[0]) >= 0);
   // app novo: entra sozinho, com o título da página e o ícone do próprio app (ou window.APP_NOME e window.APP_ICONE, um emoji)
   if (!a) {
     const pasta = p.split('/').filter(Boolean)[0], limpa = t => String(t || '').replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');

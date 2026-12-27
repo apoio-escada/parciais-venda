@@ -11,7 +11,9 @@ const REC_GRUPOS=[
   ['gerListas','Gerentes aparecem nas listas de pessoas (chat, anotações, tarefas, chamados)',true],
   ['chatTodos','Chat mostra todos os colaboradores do posto e dos outros postos; sem acesso fica apagado',true],
   ['chatStatus','Bolinha de status no chat (🟢 usando · 🟡 3 min parado · 🔴 10 min · sem cor = offline)',true],
-  ['chatRapido','Mensagens quase na hora enquanto a conversa está aberta',true]]],
+  ['chatRapido','Mensagens quase na hora enquanto a conversa está aberta',true],
+  ['chatApps','Botão 💬 do chat nos apps que não têm chat próprio (Troca, Encerrante, Caixas, Relatórios, Banho e os novos)',true],
+  ['chatAviso','Avisar na tela quando chegar mensagem (mostra só quem mandou)',true]]],
  ['🎯 Metas e entrada',[
   ['cartLider','Resumo ao entrar mostra também: ontem até 23:59, plantão do líder de agora e o mês do líder (positivo ou negativo)',true],
   ['plmReal','Planilha de metas da equipe: preencher sozinha o realizado, a diferença e a % do dia',true],
