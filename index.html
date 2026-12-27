@@ -294,6 +294,13 @@ section.blk[data-per]{position:relative} section.blk[data-per]::after{content:at
 @keyframes mpPulsa{0%,100%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.06)}50%{opacity:.85;transform:translate(-50%,-50%) skewX(-8deg) scale(1.13)}}
 @keyframes mpSai{0%{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1.06)}100%{opacity:.17;transform:translate(-50%,-50%) skewX(-8deg) scale(1)}}
 @keyframes mpMais{0%{transform:translateX(-60%) rotate(-25deg)}70%{transform:translateX(6%) rotate(4deg)}100%{transform:none}}
+/* 2.63.1: barra azul no celular com todos os itens numa linha só (José, 27/12) */
+@media (max-width:760px){ .top{gap:5px} .top #trofeus:empty{display:none} .top #selPosto{flex:1 1 60px;min-width:0;max-width:none;height:32px;padding:0 4px;font-size:12.5px;text-overflow:ellipsis}
+ .top #btApps,.top #btChat,.top .topbts .tb{flex:0 0 auto;position:relative;box-sizing:border-box;height:32px;min-height:0;min-width:34px;margin:0!important;padding:0 7px!important;font-size:13.5px!important;line-height:1;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+ .top .tel{flex:0 0 32px;width:32px!important;height:32px!important;min-width:0!important;margin:0!important;padding:0!important}.top .tel svg{width:17px;height:17px}
+ .top .topbts{margin:0;gap:5px;flex:0 0 auto}
+ .top .nt-badge,.top #btChat[data-n]:not([data-n=""])::after{position:absolute;top:-6px;right:-5px;margin:0;min-width:17px;height:17px;box-sizing:border-box;padding:0 4px;border-radius:9px;font:700 10.5px/17px sans-serif;text-align:center} .top{overflow:visible} }
+@media (max-width:345px){ .top #btApps{font-size:0!important;padding:0!important}.top #btApps::before{content:"▦";font-size:15px} }
 body.introOn main,body.introOn nav.tabs,body.introOn header{opacity:0}
 main,nav.tabs,header{transition:opacity .9s ease}
 /* 2.48.0: comemoração – foguete SOBE puxando a faixa, para no meio vibrando com as chamas e dispara; torcida e fogos no rodapé */
@@ -472,7 +479,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='27/12/2026'; const VERSAO='2.63.0';
+window.APP_DATA='27/12/2026'; const VERSAO='2.63.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

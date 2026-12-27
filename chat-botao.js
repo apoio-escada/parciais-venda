@@ -1,4 +1,4 @@
-/* Botão do chat 1.0.0 (27/12/2026) – 💬 dentro de qualquer app: falar com todos do posto ou com uma pessoa, sem sair da tela.
+/* Botão do chat 1.0.1 (27/12/2026) – 💬 dentro de qualquer app: falar com todos do posto ou com uma pessoa, sem sair da tela.
    Carregado pelo login-unico.js (todos os apps, inclusive novos) e pelo Banho (só no painel do caixa).
    Usa o login já feito no app: não abre tela de login nem de abertura. Sem login, o botão não aparece.
    Liga/desliga: Parciais › Ajustes › Recursos › Chat (chatApps e chatAviso). A conversa é a mesma página chat.html, dentro de um quadro. */
@@ -9,7 +9,7 @@
   if (window.APP_TEM_CHAT || /\/parciais-venda\/(recolha\/)?(index\.html|chat\.html)?$|\/comanda\//.test(p)) return;
   let quem = () => '', extra = '', q = null, f = null, atual = '', aberta = false, usoEm = 0, tAv = 0;
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
-  const css = `#pcb{position:fixed;z-index:2147482000;width:50px;height:50px;border-radius:50%;border:3px solid #fff;background:#13509B;color:#fff;font-size:23px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:grab;box-shadow:0 3px 12px rgba(0,0,0,.4);touch-action:none;-webkit-user-select:none;user-select:none}
+  const css = `#pcb{position:fixed;z-index:90;width:50px;height:50px;border-radius:50%;border:3px solid #fff;background:#13509B;color:#fff;font-size:23px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:grab;box-shadow:0 3px 12px rgba(0,0,0,.4);touch-action:none;-webkit-user-select:none;user-select:none}
 #pcb b{position:absolute;top:-7px;right:-7px;min-width:21px;height:21px;border-radius:11px;background:#E53935;color:#fff;font:700 12px/21px system-ui,Arial,sans-serif;padding:0 5px;text-align:center}#pcb b:empty{display:none}
 #pcj{position:fixed;z-index:2147482001;right:12px;bottom:12px;width:min(410px,calc(100vw - 24px));height:min(660px,calc(100dvh - 24px));background:#fff;border-radius:14px;box-shadow:0 12px 44px rgba(0,0,0,.42);display:flex;flex-direction:column;overflow:hidden;transition:opacity .16s,transform .16s,visibility 0s .16s;opacity:0;visibility:hidden;transform:translateY(24px);font-family:system-ui,Arial,sans-serif}
 #pcj.on{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s}
