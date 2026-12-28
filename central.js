@@ -11,6 +11,8 @@ const CEN_APPS=[
  ['relatorios','📈','Relatórios Pró-Frotas',[['sim','Liberado']]]];
 const CEN_NIV={GERENTE:'Gerente',ADMIN:'Administrador',gerente:'Gerente',lider:'Liberado',sim:'Liberado',REL:'Só relatórios'};
 const cenNomeNiv=(app,v)=>v?(((CEN_APPS.find(a=>a[0]===app)||[])[3]||[]).find(n=>n[0]===v)||[])[1]||CEN_NIV[v]||v:'Sem acesso';
+/* a planilha às vezes devolve a data como texto em inglês (Mon Dec 28 2026) */
+const cenDia=s=>{ const d=/^\d{4}-/.test(s)?null:new Date(s); return d&&!isNaN(d)?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'):dataBR(s.slice(0,10)).slice(0,5) };
 const cenAcc=()=>((S.cfgs[S.posto]||{}).acessoApps)||{};
 const cenGer=x=>x.papel==='gerente'||x.perfis.comanda==='GERENTE';
 /** Nível que a função dá, sem a regra da central. */
@@ -39,7 +41,7 @@ function centralLista(){ const box=$('#senhasBox'), L=S.cenL||[], at=L.filter(x=
    <div id="cenF">${bt('todos','Todos',at.length)}${G.map(([k,t])=>bt(k,t.replace(/ \(.*/,''),at.filter(x=>perfilLogin(x)===k).length)).join('')}${ina?bt('inativos','Inativos',ina):''}</div>
    ${sem.length?`<div class="aviso" style="margin:8px 0"><b>${sem.length} sem senha</b>${f==='todos'?'':' em '+esc(nomeF)}. Defina uma senha inicial igual; cada um cria a sua ao entrar. <button class="btn orange sm" id="cenIni">🔑 Definir senha inicial</button></div>`:''}
    ${S.cenFcErro?`<p class="small muted">💰 Conferência de Caixas: não consegui ler a lista (${esc(S.cenFcErro)}).</p>`:''}
-   <div id="cenL">${V.map(x=>`<button class="cenp" data-cp="${esc(x.codigo)}"><span class="cent"><span><b>${esc(x.nome)}</b><br><span class="small muted">${esc(x.codigo)} · ${esc(x.funcao||PAPEL_N[x.papel]||'')}${x.ultimoUso?' · usou em '+esc(dataBR(x.ultimoUso.slice(0,10)).slice(0,5)):''}</span></span>${cenSit(x)}</span>
+   <div id="cenL">${V.map(x=>`<button class="cenp" data-cp="${esc(x.codigo)}"><span class="cent"><span><b>${esc(x.nome)}</b><br><span class="small muted">${esc(x.codigo)} · ${esc(x.funcao||PAPEL_N[x.papel]||'')}${x.ultimoUso?' · usou em '+esc(cenDia(x.ultimoUso)):''}</span></span>${cenSit(x)}</span>
      <span class="cena">${CEN_APPS.map(([id,ic,n])=>{ const k=cenNivel(x,id); if(id==='fechamento'&&!S.cenFc) return ''; return k.v?`<span class="pill ${k.reg&&id!=='fechamento'?'info':''}">${ic} ${esc(n.split(' ')[0])}${/^(sim|lider)$/.test(k.v)?'':': '+esc(cenNomeNiv(id,k.v).split(' (')[0])}</span>`:k.reg?`<span class="pill bad">🚫 ${esc(n.split(' ')[0])}</span>`:'' }).join('')||'<span class="small muted">Só Parciais e chat</span>'}</span></button>`).join('')||'<p class="small muted">Ninguém encontrado.</p>'}</div>
    <p class="small muted">Azul = mudado por você. 🚫 = bloqueado por você. Todos com login ativo entram no Parciais e no chat.</p>`;
   $('#cenQ').oninput=e=>{ S.cenQ=e.target.value; clearTimeout(S._cenT); S._cenT=setTimeout(()=>{ centralLista(); const i=$('#cenQ'); i.focus(); i.setSelectionRange(i.value.length,i.value.length) },250) };

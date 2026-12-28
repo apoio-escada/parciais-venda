@@ -1,4 +1,5 @@
-/* Login único 1.6.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.6.1 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.6.1 (28/12/2026): atualizar os dados da pessoa em outra aba ou no chat não recarrega mais o app.
  * 1.6.0 (28/12/2026): central de usuários (Parciais › Ajustes): o menu Apps segue o acesso de cada pessoa e se atualiza sem sair e entrar.
  * 1.5.0 (28/12/2026): atualização automática de todos os apps (atualiza.js): versão nova e horário fixo, com liga/desliga no Parciais.
  * 1.4.0 (27/12/2026): botão 💬 do chat dentro de todos os apps (chat-botao.js), com o login já feito; o chat não tem mais abertura.
@@ -220,7 +221,7 @@
   }
 
   window.LU = {
-    versao: '1.6.0', fechamento: FECHAMENTO_URL,
+    versao: '1.6.1', fechamento: FECHAMENTO_URL,
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
@@ -268,7 +269,8 @@
   // 1.6.0: acesso mudou na central: busca os dados da pessoa ao abrir (no máximo a cada 10 min), sem encerrar a sessão se falhar
   setTimeout(async () => { try { const s = ler(); if (!s || !s.tok || !CFG.servidor || Date.now() - (s.vistoEm || 0) < 600000) return; const j = await chamar('luSessao', { tok: s.tok }), n = ler(); if (n && n.tok === s.tok && j && j.pessoa) { n.pessoa = j.pessoa; n.vistoEm = Date.now(); gravar(n); } } catch (e) { } }, 3500);
   // outro app deste aparelho saiu ou entrou: acompanha
-  window.addEventListener('storage', e => { if (e.key === CHAVE && CFG.app && typeof CFG.aoMudar === 'function') CFG.aoMudar(ler()); });
+  const tokDe = v => { try { return (JSON.parse(v || 'null') || {}).tok || ''; } catch (e) { return ''; } };   // 1.6.1: só quando muda o login; atualizar os dados da pessoa não recarrega o app
+  window.addEventListener('storage', e => { if (e.key === CHAVE && tokDe(e.oldValue) !== tokDe(e.newValue) && CFG.app && typeof CFG.aoMudar === 'function') CFG.aoMudar(ler()); });
 })();
 
 /* Abertura 1.1.1 (27/12/2026) – ao entrar em um app: ícone e nome do app, "Mais Pichilau" embaixo e o nome do desenvolvedor.
