@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.26.0'; // 28/12/2026: 1.26.0 registros estSetor (saldo por setor) e transf (transferências); atualização automática dos apps (liga/desliga, horário e minutos vão junto com a cor). Antes: 26/12/2026: 1.25.0 senha inicial para quem ainda não tem (luInicial, troca obrigatória, vence em 7 dias). Antes: 1.24.0 chat com todas as pessoas (gerentes e outros postos), status online, leitura mais rápida; regra de acesso por pessoa (acessoPessoa); anexos dos relatórios (relAnexo). Antes: 1.23.0 tema (cor do app por pessoa; gerente liga ou desliga).  21/12/2026: 1.22.0 banhoOpnf (OPNF por caixa e abertura no horário, lido do Banho com a chave).  (1.21.1 parcial perto do horário conta)  aviso por e-mail de parcial de fechamento não enviada (alertaParciais, gatilho a cada 10 min; instalarAlertaParciais) e plano do líder de plantão (parcPlano). Antes: 1.20.1 20/12/2026: líder/gerente cola a chave do Banho enquanto não está ligado. 1.20.0: 19/12/2026: economia do app do Banho em Relatórios (banhoEconomia, banhoCfg; líder, gerente, auditoria e admin). Antes: 1.19.0 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
+const VERSAO='1.27.0'; // 28/12/2026: 1.27.0 central de usuários: acesso de cada pessoa a cada app (acessoAppSalvar), vale na hora nas sessões abertas. Antes: 28/12/2026: 1.26.0 registros estSetor (saldo por setor) e transf (transferências); atualização automática dos apps (liga/desliga, horário e minutos vão junto com a cor). Antes: 26/12/2026: 1.25.0 senha inicial para quem ainda não tem (luInicial, troca obrigatória, vence em 7 dias). Antes: 1.24.0 chat com todas as pessoas (gerentes e outros postos), status online, leitura mais rápida; regra de acesso por pessoa (acessoPessoa); anexos dos relatórios (relAnexo). Antes: 1.23.0 tema (cor do app por pessoa; gerente liga ou desliga).  21/12/2026: 1.22.0 banhoOpnf (OPNF por caixa e abertura no horário, lido do Banho com a chave).  (1.21.1 parcial perto do horário conta)  aviso por e-mail de parcial de fechamento não enviada (alertaParciais, gatilho a cada 10 min; instalarAlertaParciais) e plano do líder de plantão (parcPlano). Antes: 1.20.1 20/12/2026: líder/gerente cola a chave do Banho enquanto não está ligado. 1.20.0: 19/12/2026: economia do app do Banho em Relatórios (banhoEconomia, banhoCfg; líder, gerente, auditoria e admin). Antes: 1.19.0 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
 const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista','auditoria','financeiro'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -40,7 +40,7 @@ function usuarios_(posto){ return linhas_('Usuarios').filter(r=>!posto||String(r
 function usuariosC_(){ const c=CacheService.getScriptCache(); try{ const t=c.get('usu_lista'); if(t) return JSON.parse(t); }catch(e){} const l=usuarios_(); try{ c.put('usu_lista',JSON.stringify(l),300); }catch(e){} return l; }
 function usuariosLimpa_(){ try{ CacheService.getScriptCache().removeAll(['usu_lista','chat_pes']); }catch(e){} }
 /** 1.24.0: regra própria da pessoa (Ajustes › APP em uso): "ver" não grava dados; anotações, pedidos e chat continuam. */
-const ESCRITA_=['cfgSave','parcialSave','parcialDel','vendSave','marcar','usuarioSave','usuarioDel','loginExcluir','contatoSave','contatoDel','fotoSave','tarefaStatus','comprasAnexar','comprasAnexoExcluir','comprasExcluir','comprasSalvar','estoqueImportar','estoqueResolver'];
+const ESCRITA_=['cfgSave','parcialSave','parcialDel','vendSave','marcar','usuarioSave','usuarioDel','loginExcluir','acessoAppSalvar','contatoSave','contatoDel','fotoSave','tarefaStatus','comprasAnexar','comprasAnexoExcluir','comprasExcluir','comprasSalvar','estoqueImportar','estoqueResolver'];
 function soVer_(a,b){ if(a.admin) return; const A=String(b.action||''), t=String(b.tipo||''); if(ESCRITA_.indexOf(A)<0&&!((A==='regSalvar'||A==='regApagar')&&['nota','pedidoApp'].indexOf(t)<0)) return;
   const r=(cfgPosto_(a.posto).acessoPessoa||{})[String(a.codigo||'').toLowerCase()]; if(!r||r.modo!=='ver') return;
   if(A==='regApagar'){ const row=achar_('Registros',String(b.id||'')); if(row&&['nota','pedidoApp'].indexOf(String(aba_('Registros').getRange(row,3).getValue()))>=0) return; }
@@ -129,7 +129,8 @@ function tema_(a,b){ const k='TEMA_'+String(a.codigo||(a.admin?'admin':'')).toLo
   if(b.cor!==undefined||b.visto){ if(b.cor!==undefined){ const c=b.cor, h=c&&Number(c.h), s=c&&Number(c.s); t.cor=c&&isFinite(h)&&isFinite(s)?{h:Math.max(0,Math.min(360,Math.round(h))),s:Math.max(0,Math.min(1,s))}:null; } if(b.visto) t.visto=true; P.setProperty(k,JSON.stringify(t)); }
   const R=cfgPosto_(a.posto).rec||{};
   return {on:P.getProperty('TEMA_ON')!=='NAO',cor:t.cor||null,visto:!!t.visto,atu:{on:R.atuOn!==false,hora:String(R.atuHora||'04'),min:Number(R.atuMin)||3}}; }
-function appsVis_(a){ const ap=a.admin?null:(cfgPosto_(a.posto).acessoPessoa||{})[String(a.codigo||'').toLowerCase()]; if(ap&&Array.isArray(ap.apps)) return ap.apps.map(String); const pf=perfilDe_(a); if(!pf) return []; const O=cfgPosto_(a.posto).appsOcultos||{}; return (O[pf]||O.pista||[]).map(String); }
+function appsVis_(a){ const cf=a.admin?{}:cfgPosto_(a.posto), cod=String(a.codigo||'').toLowerCase(), ap=(cf.acessoPessoa||{})[cod], pf=perfilDe_(a); let l; if(ap&&Array.isArray(ap.apps)) l=ap.apps; else if(!pf) return []; else { const O=cf.appsOcultos||{}; l=O[pf]||O.pista||[]; }
+  const lib=(cf.rec&&cf.rec.central===false)?{}:((cf.acessoApps||{})[cod]||{}); return l.map(String).filter(function(id){ return !lib[id==='pdvfechamento'?'pdv':id]; }); } // 1.27.0: app liberado na central aparece no menu
 function out_(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function acao_(b){ const A=b.action;
   const a=auth_(b); b.__a=a; soVer_(a,b);
@@ -157,9 +158,9 @@ function acao_(b){ const A=b.action;
   if(A==='planilhaBaixar'){ gerente_(a,b.posto); return planilhaBaixar_(String(b.url||'')); }
   const lock=LockService.getScriptLock(); lock.waitLock(20000);
   try{
-    if(A==='cfgSave'){ const c=b.cfg, k=String(c.codigo); gerente_(a,k); if(!a.admin&&(b.pin||!cfgs_()[k])) throw erro_('Só o administrador cria posto ou troca o PIN.','perm'); delete c.temPin; delete c.temTeams; const old=cfgs_()[k];
+    if(A==='cfgSave'){ const c=b.cfg, k=String(c.codigo); gerente_(a,k); if(!a.admin&&(b.pin||!cfgs_()[k])) throw erro_('Só o administrador cria posto ou troca o PIN.','perm'); delete c.temPin; delete c.temTeams; const old=cfgs_()[k]; if(old&&old.cfg.acessoApps) c.acessoApps=old.cfg.acessoApps; else delete c.acessoApps; const cenMudou=!!old&&((old.cfg.rec||{}).central===false)!==((c.rec||{}).central===false);
       const pin=b.pin?hash_(String(b.pin)):(old?old.pin:''); if(b.teams) PR().setProperty('TEAMS_'+k,String(b.teams));
-      upsert_('Config',k,[k,JSON.stringify(c),pin,agora_()]); log_('cfgSave',k,b.pin?'PIN alterado':''); try{ luLimparInativos_(); usuariosLimpa_(); }catch(e){} return true; }
+      upsert_('Config',k,[k,JSON.stringify(c),pin,agora_()]); log_('cfgSave',k,b.pin?'PIN alterado':''); try{ luLimparInativos_(); usuariosLimpa_(); if(cenMudou) luAtualizaSessoes_(Object.keys(c.acessoApps||{})); }catch(e){} return true; }
     if(A==='dias'||A==='vends'){ const ps=(b.postos||[]).map(String).filter(p=>a.admin||p===a.posto); return montar_(A==='dias'?'Parciais':'Vendedores',ps,String(b.de),String(b.ate)); }
     if(A==='parcialSave'||A==='vendSave'){ pode_(a,b.posto); const aba=A==='parcialSave'?'Parciais':'Vendedores', p=b.p, id=b.posto+'_'+b.data+'_'+String(p.h).replace(':','');
       upsert_(aba,id,[id,String(b.posto),String(b.data),String(p.h),String(p.tipo),(p.lider||{}).nome||'',JSON.stringify({p:p,nomes:b.nomes||{},setores:b.setores||{}}),agora_()]);
@@ -175,6 +176,7 @@ function acao_(b){ const A=b.action;
     if(A==='enviar'){ pode_(a,b.posto); return enviar_(b); }
     if(A==='usuarios'){ gerente_(a,b.posto); return usuarios_(b.posto); }
     if(A==='logins'){ gerente_(a,b.posto); return loginsPosto_(String(b.posto)); }
+    if(A==='acessoAppSalvar'){ gerente_(a,b.posto); return acessoAppSalvar_(a,b); } // 1.27.0
     if(A==='loginExcluir'){ gerente_(a,b.posto); return loginExcluir_(String(b.posto),String(b.codigo||'')); }
     if(A==='usuarioSave'){ gerente_(a,b.posto); const u=String(b.usuario||'').trim().toLowerCase(); if(!/^[a-z0-9._@-]{3,80}$/.test(u)) throw erro_('Usuário: 3 a 80 letras ou números, sem espaço (pode ser o e-mail).');
       if(PAPEIS.indexOf(b.papel)<0) throw erro_('Papel inválido.'); const row=achar_('Usuarios',u); let old=row?aba_('Usuarios').getRange(row,1,1,9).getValues()[0]:null;
@@ -364,7 +366,7 @@ function luMigrar(){
     r.AlteradoEm=agora_(); luGravar_('LoginSenhas',r); rel.push('Senha de '+c+(p?' ('+p.nome+')':' (SEM CADASTRO NO PARCIAIS)')+': '+(r.Hash?'já unificada':(cand[c]||[]).length+' senha(s) antiga(s) aceita(s)')+(r.Apelidos?' · apelidos: '+r.Apelidos:'')); });
   // 5) e-mails que recebem os códigos de primeiro acesso (copiados do Comanda)
   const rowC=achar_('Config',POSTO); if(rowC&&(emailsCod.pin||emailsCod.senha)){ const sh=aba_('Config'), j=JSON.parse(sh.getRange(rowC,2).getValue()); if(!j.emailCodigos){ j.emailCodigos=emailsCod; sh.getRange(rowC,2).setValue(JSON.stringify(j)); rel.push('Parciais: e-mails dos códigos copiados do Comanda'); } }
-  CacheService.getScriptCache().remove('lu_cfgs');
+  CacheService.getScriptCache().remove('lu_cfgs2');
   log_('luMigrar','',rel.length+' itens'); Logger.log(rel.join('\n')); return rel;
 }
 /* ===================== LOGIN ÚNICO 1.0.0 (Postos Pichilau) =====================
@@ -375,7 +377,7 @@ function luMigrar(){
  * ao trocar a senha ou quando o colaborador é desativado.
  * Frentista, caixa e trocador: PIN de 4 números. Líder, gerente, triagem e admin: senha de 6 ou mais.
  */
-const LU_VERSAO = '1.0.0';
+const LU_VERSAO = '1.1.0';
 const LU_ABAS = {
   LoginSenhas: ['Codigo', 'Nome', 'Posto', 'Alg', 'Sal', 'Hash', 'Extra', 'TrocarSenha', 'Erros', 'BloqueadoAte', 'Apelidos', 'AlteradoEm', 'Ativo'],
   LoginSessoes: ['Token', 'Codigo', 'Pessoa', 'Criada', 'UltimoUso', 'App', 'Aparelho']
@@ -426,11 +428,11 @@ function luLinhasParciais_(nome) {
   const v = sh.getDataRange().getValues(); return { cab: v[0].map(function (c) { return String(c).trim(); }), rows: v.slice(1) };
 }
 function luCfgs_() {
-  const c = CacheService.getScriptCache(), em = c.get('lu_cfgs');
+  const c = CacheService.getScriptCache(), em = c.get('lu_cfgs2');
   if (em) { try { return JSON.parse(em); } catch (e) { } }
   const t = luLinhasParciais_('Config'), o = {};
-  t.rows.forEach(function (r) { try { const j = JSON.parse(r[1]); o[String(r[0])] = { nome: j.nome || '', colaboradores: (j.colaboradores || []).map(function (k) { return { cod: String(k.cod || '').trim(), nome: k.nome || '', funcao: k.funcao || '', lider: k.lider || '', ativo: k.ativo !== false }; }), emailCodigos: j.emailCodigos || {}, gerenteEmail: (j.destinos && j.destinos.gerente && j.destinos.gerente.email) || '' }; } catch (e) { } });
-  try { const s = JSON.stringify(o); if (s.length < 90000) c.put('lu_cfgs', s, 300); } catch (e) { }
+  t.rows.forEach(function (r) { try { const j = JSON.parse(r[1]); o[String(r[0])] = { nome: j.nome || '', colaboradores: (j.colaboradores || []).map(function (k) { return { cod: String(k.cod || '').trim(), nome: k.nome || '', funcao: k.funcao || '', lider: k.lider || '', ativo: k.ativo !== false }; }), emailCodigos: j.emailCodigos || {}, central: !(j.rec && j.rec.central === false), acesso: j.acessoApps || {}, gerenteEmail: (j.destinos && j.destinos.gerente && j.destinos.gerente.email) || '' }; } catch (e) { } });
+  try { const s = JSON.stringify(o); if (s.length < 90000) c.put('lu_cfgs2', s, 300); } catch (e) { }
   return o;
 }
 function luUsuariosParciais_() {
@@ -448,6 +450,18 @@ function luPerfis_(papel, funcao) {
   if (/caixa/.test(f)) return { parciais: 'pista', comanda: 'CAIXA', troca: 'CAIXA', encerrante: '' };
   if (/troca|lubrific/.test(f)) return { parciais: 'pista', comanda: 'FRENTISTA', troca: 'TROCADOR', encerrante: '' };
   return { parciais: 'pista', comanda: 'FRENTISTA', troca: '', encerrante: '' };
+}
+/* Login único 1.1.0 (28/12/2026) – CENTRAL DE USUÁRIOS (Parciais › Ajustes). Cada pessoa segue a função dela; o gerente pode liberar, mudar o nível ou bloquear app por app.
+ * Fica no cadastro do posto: cfg.acessoApps = { codigo: { comanda:'CAIXA', troca:'' (bloqueado) … } }. Sem a chave = padrão da função. cfg.rec.central = false desliga.
+ * Gerente e administrador não entram na regra. GERENTE e ADMIN nunca são dados por aqui (vêm do cadastro). p.base = perfil da função, antes da regra. */
+const LU_NIVEIS = { comanda: ['FRENTISTA', 'CAIXA', 'LIDER'], troca: ['TROCADOR', 'CAIXA', 'IMPORTACAO'], encerrante: ['lider'], recolha: ['sim'], relatorios: ['sim'], pdv: ['sim'] };
+function luAcesso_(p, cfg) {
+  p.base = p.perfis.comanda; p.baseT = p.perfis.troca;
+  if (!cfg || !cfg.central || p.admin || p.papel === 'gerente' || p.perfis.comanda === 'GERENTE') return p;
+  const a = (cfg.acesso || {})[String(p.codigo).toLowerCase()]; if (!a) return p;
+  const n = {}; Object.keys(LU_NIVEIS).forEach(function (k) { if (typeof a[k] === 'string' && (a[k] === '' || LU_NIVEIS[k].indexOf(a[k]) >= 0)) { p.perfis[k] = a[k]; n[k] = a[k]; } });
+  if (Object.keys(n).length) p.apps = n;
+  return p;
 }
 /** Devolve a pessoa do código, ou null se não existe/inativa. */
 function luPessoa_(codigo) {
@@ -467,7 +481,7 @@ function luPessoa_(codigo) {
   };
   p.perfis = luPerfis_(papel, funcao);
   p.tipo = /^(gerente|lider|triagem|auditoria|financeiro)$/.test(papel) || /^(GERENTE|LIDER)$/.test(p.perfis.comanda) || /@/.test(p.codigo) ? 'senha' : 'pin';
-  return p;
+  return luAcesso_(p, cfgs[p.posto]);
 }
 function luRegraSenha_(tipo, nova) {
   nova = String(nova || '');
@@ -522,7 +536,7 @@ function luApagarSessoes_(filtro) {
 }
 /** Encerra as sessões de quem foi desativado no Parciais (o Parciais chama ao salvar o cadastro). */
 function luLimparInativos_() {
-  CacheService.getScriptCache().remove('lu_cfgs');
+  CacheService.getScriptCache().remove('lu_cfgs2');
   const vistos = {};
   return luApagarSessoes_(function (s) { if (s.Codigo === 'admin') return false; if (!(s.Codigo in vistos)) vistos[s.Codigo] = !!luPessoa_(s.Codigo); return !vistos[s.Codigo]; });
 }
@@ -679,6 +693,18 @@ function loginsPosto_(posto){
   us.filter(u=>u.codigo&&u.posto===posto).forEach(u=>add(u.codigo,u.nome,'',u.ativo,u));
   return out;
 }
+/** 1.27.0 – central de usuários: grava o acesso de uma pessoa a um app. valor: null = padrão da função, '' = bloqueado, ou o nível. Vale na hora nas sessões abertas (os outros servidores guardam até 10 min). */
+function acessoAppSalvar_(a,b){ const posto=String(b.posto), cod=String(b.codigo||'').trim().toLowerCase(), app=String(b.app||''), v=b.valor===null||b.valor===undefined?null:String(b.valor);
+  const nv=app==='fechamento'?['sim']:LU_NIVEIS[app]; if(!nv) throw erro_('App desconhecido.'); if(v!==null&&v!==''&&nv.indexOf(v)<0) throw erro_('Nível inválido.');
+  const p=luPessoa_(cod); if(!p) throw erro_('Código não encontrado ou inativo no cadastro.'); if(p.posto!==posto) throw erro_('Essa pessoa é de outro posto.','perm');
+  if(p.admin||p.papel==='gerente'||p.base==='GERENTE') throw erro_('Gerente e administrador têm acesso pelo cadastro.');
+  return luTrava_(()=>{ const row=achar_('Config',posto); if(!row) throw erro_('Posto não encontrado.'); const cel=aba_('Config').getRange(row,2), c=JSON.parse(String(cel.getValue()));
+    const M=c.acessoApps=c.acessoApps||{}, x=Object.assign({},M[cod]||{}); if(v===null) delete x[app]; else x[app]=v; if(Object.keys(x).length) M[cod]=x; else delete M[cod];
+    const j=JSON.stringify(c); if(j.length>49500) throw erro_('O cadastro do posto está cheio. Avise o administrador.'); cel.setValue(j);
+    CacheService.getScriptCache().remove('lu_cfgs2'); luAtualizaSessoes_([cod]); log_('acessoApp',posto,quem_(a)+': '+cod+' '+app+'='+(v===null?'padrão':v||'bloqueado')); return M; }); }
+/** Reescreve a pessoa nas sessões abertas desses códigos, para o acesso novo valer sem sair e entrar. */
+function luAtualizaSessoes_(cods){ const q={}; cods.forEach(c=>{ const p=luPessoa_(c); if(p) q[String(p.codigo).toLowerCase()]=JSON.stringify(p); }); const sh=luAba_('LoginSessoes'), cc=CacheService.getScriptCache(); let n=0;
+  luLer_('LoginSessoes').forEach(s=>{ const j=q[String(s.Codigo).toLowerCase()]; if(!j||s.Pessoa===j) return; const f=sh.getRange('A:A').createTextFinder(s.Token).matchEntireCell(true).findNext(); if(f){ sh.getRange(f.getRow(),3).setValue(j); cc.remove('lus_'+s.Token); n++; } }); return n; }
 /** Exclui o login: apaga a senha e as sessões (o colaborador continua no cadastro; para voltar, o gerente define uma senha provisória). */
 function loginExcluir_(posto,codigo){
   if(!codigo||codigo.toLowerCase()==='admin') throw erro_('Esse login não pode ser excluído aqui.');
