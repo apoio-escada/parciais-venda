@@ -1,4 +1,4 @@
-/* Parciais de Venda 2.64.0 (27/12/2026) – recursos com liga/desliga (Ajustes › 🔌 Recursos: ligar e desligar).
+/* Parciais de Venda 2.65.0 (27/12/2026) – recursos com liga/desliga (Ajustes › 🔌 Recursos: ligar e desligar).
    Carregado antes do script principal do index.html: aqui só ficam funções, usadas depois que o app abre. Guardado em cfg.rec. */
 const REC_GRUPOS=[
  ['🔐 Acesso e senha',[
@@ -13,8 +13,11 @@ const REC_GRUPOS=[
   ['chatStatus','Bolinha de status no chat (🟢 usando · 🟡 3 min parado · 🔴 10 min · sem cor = offline)',true],
   ['chatRapido','Mensagens quase na hora enquanto a conversa está aberta',true],
   ['chatApps','Botão 💬 do chat nos apps que não têm chat próprio (Troca, Encerrante, Caixas, Relatórios, Banho e os novos)',true],
+  ['notaFiltros','Anotações com filtros no topo (para conferir, com resposta, abertas…) e busca; o formulário abre no botão ➕',true],
+  ['notaDepois','Aviso das anotações só aparece depois dos foguetes e do resumo das vendas',true],
   ['chatAviso','Avisar na tela quando chegar mensagem (mostra só quem mandou)',true]]],
  ['🎯 Metas e entrada',[
+  ['entradaOrdem','Ordem ao entrar no app','seq','sel',[['seq','Foguetes, depois as vendas'],['junto','Foguetes por cima das vendas, como era antes']]],
   ['cartLider','Resumo ao entrar mostra também: ontem até 23:59, plantão do líder de agora e o mês do líder (positivo ou negativo)',true],
   ['plmReal','Planilha de metas da equipe: preencher sozinha o realizado, a diferença e a % do dia',true],
   ['eqCaixa','Metas mostra a equipe do líder de caixa (todos os caixas)',true]]],

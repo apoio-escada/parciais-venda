@@ -12,7 +12,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="login-unico.js?v=1.4.0"></script>
-<script src="recursos.js?v=2.64.0"></script>
+<script src="recursos.js?v=2.65.0"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -171,6 +171,8 @@ svg.bomba .gota{animation:gota 1.4s ease-in infinite}
 #notas.on{transform:none}
 #notasBg{position:fixed;inset:0;z-index:8;background:rgba(10,16,24,.45);display:none}#notasBg.on{display:block}
 #notasAba{position:fixed;z-index:6;right:0;top:42%;writing-mode:vertical-rl;transform:rotate(180deg);background:var(--orange);color:#1b1206;border:0;border-radius:0 10px 10px 0;padding:12px 7px;font:700 14px var(--fb);box-shadow:2px -2px 8px rgba(0,0,0,.2);cursor:pointer}
+.nt-sits{margin:4px 0}.nt-sits .chip{padding:7px 11px;font-size:14px}.nt-busca{display:grid;grid-template-columns:1fr 1fr;gap:6px}.nt-busca select,.nt-busca input{width:100%;min-width:0;padding:9px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}#notas [hidden]{display:none!important}#notas>*{flex-shrink:0}
+.fogFundo{position:fixed;inset:0;z-index:55;background:rgba(10,16,24,.55);display:flex;align-items:flex-start;justify-content:center;padding-top:110px}.fogFundo span{color:#fff;font-size:15px;background:rgba(0,0,0,.45);border-radius:99px;padding:6px 14px}
 .notas-lista{margin-top:10px;display:flex;flex-direction:column;gap:8px}
 .nota{border:1px solid var(--line);border-radius:10px;padding:8px;font-size:14px;background:var(--paper)}.nota.feita{opacity:.6}.nota.feita div:nth-child(2){text-decoration:line-through}
 @media (min-width:1100px){ body.notas-fixo{padding-right:360px} body.notas-fixo #notas{transform:none;box-shadow:none;z-index:7} body.notas-fixo #notasBg{display:none!important} body.notas-fixo #notasAba{display:none} body.notas-fixo .tabs{right:360px} }
@@ -479,7 +481,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='27/12/2026'; const VERSAO='2.64.0';
+window.APP_DATA='27/12/2026'; const VERSAO='2.65.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3666,7 +3668,9 @@ async function introDadosProntos(){ await new Promise(r=>setTimeout(r,50)); setT
   if(cfg&&S.posto!=='REDE'&&S.mode==='api'){ const t=hojeReal(), m0=t.slice(0,8)+'01', P=S._mesP&&S._mesP.p===cfg.codigo&&S._mesP.m0===m0?S._mesP.pr:null;
     if(P&&S._mesCacheOk){ /* tem guardado: não espera */ P.then(()=>{ if($('.cartaoLogin')){ S._semFog=true; try{ cartaoLogin() }catch{} } try{ atualizarTrofeus() }catch{} }).catch(()=>{}) }
     else { try{ await comTempo(P||carregarDias([cfg.codigo],m0,t),25000) }catch{} } }
-  await introFim(); try{ if(S.mode==='api') cartaoLogin() }catch(e){ console.error(e) } }
+  await introFim(); try{ if(S.mode==='api') await cartaoLogin() }catch(e){ console.error(e) } S._entradaOk=true }
+/* espera foguetes, resumo das vendas e qualquer janela aberta saírem da tela */
+async function entradaLivre(){ while(!S._entradaOk||(S._fogAte||0)>Date.now()||$('.cartaoLogin')||S._trava||$('dialog[open]')) await new Promise(r=>setTimeout(r,400)) }
 
 /* 2.49.0: troféus do posto no cabeçalho – ficam em todo o app enquanto a meta do POSTO estiver batida (dia de hoje ou mês) */
 function metasPosto(cfg){ const t=hojeReal(), m0=t.slice(0,8)+'01', dm=+fimMes(m0).slice(8), cm=cfgMes(cfg,t), vM=somaPeriodoVend(cfg,m0,t); let dD=t, pD=ultimo(S.dias[cfg.codigo+'_'+t]); if(!pD){ dD=addDias(t,-1); pD=ultimo(S.dias[cfg.codigo+'_'+dD]) } const cD=cfgMes(cfg,dD), vD=pD?calc(cD,pD.itens).v:null, R={ontem:dD!==t};
@@ -3755,6 +3759,8 @@ async function cartaoLogin(){ await travaLivre(); const cfg=cfgDe(S.posto); if(!
   const cD=cfgMes(cfg,dD), vD=pD?calc(cD,pD.itens).v:zeros(cfg), fimD=pD?((pD.tipo==='fech'&&pD.turno===cfg.fechamentos.length-1)?1440:hmin(pD.h)):0;
   const linD=(g,un)=>{ const r=somaG(cfg,vD,g), md=metaG(cD,g), sh=fimD>=1440?1:Math.max(.05,metaG(cD,g)?metaG(cD,g,c=>share(cfg.codigo,c.id,fimD))/metaG(cD,g):0), pj=fimD>=1440?r:r/sh; return box(g==='comb'?'⛽ Combustíveis':'🛒 Mix de produtos',fmtUc(r,un),md?fmtP(r/md)+' da meta do dia':'',fimD>=1440?'Dia fechado':`Projeção do dia: <b>${fmtUc(pj,un)}</b>${md?' ('+fmtP(pj/md)+')':''}`,corP(md?pj/md:0)) };
   const tDia=pD?`${dD===t?'Hoje':'Ontem ('+dataBR(dD).slice(0,5)+')'} até ${esc(pD.h)}`:'Hoje: ainda sem parcial';
+  /* 2.65.0: ordem da entrada: foguetes → vendas → aviso das anotações (Ajustes › Recursos: entradaOrdem) */
+  if(!S._semFog&&rec('entradaOrdem',cfg)!=='junto'){ await fogMes(cfg,cm,v,dm,t); if((S._fogAte||0)>Date.now()){ const fd=document.createElement('div'); fd.className='fogFundo'; fd.innerHTML='<span>Toque na tela para pular</span>'; document.body.appendChild(fd); while((S._fogAte||0)>Date.now()) await new Promise(r=>setTimeout(r,200)); await new Promise(r=>setTimeout(r,350)); fd.remove() } S._semFog=true; return cartaoLogin() }
   const d=document.createElement('div'); d.className='cartaoLogin'; d.innerHTML=`<div class="card" role="dialog" aria-label="Resumo das vendas"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Olá, ${esc(String(S.eu?.nome||'').split(' ')[0])}! ${esc(MESES_PT[+t.slice(5,7)-1])} até agora · ${esc(cfg.nome||'')}</h3><button class="btn alt sm" aria-label="Fechar">✕</button></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${linM('comb','L')}${linM('mix','R$')}</div>
     <h4 style="margin:12px 0 0">📅 ${tDia} <span class="small muted">(posto inteiro, todos os plantões)</span></h4>
@@ -3762,13 +3768,15 @@ async function cartaoLogin(){ await travaLivre(); const cfg=cfgDe(S.posto); if(!
     ${(()=>{ try{ return cartLiderHtml(cfg,dD===t) }catch(e){ console.error(e); return '' } })()}
     <p class="small muted" style="margin:8px 0 0">Projeção do mês = se o posto continuar no mesmo ritmo até ${dataBR(fM)}. Projeção do dia = onde o dia termina no ritmo do posto.</p></div>`;
   document.body.appendChild(d); contarNumeros(d); const f=()=>d.remove(); d.querySelector('button').onclick=f; d.onclick=e=>{ if(e.target===d) f() };
+  if(!S._semFog) await fogMes(cfg,cm,v,dm,t); S._semFog=false; atualizarTrofeus() }
+async function fogMes(cfg,cm,v,dm,t){
   /* 🚀 2.51.0: no login só os foguetes do MÊS já batido (posto em ouro e cada categoria); os do DIA sobem quando a parcial do dia atual é enviada (fogDia) */
   const bat=[]; const vM=v; cfg.categorias.forEach(c=>{ const mMd=(cm.categorias.find(x=>x.id===c.id)||{}).meta||0; if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`Meta do *MÊS* batida\n${c.nome}`) });
   [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`Meta do *MÊS* batida\nPOSTO – ${n}`,ouro:true}) });
   /* 2.52.1: cada colaborador que já bateu a meta do MÊS ganha foguete com a foto do líder: "Jackson / ADRIANO / MÊS CAR CARE" (depois do posto, antes das categorias) */
-  if(!S._semFog){ const MB=mesBatidos(cfg,t); if(MB.length){ const fts={}; try{ await comTempo(Promise.all([...new Set(MB.map(x=>x.lidId).filter(Boolean))].map(async id=>{ fts[id]=await fotoDe(cfg.codigo,id) })),4000) }catch{}
+  { const MB=mesBatidos(cfg,t); if(MB.length){ const fts={}; try{ await comTempo(Promise.all([...new Set(MB.map(x=>x.lidId).filter(Boolean))].map(async id=>{ fts[id]=await fotoDe(cfg.codigo,id) })),4000) }catch{}
     const nO=bat.filter(x=>typeof x==='object').length; bat.splice(nO,0,...MB.map(x=>({col:true,lid:x.lid,nome:x.nome,cats:x.cats,foto:fts[x.lidId]||null,fp:cfg.codigo,fid:x.lidId}))) } }
-  if(!S._semFog) foguetes(bat); S._semFog=false; atualizarTrofeus() }
+  foguetes(bat) }
 /* 2.52.0: colaboradores que já bateram a meta do MÊS (combustíveis somados ou qualquer categoria do mix), com o líder deles */
 function mesBatidos(cfg,t){ try{ const m0=t.slice(0,8)+'01', fm=fimMes(m0), cm=cfgMes(cfg,t), comb=grupo(cm,'comb').map(c=>c.id), ag=colabAgg(cfg,m0,t), out=[];
   for(const vd in ag){ const k=colab(cfg,vd); if(!k||k.ativo===false) continue; const md=metaColPer(cfg,k,m0,fm), r=ag[vd].v, cats=[];
@@ -3791,8 +3799,8 @@ function fogDia(cod,d){ try{ if(d!==hojeReal()) return; const cfg=cfgDe(cod); if
     if(bt.length) L.push({txt:`${String(k.nome||ag[vd].nome||'').trim().split(/\s+/)[0].toUpperCase()}\nBATEU ${bt.join(' · ')}`,nome:true}) }
   lsSet('fogVisto',JSON.stringify({d,k:vis})); L.push(...Lc); if(L.length) foguetes(L) }catch(e){ console.error(e) } }
 /* 2.53.3: tocar/clicar na tela para os foguetes (e a torcida) */
-function pararFoguetes(){ (S._fogT||[]).forEach(clearTimeout); S._fogT=[]; $$('.fogV').forEach(e=>e.remove()); const t=$('#torcida'); if(t) t.remove(); document.removeEventListener('pointerdown',pararFoguetes,true); document.removeEventListener('keydown',pararFoguetes,true) }
-function foguetes(L){ L=L.slice(0,20); if(!L.length) return; const IV=L.length>6?2600:3500; S._fogT=S._fogT||[]; setTimeout(()=>{ document.addEventListener('pointerdown',pararFoguetes,true); document.addEventListener('keydown',pararFoguetes,true) },300); torcida(600+L.length*IV+6000);
+function pararFoguetes(){ S._fogAte=0; (S._fogT||[]).forEach(clearTimeout); S._fogT=[]; $$('.fogV').forEach(e=>e.remove()); const t=$('#torcida'); if(t) t.remove(); document.removeEventListener('pointerdown',pararFoguetes,true); document.removeEventListener('keydown',pararFoguetes,true) }
+function foguetes(L){ L=L.slice(0,20); if(!L.length) return; const IV=L.length>6?2600:3500; S._fogAte=Date.now()+600+(L.length-1)*IV+9300; S._fogT=S._fogT||[]; setTimeout(()=>{ document.addEventListener('pointerdown',pararFoguetes,true); document.addEventListener('keydown',pararFoguetes,true) },300); torcida(600+L.length*IV+6000);
   const xs=innerWidth<700?[50,50,50,50,50,50]:[50,28,72,38,62,50]; L.forEach((it,i)=>S._fogT.push(setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':'')+(it&&it.nome?' nome':'')+(it&&it.col?' col':''); e.style.left=xs[i%xs.length]+'vw';
     e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">${it&&it.col?`<span class="fxCol">${htmlFoto(it.foto,it.lid,'fxFoto')}<span class="fxTx"><span class="fxLid">${esc(it.lid)}</span><span class="fxNome">${esc(it.nome)}</span><span class="fxMes">MÊS ${esc(it.cats.join(' · '))}</span></span></span>`:(()=>{ const [a,b]=String(txt).split('\n'), f=x=>esc(x).replace(/\*([^*]+)\*/g,'<b class="dst">$1</b>'); return `<span class="l1">${ouro?"🏆🏆 ":it&&it.nome?"⭐ ":"🏆 "}${f(a)}</span>${b?`<span class="l2">${f(b)}</span>`:''}` })()}</span>${ouro?`<span class="brilhos">${["✨","⭐","✨","🌟","✨","⭐"].map((b,k)=>`<i style="left:${[0,85,10,90,40,60][k]}%;top:${[5,10,40,45,80,85][k]}%;animation-delay:${k*.15}s">${b}</i>`).join("")}</span>`:""}`; document.body.appendChild(e);
     if(it&&it.col&&!it.foto&&it.fid){ fotoDe(it.fp,it.fid).then(src=>{ const f=e.querySelector('.fxFoto'); if(src&&f) f.outerHTML=htmlFoto(src,it.lid,'fxFoto') }).catch(()=>{}) }
@@ -3873,7 +3881,8 @@ function notasIniciar(){ if($('#notas')) return;
   $('.top').appendChild(bar); { const ch=$('#btChat'), tl=bar.querySelector('#btCont'); if(ch&&tl) ch.after(tl) } $('#btNotas').onclick=()=>notasAbrir(!$('#notas').classList.contains('on')); $('#btCont').onclick=()=>contatos();
   document.body.classList.remove('notas-fixo'); lsSet('notasFixo','0');
   new MutationObserver(()=>marcarBlocos()).observe($('main'),{childList:true,subtree:true}); marcarBlocos() }
-function notasAbrir(on,ref){ if(ref!==undefined){ S.ntRef=ref; S.ntAba='comp' } $('#notas').classList.toggle('on',!!on); $('#notasBg').classList.toggle('on',!!on); if(on){ notasRender(); setTimeout(()=>$('#ntT')?.focus(),200) } }
+function notasAbrir(on,ref){ if(ref!==undefined){ S.ntRef=ref; S.ntAba='comp'; if(rec('notaFiltros')){ S.ntFil='este'; S.ntSit='tudo'; S.ntForm=true } }
+  else if(on&&rec('notaFiltros')){ if(S.ntRef||S.ntFil==='este'){ S.ntRef=''; S.ntFil='todas'; S.ntForm=false; S.ntSit='' } if(S._ntConf){ S.ntAba='comp'; S.ntSit='conf'; S.ntFil='todas'; S.ntForm=false } } $('#notas').classList.toggle('on',!!on); $('#notasBg').classList.toggle('on',!!on); if(on){ notasRender(); setTimeout(()=>$('#ntT')?.focus(),200) } }
 function telaAtual(){ return (location.hash||'#inicio').slice(1) }
 let _mbT=null; function marcarBlocos(){ clearTimeout(_mbT); _mbT=setTimeout(async()=>{ const v=$('section.v.on'); if(!v) return; const L=S.mode==='api'?await regLer('nota'):[]; const tela=telaAtual();
   $$('h2',v).forEach(h=>{ if(h.querySelector('.ntb')) return; const ref=tela+' › '+h.textContent.trim().slice(0,60); const n=L.filter(x=>x.ref===ref&&!x.feita).length; const b=document.createElement('button'); b.className='ntb'; b.title='Anotação ou sugestão sobre este bloco'; b.setAttribute('aria-label','Anotação sobre '+h.textContent.trim()); b.innerHTML='📝'+(n?`<sup>${n}</sup>`:''); b.onclick=e=>{ e.stopPropagation(); notasAbrir(true,ref) }; h.appendChild(b) }) },120) }
@@ -3923,25 +3932,43 @@ function notaAcoesApp(n){ if(n.kind!=='app') return ''; const st=n.st||'aberto',
   return b.length?`<div class="row" style="gap:4px;margin-top:4px;flex-wrap:wrap">${b.map(([s,t])=>`<button class="btn ${s==='concluido'?'':'alt'} sm" data-nst="${esc(n.id)}|${s}">${t}</button>`).join('')}</div>`:'' }
 async function avisoNotasApp(){ if(S.mode!=='api'||S.posto==='REDE') return; try{ const L=await regLer('nota',{forcar:true}); const meus=L.filter(n=>n.kind==='app'&&n.meu&&n.st==='ajustado'), abertos=S.canEdit?L.filter(n=>n.kind==='app'&&(n.st||'aberto')==='aberto'):[];
   const k=meus.length+abertos.length, b=$('#btNotas'); if(b) b.innerHTML='📝'+(k?`<sup class="nt-badge">${k}</sup>`:'');
-  if(meus.length&&!S._avNt){ S._avNt=1; const r=await dialogo(`<h3>✅ Seu pedido de ajuste foi feito</h3><p>${meus.length===1?'1 anotação':meus.length+' anotações'} sobre o app ${meus.length===1?'foi ajustada':'foram ajustadas'}. Confira se ficou como você esperava.</p>${meus.slice(0,3).map(n=>`<p class="small" style="white-space:pre-wrap;border-left:3px solid var(--line);padding-left:6px">${esc(String(n.t).slice(0,160))}</p>`).join('')}`,[{t:'Depois',cls:'alt',v:null},{t:'Conferir agora',v:'ir'}]);
-    if(r==='ir'){ S.ntAba='comp'; S.ntFil='app'; S.ntRef=''; notasAbrir(true) } } }catch{} }
-async function notasComp(box,cfg){ box.innerHTML='<p class="muted small">Carregando…</p>'; const ref=S.ntRef||'', L=(await regLer('nota',{forcar:true})).filter(notaPodeVer).slice().reverse();
-  const refs=[...new Set(L.map(x=>x.ref).filter(Boolean))], fil=S.ntFil||'este';
-  const ver=fil==='todas'?L:fil==='app'?L.filter(x=>x.kind==='app'):fil==='mim'?L.filter(x=>x.para&&String(x.para).toLowerCase()===String(S.eu?.codigo||'').toLowerCase()):L.filter(x=>!ref||x.ref===ref);
+  S._ntConf=meus.length; const novas=L.filter(n=>!meus.includes(n)&&notaNova(n));
+  if((meus.length||novas.length)&&!S._avNt){ S._avNt=1; if(rec('notaDepois')) await entradaLivre();
+    const tr=n=>`<p class="small" style="white-space:pre-wrap;border-left:3px solid var(--line);padding-left:6px">${esc(String(n.t).slice(0,160))}</p>`, qt=k=>k===1?'1 anotação':k+' anotações';
+    const r=await dialogo(`${meus.length?`<h3>✅ Seu pedido de ajuste foi feito</h3><p>${qt(meus.length)} para conferir. Veja se ficou como você esperava.</p>${meus.slice(0,3).map(tr).join('')}`:''}${novas.length?`<h3>💬 Anotações com resposta</h3><p>${qt(novas.length)} com resposta nova.</p>${novas.slice(0,3).map(tr).join('')}`:''}`,[{t:'Depois',cls:'alt',v:null},{t:meus.length?'Conferir agora':'Ver respostas',v:'ir'}]);
+    notaVista(novas); if(r==='ir'){ S.ntAba='comp'; S.ntFil=rec('notaFiltros')?'todas':'app'; S.ntSit=meus.length?'conf':'resp'; S.ntRef=''; S.ntForm=false; notasAbrir(true) } } }catch(e){ console.error(e) } }
+/* 2.65.0: situação de cada anotação, para os filtros */
+const notaSit=n=>n.feita||n.st==='concluido'?'fim':n.kind==='app'&&n.st==='ajustado'?'ajustado':n.kind==='app'&&n.st==='analise'?'analise':'aberto';
+const notaConferir=n=>n.kind==='app'&&n.st==='ajustado'&&!!n.meu&&!n.feita;
+const notaUltResp=n=>(n.resp||[]).slice(-1)[0]||null, notaRespOutro=n=>{ const u=notaUltResp(n); return !!u&&String(u.q||'').trim().toLowerCase()!==String(S.eu?.nome||'').trim().toLowerCase() };
+const NT_SITS=[['conf','✅ Para eu conferir',notaConferir],['resp','💬 Com resposta',n=>(n.resp||[]).length>0&&notaSit(n)!=='fim'],['aberto','🟠 Abertas',n=>notaSit(n)==='aberto'],['analise','🔎 Em análise',n=>notaSit(n)==='analise'],['espera','⏳ Esperando conferir',n=>notaSit(n)==='ajustado'&&!notaConferir(n)],['fim','🏁 Concluídas',n=>notaSit(n)==='fim'],['tudo','Todas',()=>true]];
+function notaVistas(){ try{ return JSON.parse(lsGet('ntVisto')||'{}')||{} }catch{ return {} } }
+const notaNova=n=>!!n.meu&&notaSit(n)!=='fim'&&notaRespOutro(n)&&String(notaVistas()[n.id]||'')<String(notaUltResp(n).em||'');
+function notaVista(L){ if(!L.length) return; const v=notaVistas(); L.forEach(n=>v[n.id]=String(notaUltResp(n).em||'')); lsSet('ntVisto',JSON.stringify(v)) }
+async function notasComp(box,cfg){ const nf=!!rec('notaFiltros',cfg), pai=$('#notas'), rol=box.querySelector('.notas-lista')?pai.scrollTop:0; if(!nf||!rol&&!box.querySelector('.notas-lista')) box.innerHTML='<p class="muted small">Carregando…</p>'; const ref=S.ntRef||'', L=(await regLer('nota',{forcar:true})).filter(notaPodeVer).slice().reverse();
+  const refs=[...new Set(L.map(x=>x.ref).filter(Boolean))], fil=S.ntFil||(nf&&!ref?'todas':'este');
+  let ver=fil==='todas'?L:fil==='app'?L.filter(x=>x.kind==='app'):fil==='mim'?L.filter(x=>x.para&&String(x.para).toLowerCase()===String(S.eu?.codigo||'').toLowerCase()):fil==='nota'?L.filter(x=>x.kind!=='app'):L.filter(x=>!ref||x.ref===ref);
+  const base=ver, sits=NT_SITS.map(x=>[x[0],x[1],base.filter(x[2]).length]); let sit=S.ntSit||''; if(nf){ if(!sit) sit=S.ntSit=!ref&&sits[0][2]?'conf':'tudo'; ver=base.filter((NT_SITS.find(x=>x[0]===sit)||NT_SITS[6])[2]) }
   const kind=S.ntKind||'anotacao', P=pessoasNota(cfg), nApp=L.filter(x=>x.kind==='app'&&(x.st||'aberto')!=='concluido').length, nMim=L.filter(x=>x.para&&String(x.para).toLowerCase()===String(S.eu?.codigo||'').toLowerCase()).length;
-  box.innerHTML=`<label class="f">Sobre<select id="ncRef"><option value="">Geral (app inteiro)</option>${[...new Set([ref,...refs].filter(Boolean))].map(r=>`<option ${r===ref?'selected':''}>${esc(r)}</option>`).join('')}</select></label>
+  const filtros=nf?`<div class="chips nt-sits" role="group" aria-label="Situação">${sits.filter(x=>x[2]||['conf','tudo',sit].includes(x[0])).map(([k,n,q])=>`<button class="chip" data-nsit="${k}" aria-pressed="${sit===k}">${n} (${q})</button>`).join('')}</div>
+  <div class="nt-busca"><select id="nvSel" aria-label="Tipo de anotação">${[...(ref?[['este','Deste bloco']]:[]),['todas','Todos os tipos'],['app','🛠 Ajustes do app'],['nota','📝 Anotações e sugestões'],['mim','🔒 Só para mim']].map(([k,n])=>`<option value="${k}" ${fil===k?'selected':''}>${n}</option>`).join('')}</select><input id="nvQ" type="search" placeholder="🔎 Buscar" aria-label="Buscar anotação" value="${esc(S.ntQ||'')}"></div>
+  <button class="btn alt sm" id="ncNova" style="width:100%;margin:8px 0 0" aria-expanded="${!!S.ntForm}">${S.ntForm?'▲ Fechar nova anotação':'➕ Nova anotação ou pedido de ajuste'}</button>`:'';
+  box.innerHTML=`${filtros}<div id="ncForm" ${nf&&!S.ntForm?'hidden':''} style="${nf?'margin-top:8px':''}"><label class="f">Sobre<select id="ncRef"><option value="">Geral (app inteiro)</option>${[...new Set([ref,...refs].filter(Boolean))].map(r=>`<option ${r===ref?'selected':''}>${esc(r)}</option>`).join('')}</select></label>
   <label class="f">Quem vê<select id="ncPara"><option value="">👥 Todos do posto</option>${S.eu?.admin?'':'<option value="admin">🔒 Só o administrador</option>'}${P.map(([c,n])=>`<option value="${esc(c)}" ${S.ntPara===c?'selected':''}>🔒 Só ${esc(n)}</option>`).join('')}</select></label>
   <div class="chips" style="margin:6px 0"><button class="chip" data-nk="anotacao" aria-pressed="${kind==='anotacao'}">Anotação</button><button class="chip" data-nk="sugestao" aria-pressed="${kind==='sugestao'}">💡 Sugestão</button><button class="chip" data-nk="app" aria-pressed="${kind==='app'}">🛠 Ajuste no app (print da tela)</button></div>
   ${kind==='app'?`<div class="nt-print">${S.ntPrint?`<img src="${S.ntPrint.mini}" alt="Print da tela"><div class="small">Print da tela <b>${esc(S.ntPrint.tela)}</b> anexado.<br><button class="btn alt sm" id="ncReprint">🔄 Tirar de novo</button></div>`:'<p class="small muted">Tirando o print da tela…</p>'}</div><p class="small muted" style="margin:4px 0">Diga o que está errado ou o que quer mudar nesta tela. O gerente, o administrador e o Claude analisam; quando ajustarem, você recebe para conferir.</p>`:''}
   <textarea id="ncT" rows="3" class="ta" placeholder="${kind==='app'?'O que precisa ajustar nesta tela?':'Escreva aqui…'}"></textarea><label class="btn alt sm" style="cursor:pointer;margin-top:4px">📎 Foto ou arquivo<input type="file" id="ncF" multiple hidden></label><span id="ncFn" class="small muted"></span>
-  <button class="btn orange sm" id="ncOk" style="width:100%;margin-top:6px">Publicar</button>
-  <div class="chips" style="margin:10px 0 4px"><button class="chip" data-nv="este" aria-pressed="${fil==='este'}">${ref?'Deste bloco':'Gerais'}</button><button class="chip" data-nv="app" aria-pressed="${fil==='app'}">🛠 Ajustes do app${nApp?' ('+nApp+')':''}</button><button class="chip" data-nv="mim" aria-pressed="${fil==='mim'}">🔒 Para mim${nMim?' ('+nMim+')':''}</button><button class="chip" data-nv="todas" aria-pressed="${fil==='todas'}">Todas (${L.length})</button></div>
+  <button class="btn orange sm" id="ncOk" style="width:100%;margin-top:6px">Publicar</button></div>
+  <div class="chips" style="margin:10px 0 4px" ${nf?'hidden':''}><button class="chip" data-nv="este" aria-pressed="${fil==='este'}">${ref?'Deste bloco':'Gerais'}</button><button class="chip" data-nv="app" aria-pressed="${fil==='app'}">🛠 Ajustes do app${nApp?' ('+nApp+')':''}</button><button class="chip" data-nv="mim" aria-pressed="${fil==='mim'}">🔒 Para mim${nMim?' ('+nMim+')':''}</button><button class="chip" data-nv="todas" aria-pressed="${fil==='todas'}">Todas (${L.length})</button></div>
   <div class="notas-lista">${ver.length?ver.map(n=>`<div class="nota ${n.feita||n.st==='concluido'?'feita':''}"><div class="small">${n.kind==='sugestao'?'<span class="pill warn">💡 sugestão</span> ':n.kind==='app'?'<span class="pill">🛠 ajuste no app</span> ':''}${n.para?`<span class="pill">🔒 só ${esc(n.paraNome||n.para)}</span> `:''}${n.ref?`<span class="muted">${esc(n.ref)}</span>`:n.kind==='app'&&n.tela?`<span class="muted">tela ${esc(n.tela)}</span>`:''}</div>
     ${notaStHtml(n)}${n.mini?`<img class="nt-mini" src="${esc(n.mini)}" alt="Print da tela" data-arqmini="${esc(n.id)}">`:''}<div style="white-space:pre-wrap">${esc(n.t)}</div>${arqsHtml(n)}<div>${porEm(n)}</div>
     ${(n.resp||[]).length?`<div class="nt-conv">${n.resp.map(r=>`<div class="nt-resp"><b>${esc(String(r.q||'').split(' ').slice(0,2).join(' '))}</b> <span class="small muted">${esc(dataBR(String(r.em).slice(0,10))+' '+String(r.em).slice(11,16))}${r.st?' · '+esc((NT_ST[r.st]||['',''])[1]):''}</span><div style="white-space:pre-wrap">${esc(r.t)}</div></div>`).join('')}</div>`:''}
     <div class="row" style="gap:4px;margin-top:4px;flex-wrap:nowrap"><input class="inp" data-ncrt="${esc(n.id)}" placeholder="Responder…" style="flex:1;min-width:0"><button class="btn sm" data-ncr="${esc(n.id)}">➤</button></div>
     ${notaAcoesApp(n)}
-    <div class="row" style="gap:4px;margin-top:4px">${n.kind==='app'?'':`<button class="btn alt sm" data-ncf="${esc(n.id)}">${n.feita?'↺ Reabrir':'✓ Resolvido'}</button>`}${n.meu||S.canEdit?`<button class="btn alt sm" data-ncd="${esc(n.id)}" aria-label="Apagar">🗑</button>`:''}</div></div>`).join(''):'<p class="small muted">Nenhuma anotação aqui ainda.</p>'}</div>`;
+    <div class="row" style="gap:4px;margin-top:4px">${n.kind==='app'?'':`<button class="btn alt sm" data-ncf="${esc(n.id)}">${n.feita?'↺ Reabrir':'✓ Resolvido'}</button>`}${n.meu||S.canEdit?`<button class="btn alt sm" data-ncd="${esc(n.id)}" aria-label="Apagar">🗑</button>`:''}</div></div>`).join(''):`<p class="small muted">${nf&&sit==='conf'?'🎉 Nada para conferir agora.':nf&&sit!=='tudo'?'Nenhuma anotação nesta situação.':'Nenhuma anotação aqui ainda.'}</p>`}</div>`;
+  if(nf){ pai.scrollTop=rol; $$('[data-nsit]',box).forEach(b=>b.onclick=()=>{ S.ntSit=b.dataset.nsit; notasComp(box,cfg).then(()=>pai.scrollTop=0) }); $('#nvSel',box).onchange=e=>{ S.ntFil=e.target.value; notasComp(box,cfg).then(()=>pai.scrollTop=0) };
+    const busca=()=>{ const q=semAc(S.ntQ||'').toLowerCase(); $$('.nota',box).forEach((el,i)=>{ const n=ver[i]; el.hidden=!!q&&!semAc([n.t,n.ref,n.tela,n.paraNome,n.por,...(n.resp||[]).map(x=>x.q+' '+x.t)].join(' ')).toLowerCase().includes(q) }) }; $('#nvQ',box).oninput=e=>{ S.ntQ=e.target.value; busca() }; busca();
+    $('#ncNova',box).onclick=()=>{ S.ntForm=!S.ntForm; if(!S.ntForm&&S.ntKind==='app') S.ntKind='anotacao'; notasComp(box,cfg).then(()=>pai.scrollTop=0) }; notaVista(ver.filter(notaNova)) }
   let files=[]; $('#ncF',box).onchange=e=>{ files=[...e.target.files].slice(0,5); $('#ncFn',box).textContent=files.length?files.length+' arquivo(s)':'' };
   const tirar=async()=>{ S.ntPrint=null; const tx=$('#ncT',box).value; try{ S.ntPrint=await printTela() }catch(e){ toast(e.message); S.ntKind='anotacao' } await notasComp(box,cfg); $('#ncT',box).value=tx };
   $$('[data-nk]',box).forEach(b=>b.onclick=async()=>{ const tx=$('#ncT',box).value; S.ntKind=b.dataset.nk; S.ntPara=$('#ncPara',box).value; if(S.ntKind==='app'&&!S.ntPrint) return tirar(); await notasComp(box,cfg); $('#ncT',box).value=tx });
@@ -3952,7 +3979,7 @@ async function notasComp(box,cfg){ box.innerHTML='<p class="muted small">Carrega
   $('#ncOk',box).onclick=async e=>{ const t=$('#ncT',box).value.trim(); if(!t) return toast('Escreva a anotação'); if(kind==='app'&&!S.ntPrint) return toast('Espere o print da tela'); const para=$('#ncPara',box).value, pn=para?(para==='admin'?'administrador':(P.find(x=>x[0]===para)||[,para])[1].split(' – ')[0]):'';
     e.target.disabled=true; e.target.textContent='Publicando…';
     try{ const reg={t,ref:$('#ncRef',box).value,kind,tela:kind==='app'?S.ntPrint.tela:telaAtual(),...(para?{para,paraNome:pn}:{}),...(kind==='app'?{st:'aberto',mini:S.ntPrint.mini,stHist:[{st:'aberto',em:new Date().toISOString().replace('T',' ').slice(0,19),por:S.eu?.nome||''}]}:{})};
-      await regSalvar('nota',reg,await arqsParaEnviar(kind==='app'?[S.ntPrint.file,...files]:files)); toast(para?'Enviado só para '+pn:'Publicado para todos'); S.ntPrint=null; if(kind==='app'){ S.ntKind='anotacao'; S.ntFil='app' } notasComp(box,cfg); $$('.ntb').forEach(x=>x.remove()); marcarBlocos() }catch(er){ e.target.disabled=false; e.target.textContent='Publicar'; toast(er.msg||'Não publicou') } };
+      await regSalvar('nota',reg,await arqsParaEnviar(kind==='app'?[S.ntPrint.file,...files]:files)); toast(para?'Enviado só para '+pn:'Publicado para todos'); S.ntPrint=null; if(kind==='app'){ S.ntKind='anotacao'; S.ntFil='app' } if(nf){ S.ntForm=false; S.ntSit='tudo'; pai.scrollTop=0 } notasComp(box,cfg); $$('.ntb').forEach(x=>x.remove()); marcarBlocos() }catch(er){ e.target.disabled=false; e.target.textContent='Publicar'; toast(er.msg||'Não publicou') } };
   $$('[data-ncf]',box).forEach(b=>b.onclick=async()=>{ const n=L.find(x=>x.id===b.dataset.ncf); try{ const {id,t,ref,kind,tela,para,paraNome,resp}=n; await regSalvar('nota',{id,t,ref,kind,tela,feita:!n.feita,resp:resp||[],...(para?{para,paraNome}:{})}); notasComp(box,cfg) }catch(er){ toast(er.msg||'Não salvou') } });
   const responder=async(id,t,st)=>{ await api('regNotaResponder',{posto:cfg.codigo,id,t,st}); Object.keys(REG).forEach(k=>{ if(k.startsWith('nota|')) delete REG[k] }); notasComp(box,cfg); avisoNotasApp() };
   $$('[data-ncr]',box).forEach(b=>{ const inp=box.querySelector(`[data-ncrt="${CSS.escape(b.dataset.ncr)}"]`); const ir=async()=>{ const t=inp.value.trim(); if(!t) return; b.disabled=true; try{ await responder(b.dataset.ncr,t,'') }catch(er){ b.disabled=false; toast(er.msg||'Não respondeu') } }; b.onclick=ir; inp.onkeydown=e=>{ if(e.key==='Enter') ir() } });
