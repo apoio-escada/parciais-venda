@@ -11,8 +11,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.4.0"></script>
-<script src="recursos.js?v=2.65.0"></script>
+<script src="login-unico.js?v=1.5.0"></script>
+<script src="recursos.js?v=2.66.0"></script>
+<script src="setor.js?v=2.66.0"></script>
 <style>
 :root{
   --paper:#EEF1F5; --card:#FFFFFF; --ink:#16202C; --muted:#5A6677; --line:#D5DBE3;
@@ -336,6 +337,13 @@ main,nav.tabs,header{transition:opacity .9s ease}
 @keyframes estoura{0%{transform:scale(.2);opacity:0}15%{opacity:1}70%{transform:scale(1.7);opacity:1}100%{transform:scale(2);opacity:0}}
 @keyframes torcIn{0%{transform:translateY(100%)}100%{transform:none}}
 
+/* 2.66.0: foguetes leves (celular): só movimento que a placa de vídeo faz sozinha, sem brilho recalculado a cada quadro */
+.fogV.leve{animation-duration:5.2s}
+.fogV.leve .fr{filter:none} .fogV.leve.ouro .fr{filter:none;font-size:84px} .fogV.leve .ch{animation-duration:.2s!important}
+.fogV.leve .fx{box-shadow:0 3px 8px rgba(0,0,0,.3)} .fogV.leve.ouro .fx{animation:none;background:linear-gradient(90deg,#FFD700,#FFF6B0 50%,#FFD700);box-shadow:0 0 0 2px #C99700}
+body.fogOn #trofeus .trof{animation:none}
+#torcida.leve svg.gente{animation:pula .55s ease-in-out infinite alternate;will-change:transform} #torcida.leve svg.gente+svg.gente{animation-delay:-.4s;animation-duration:.47s} #torcida.leve .p{animation:none} #torcida.leve .fogo{will-change:transform,opacity}
+
 /* 2.49.0: troféus fixos no cabeçalho (meta do POSTO batida: C⛽ combustíveis, P mix de produtos) e foguete de ouro */
 #trofeus{display:flex;gap:6px;align-items:center;margin:0 8px;flex-wrap:wrap}
 #trofeus .trof{display:inline-flex;align-items:center;gap:3px;padding:3px 9px 3px 6px;border-radius:999px;background:linear-gradient(135deg,#FFF3B0,#FFD54A 45%,#E0A800);color:#5A3B00;font:800 15px var(--fd,Arial);border:1.5px solid #fff;box-shadow:0 0 0 1px #C99700,0 2px 8px rgba(224,168,0,.55);cursor:pointer;animation:trofBrilho 2.4s ease-in-out infinite}
@@ -481,7 +489,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='27/12/2026'; const VERSAO='2.65.0';
+window.APP_DATA='28/12/2026'; const VERSAO='2.66.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1804,6 +1812,7 @@ async function relEstoque(out,cfg){ out.innerHTML='<p class="muted">Carregando o
     <div class="scroll"><table class="t small"><thead><tr><th>Produto</th><th>Categoria</th><th>Relatório</th><th>Baixas</th><th>Saldo</th><th>Preço</th></tr></thead><tbody>${V.slice(0,S.estTodos?5000:300).map(i=>`<tr${!(i.g||i.s)?' style="background:#fee2e2"':''}><td>${esc(i.n)}<span class="p muted">${esc(i.c)}${i.b?' · '+esc(i.b):''}</span></td><td>${(i.g||i.s)?esc([i.g,i.s].filter(Boolean).join(' / ')):'<b style="color:#b91c1c">sem categoria</b>'}</td><td>${fmtN(i.q,i.q%1?3:0)}</td><td>${i.bx?fmtN(i.bx,i.bx%1?3:0):''}</td><td style="${i.sd<0?'color:#b91c1c;font-weight:700':''}">${fmtN(i.sd,i.sd%1?3:0)}</td><td>${i.p!==''&&i.p!=null?'R$ '+fmtN(+i.p,2):''}</td></tr>`).join('')}</tbody></table></div>
     ${V.length>300&&!S.estTodos?'<button class="btn alt sm" id="esTodos">Mostrar todos ('+V.length+')</button>':''}<div id="esMovs"></div></div>`:''}`;
   if($('#esArq')) $('#esArq').onchange=async ev=>{ const fl=ev.target.files[0]; ev.target.value=''; if(!fl) return; let r; try{ r=await lerEstoqueArq(fl) }catch(err){ return toast(err.message) }
+    let st=''; try{ st=setorDoTopo(await setLinhas(fl)) }catch{} if(st){ $('#esPrev').innerHTML=`<div class="aviso bad" style="margin-top:8px"><b>Este relatório é só do Setor ${st}.</b> Aqui entra o estoque com os dois setores juntos, senão o saldo do posto ficaria errado.${setorOn(cfg)?' Envie em Estoque › 🔁 Setor 1 e pista.':''}</div>`; return }
     const lm=new Date(fl.lastModified-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16), def=r.rel||(r.data?(lm.slice(0,10)===r.data?lm:r.data+'T23:59'):lm), sc=r.itens.filter(i=>!(i.g||i.s)).length, outroPosto=r.emp&&!r.emp.split(',').map(x=>x.trim()).includes(String(cfg.codigo));
     $('#esPrev').innerHTML=`<div class="aviso" style="margin-top:8px">${outroPosto?`<p style="color:#b91c1c"><b>Atenção: o relatório é da empresa ${esc(r.emp)}, e este posto é o ${esc(cfg.codigo)}.</b></p>`:''}<b>${r.itens.length} produtos</b> em ${esc(fl.name)}${r.cols.grupo||r.cols.setor?'':' · <b>sem coluna de grupo/setor</b>'}${sc&&(r.cols.grupo||r.cols.setor)?' · '+sc+' sem categoria':''}.<label class="f">Data e hora do relatório (a do próprio relatório)<input type="datetime-local" id="esRel" value="${esc(def)}"></label>${r.rel?'':r.data?'<p class="small">O relatório só traz a data; a hora veio de quando o arquivo foi baixado. Confira a hora em que foi tirado no B2Click.</p>':'<p class="small">Não achei a data no arquivo: confira a data e a hora em que o relatório foi tirado no B2Click.</p>'}<button class="btn sm" id="esOk">Gravar como estoque atual</button></div>`;
     $('#esOk').onclick=async ev2=>{ ev2.target.disabled=true; try{ const x=await api('estoqueImportar',{posto:cfg.codigo,relEm:$('#esRel').value.replace('T',' ')+':00',arquivo:fl.name,itens:r.itens}); toast(x.ignorado?x.msg:x.n+' produtos gravados'+(x.nDiv?' · '+x.nDiv+' divergência(s) com o saldo calculado':'')); if(S.estG) delete S.estG[cfg.codigo]; relEstoque(out,cfg) }catch(err){ ev2.target.disabled=false; toast(err.msg||err.message) } } };
@@ -2251,7 +2260,7 @@ async function iniciar(){
   if(window.API_URL){ S.mode='api'; S.eu=await api('login').catch(()=>new Promise(r=>setTimeout(r,2500)).then(()=>api('login'))).catch(e=>({erro:e}));
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
-  try{ introStart(); try{ mesPreCarga() }catch(e){ console.error(e) } S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); try{ const ci=cfgDe(lsGet('posto')||S.posto)||Object.values(S.cfgs||{})[0]; if(ci&&ci.introSeg!=null) lsSet('introSeg',String(ci.introSeg)) }catch{} setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>introDadosProntos(),0) }catch(e){ introFim(); if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
+  try{ introStart(); try{ mesPreCarga() }catch(e){ console.error(e) } S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); try{ const ci=cfgDe(lsGet('posto')||S.posto)||Object.values(S.cfgs||{})[0]; if(ci&&ci.introSeg!=null) lsSet('introSeg',String(ci.introSeg)); if(ci) localStorage.setItem('pich_atu',JSON.stringify({on:!!rec('atuOn',ci),hora:String(rec('atuHora',ci)),min:+rec('atuMin',ci)||3})) }catch{} setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>introDadosProntos(),0) }catch(e){ introFim(); if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
   S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); recIniciar(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
@@ -2499,11 +2508,12 @@ async function tipoArquivo(f){ const n=f.name.toLowerCase();
     if(/META COMBUSTIVEL|META LUBRIFICANTE|META MIX|META ADITIVO/.test(txt)||wb.SheetNames.some(a=>mesDaAba(a))) return {t:'metas'};
     if(H.some(r=>r.some(x=>/^(CONTAGEM|CONTADO|QTD CONTADA|QUANTIDADE CONTADA|QTDE CONTADA)$/.test(x)))) return {t:'contagem',rows};
     if(H.some(r=>r.some(x=>/SUGEST|A PEDIR|QTD\.? ?PEDIDO/.test(x)))) return {t:'sugestao'};
-    if(/ESTOQUE|SALDO/.test(txt)) return {t:'estoque'};
+    if(ehTransf(rows)) return {t:'setor'};
+    if(/ESTOQUE|SALDO/.test(txt)) return {t:setorDoTopo(rows)?'setor':'estoque'};
     try{ const R=lerXLSX(new Uint8Array(await f.arrayBuffer()),XLSX); if(R.tipo==='vend'||Object.keys(R.postos||{}).length) return {t:'b2'} }catch{}
     return {t:'?'} }
   return {t:'?'} }
-const TIPOS_ARQ=[['b2','Relatório de vendas do B2Click (geral ou por vendedor)'],['estoque','Relatório de estoque'],['sugestao','Sugestão de compra do B2Click'],['metas','Planilha do gerente (metas, colaboradores, escala)'],['contagem','Contagem de estoque (planilha)'],['anexo','Pedido de compra, nota ou outro anexo de uma compra']];
+const TIPOS_ARQ=[['b2','Relatório de vendas do B2Click (geral ou por vendedor)'],['estoque','Relatório de estoque (os dois setores juntos)'],['setor','Estoque só do Setor 1 ou do Setor 2, ou transferência'],['sugestao','Sugestão de compra do B2Click'],['metas','Planilha do gerente (metas, colaboradores, escala)'],['contagem','Contagem de estoque (planilha)'],['anexo','Pedido de compra, nota ou outro anexo de uma compra']];
 function escolherTipo(f,depoisErro){ const box=$('#lido'); box.insertAdjacentHTML('beforeend',`<div class="card"><h3>${depoisErro?'Escolha o tipo':'Que arquivo é este?'}</h3><p class="small muted">${esc(f.name)}</p>${TIPOS_ARQ.map(([k,t])=>`<button class="btn alt sm" data-ta="${k}" style="margin:0 6px 6px 0">${esc(t)}</button>`).join('')}</div>`);
   $$('[data-ta]',box).forEach(b=>b.onclick=async()=>{ box.innerHTML='<p class="muted">Lendo…</p>'; try{ await tratarArquivo({t:b.dataset.ta},f) }catch(err){ box.innerHTML=`<div class="aviso bad">${esc(err.message||'Não consegui ler.')}</div>` } }) }
 async function entregarArquivo(hash,sel,f){ if(location.hash!==hash) location.hash=hash; else rota();
@@ -2514,6 +2524,7 @@ async function tratarArquivo(t,f){ const box=$('#lido'), cfg=cfgDe(S.posto);
   if(t.t==='?'){ box.innerHTML=''; return escolherTipo(f) }
   if(t.t==='nfe') return mostrarNFe(f,t.nf);
   if(t.t==='sugestao'){ S.sugB2={posto:S.posto,arq:f.name,itens:await lerSugestaoB2(f)}; S.rel='produtos'; toast(Object.keys(S.sugB2.itens).length+' itens da sugestão do B2Click – veja em Produtos'); location.hash='#relatorios'; return }
+  if(t.t==='setor'){ if(!setorOn(cfg)) throw new Error('Este relatório é de um setor só ou de transferência. Ligue "Setor 1 e pista" em Ajustes › Recursos, ou gere o estoque com os dois setores juntos.'); S.estAba='setores'; box.innerHTML='<p class="muted">Abrindo Estoque › Setor 1 e pista…</p>'; return entregarArquivo('#estoque','#seArq',f) }
   if(t.t==='estoque'){ if(S.mode!=='api') throw new Error('O estoque único funciona na versão online.'); S.rel='estoque'; box.innerHTML='<p class="muted">Abrindo Relatórios › Estoque…</p>'; return entregarArquivo('#relatorios','#esArq',f) }
   if(t.t==='metas'){ box.innerHTML=`<div class="card"><h3>Planilha do gerente</h3><p class="small">${esc(f.name)}</p>${S.canEdit?'':'<div class="aviso">Só o gerente usa esta planilha no app. Líder: peça a correção em Metas.</div>'}
       <div class="row">${S.canEdit?'<button class="btn sm" id="pgMet">Usar nas metas do mês</button><button class="btn alt sm" id="pgCol">Usar em colaboradores e escala</button>':'<a class="btn alt sm" href="#metas">Abrir Metas</a>'}</div></div>`;
@@ -3760,7 +3771,7 @@ async function cartaoLogin(){ await travaLivre(); const cfg=cfgDe(S.posto); if(!
   const linD=(g,un)=>{ const r=somaG(cfg,vD,g), md=metaG(cD,g), sh=fimD>=1440?1:Math.max(.05,metaG(cD,g)?metaG(cD,g,c=>share(cfg.codigo,c.id,fimD))/metaG(cD,g):0), pj=fimD>=1440?r:r/sh; return box(g==='comb'?'⛽ Combustíveis':'🛒 Mix de produtos',fmtUc(r,un),md?fmtP(r/md)+' da meta do dia':'',fimD>=1440?'Dia fechado':`Projeção do dia: <b>${fmtUc(pj,un)}</b>${md?' ('+fmtP(pj/md)+')':''}`,corP(md?pj/md:0)) };
   const tDia=pD?`${dD===t?'Hoje':'Ontem ('+dataBR(dD).slice(0,5)+')'} até ${esc(pD.h)}`:'Hoje: ainda sem parcial';
   /* 2.65.0: ordem da entrada: foguetes → vendas → aviso das anotações (Ajustes › Recursos: entradaOrdem) */
-  if(!S._semFog&&rec('entradaOrdem',cfg)!=='junto'){ await fogMes(cfg,cm,v,dm,t); if((S._fogAte||0)>Date.now()){ const fd=document.createElement('div'); fd.className='fogFundo'; fd.innerHTML='<span>Toque na tela para pular</span>'; document.body.appendChild(fd); while((S._fogAte||0)>Date.now()) await new Promise(r=>setTimeout(r,200)); await new Promise(r=>setTimeout(r,350)); fd.remove() } S._semFog=true; return cartaoLogin() }
+  if(!S._semFog&&rec('entradaOrdem',cfg)!=='junto'){ S._fogJa={}; await fogMes(cfg,cm,v,dm,t); if((S._fogAte||0)>Date.now()){ const fd=document.createElement('div'); fd.className='fogFundo'; fd.innerHTML=`<span>Foguete 1 de ${(S._fogConta||[0,1])[1]} · toque para pular</span>`; document.body.appendChild(fd); while((S._fogAte||0)>Date.now()) await new Promise(r=>setTimeout(r,200)); if(!S._fogPulou){ await fogMes(cfg,cm,somaPeriodoVend(cfg,m0,t),dm,t); while((S._fogAte||0)>Date.now()) await new Promise(r=>setTimeout(r,200)) } await new Promise(r=>setTimeout(r,350)); fd.remove() } S._fogJa=null; S._semFog=true; return cartaoLogin() }
   const d=document.createElement('div'); d.className='cartaoLogin'; d.innerHTML=`<div class="card" role="dialog" aria-label="Resumo das vendas"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Olá, ${esc(String(S.eu?.nome||'').split(' ')[0])}! ${esc(MESES_PT[+t.slice(5,7)-1])} até agora · ${esc(cfg.nome||'')}</h3><button class="btn alt sm" aria-label="Fechar">✕</button></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${linM('comb','L')}${linM('mix','R$')}</div>
     <h4 style="margin:12px 0 0">📅 ${tDia} <span class="small muted">(posto inteiro, todos os plantões)</span></h4>
@@ -3774,9 +3785,9 @@ async function fogMes(cfg,cm,v,dm,t){
   const bat=[]; const vM=v; cfg.categorias.forEach(c=>{ const mMd=(cm.categorias.find(x=>x.id===c.id)||{}).meta||0; if(mMd>0&&(vM[c.id]||0)>=mMd*dm) bat.push(`Meta do *MÊS* batida\n${c.nome}`) });
   [['comb','Combustíveis'],['mix','Mix de produtos']].reverse().forEach(([g,n])=>{ if(metaG(cm,g)>0&&somaG(cfg,vM,g)>=metaG(cm,g)*dm) bat.unshift({txt:`Meta do *MÊS* batida\nPOSTO – ${n}`,ouro:true}) });
   /* 2.52.1: cada colaborador que já bateu a meta do MÊS ganha foguete com a foto do líder: "Jackson / ADRIANO / MÊS CAR CARE" (depois do posto, antes das categorias) */
-  { const MB=mesBatidos(cfg,t); if(MB.length){ const fts={}; try{ await comTempo(Promise.all([...new Set(MB.map(x=>x.lidId).filter(Boolean))].map(async id=>{ fts[id]=await fotoDe(cfg.codigo,id) })),4000) }catch{}
+  { const MB=mesBatidos(cfg,t); if(MB.length){ const fts={}; if(!rec('fogLeve',cfg)) try{ await comTempo(Promise.all([...new Set(MB.map(x=>x.lidId).filter(Boolean))].map(async id=>{ fts[id]=await fotoDe(cfg.codigo,id) })),4000) }catch{}
     const nO=bat.filter(x=>typeof x==='object').length; bat.splice(nO,0,...MB.map(x=>({col:true,lid:x.lid,nome:x.nome,cats:x.cats,foto:fts[x.lidId]||null,fp:cfg.codigo,fid:x.lidId}))) } }
-  foguetes(bat) }
+  const J=S._fogJa, ch=x=>typeof x==='string'?x:x.txt||x.nome+'|'+x.lid+'|'+x.cats.join(); const nv=J?bat.filter(x=>!J[ch(x)]):bat; if(J) nv.forEach(x=>J[ch(x)]=1); foguetes(nv) }
 /* 2.52.0: colaboradores que já bateram a meta do MÊS (combustíveis somados ou qualquer categoria do mix), com o líder deles */
 function mesBatidos(cfg,t){ try{ const m0=t.slice(0,8)+'01', fm=fimMes(m0), cm=cfgMes(cfg,t), comb=grupo(cm,'comb').map(c=>c.id), ag=colabAgg(cfg,m0,t), out=[];
   for(const vd in ag){ const k=colab(cfg,vd); if(!k||k.ativo===false) continue; const md=metaColPer(cfg,k,m0,fm), r=ag[vd].v, cats=[];
@@ -3799,18 +3810,19 @@ function fogDia(cod,d){ try{ if(d!==hojeReal()) return; const cfg=cfgDe(cod); if
     if(bt.length) L.push({txt:`${String(k.nome||ag[vd].nome||'').trim().split(/\s+/)[0].toUpperCase()}\nBATEU ${bt.join(' · ')}`,nome:true}) }
   lsSet('fogVisto',JSON.stringify({d,k:vis})); L.push(...Lc); if(L.length) foguetes(L) }catch(e){ console.error(e) } }
 /* 2.53.3: tocar/clicar na tela para os foguetes (e a torcida) */
-function pararFoguetes(){ S._fogAte=0; (S._fogT||[]).forEach(clearTimeout); S._fogT=[]; $$('.fogV').forEach(e=>e.remove()); const t=$('#torcida'); if(t) t.remove(); document.removeEventListener('pointerdown',pararFoguetes,true); document.removeEventListener('keydown',pararFoguetes,true) }
-function foguetes(L){ L=L.slice(0,20); if(!L.length) return; const IV=L.length>6?2600:3500; S._fogAte=Date.now()+600+(L.length-1)*IV+9300; S._fogT=S._fogT||[]; setTimeout(()=>{ document.addEventListener('pointerdown',pararFoguetes,true); document.addEventListener('keydown',pararFoguetes,true) },300); torcida(600+L.length*IV+6000);
-  const xs=innerWidth<700?[50,50,50,50,50,50]:[50,28,72,38,62,50]; L.forEach((it,i)=>S._fogT.push(setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':'')+(it&&it.nome?' nome':'')+(it&&it.col?' col':''); e.style.left=xs[i%xs.length]+'vw';
+function pararFoguetes(){ S._fogAte=0; S._fogPulou=true; document.body.classList.remove('fogOn'); (S._fogT||[]).forEach(clearTimeout); S._fogT=[]; $$('.fogV').forEach(e=>e.remove()); const t=$('#torcida'); if(t) t.remove(); document.removeEventListener('pointerdown',pararFoguetes,true); document.removeEventListener('keydown',pararFoguetes,true) }
+function foguetes(L){ L=L.slice(0,20); if(!L.length) return; const lv=rec('fogLeve'), D0=lv?150:600, DU=lv?5200:9000, IV=lv?(L.length>6?1600:2300):(L.length>6?2600:3500); S._fogAte=Date.now()+D0+(L.length-1)*IV+DU+300; S._fogPulou=false; S._fogConta=[0,L.length]; document.body.classList.add('fogOn'); S._fogT=S._fogT||[]; setTimeout(()=>{ document.addEventListener('pointerdown',pararFoguetes,true); document.addEventListener('keydown',pararFoguetes,true) },lv?900:300); setTimeout(()=>{ if((S._fogAte||0)<=Date.now()+50) document.body.classList.remove('fogOn') },D0+(L.length-1)*IV+DU+400); torcida(lv?D0+(L.length-1)*IV+DU-700:600+L.length*IV+6000);
+  const xs=innerWidth<700?[50,50,50,50,50,50]:[50,28,72,38,62,50]; L.forEach((it,i)=>S._fogT.push(setTimeout(()=>{ const txt=typeof it==='string'?it:it.txt, ouro=typeof it==='object'&&it.ouro; const e=document.createElement('div'); e.className='fogV'+(ouro?' ouro':'')+(it&&it.nome?' nome':'')+(it&&it.col?' col':'')+(lv?' leve':''); S._fogConta=[i+1,L.length]; const fc=$('.fogFundo span'); if(fc) fc.textContent=`Foguete ${i+1} de ${L.length} · toque para pular`; e.style.left=xs[i%xs.length]+'vw';
     e.innerHTML=`<span class="fr">🚀</span><span class="ch">🔥</span><span class="corda"></span><span class="fx">${it&&it.col?`<span class="fxCol">${htmlFoto(it.foto,it.lid,'fxFoto')}<span class="fxTx"><span class="fxLid">${esc(it.lid)}</span><span class="fxNome">${esc(it.nome)}</span><span class="fxMes">MÊS ${esc(it.cats.join(' · '))}</span></span></span>`:(()=>{ const [a,b]=String(txt).split('\n'), f=x=>esc(x).replace(/\*([^*]+)\*/g,'<b class="dst">$1</b>'); return `<span class="l1">${ouro?"🏆🏆 ":it&&it.nome?"⭐ ":"🏆 "}${f(a)}</span>${b?`<span class="l2">${f(b)}</span>`:''}` })()}</span>${ouro?`<span class="brilhos">${["✨","⭐","✨","🌟","✨","⭐"].map((b,k)=>`<i style="left:${[0,85,10,90,40,60][k]}%;top:${[5,10,40,45,80,85][k]}%;animation-delay:${k*.15}s">${b}</i>`).join("")}</span>`:""}`; document.body.appendChild(e);
     if(it&&it.col&&!it.foto&&it.fid){ fotoDe(it.fp,it.fid).then(src=>{ const f=e.querySelector('.fxFoto'); if(src&&f) f.outerHTML=htmlFoto(src,it.lid,'fxFoto') }).catch(()=>{}) }
-    setTimeout(()=>e.classList.add('forte'),9000*.30); setTimeout(()=>e.remove(),9300) },600+i*IV))); }
+    setTimeout(()=>e.classList.add('forte'),DU*.30); setTimeout(()=>e.remove(),DU+300) },D0+i*IV))); }
 /* torcida (sombras de pessoas pulando) e fogos no rodapé enquanto os foguetes sobem */
 function torcida(ms){ $('#torcida')?.remove(); const W=1200, n=16; let g='';
   for(let i=0;i<n;i++){ const x=20+i*(W-40)/(n-1)+(i%2?8:-8), h=70+((i*37)%30), br=i%3===0; const cor=['#13509B','#0E3D78','#1B5FAF'][i%3];
     g+=`<g class="p" style="animation-delay:${(i*0.13)%0.55}s"><circle cx="${x}" cy="${120-h-12}" r="11" fill="${cor}"/><path d="M${x-14} 120 L${x-11} ${120-h+6} Q${x} ${120-h-2} ${x+11} ${120-h+6} L${x+14} 120 Z" fill="${cor}"/>${br?`<path d="M${x-10} ${120-h+8} L${x-24} ${120-h-26}" stroke="${cor}" stroke-width="7" stroke-linecap="round"/><path d="M${x+10} ${120-h+8} L${x+24} ${120-h-26}" stroke="${cor}" stroke-width="7" stroke-linecap="round"/>`:`<path d="M${x-10} ${120-h+8} L${x-26} ${120-h-18}" stroke="${cor}" stroke-width="7" stroke-linecap="round"/><path d="M${x+10} ${120-h+8} L${x+22} ${120-h+30}" stroke="${cor}" stroke-width="7" stroke-linecap="round"/>`}</g>` }
-  const t=document.createElement('div'); t.id='torcida'; t.innerHTML=`<svg class="gente" viewBox="0 0 ${W} 120" preserveAspectRatio="none" aria-hidden="true" style="opacity:.85">${g}</svg>`+
-    ['🎆','🎇','✨','🎆','🎉','🎇','✨','🎆'].map((f,i)=>`<span class="fogo" style="left:${6+i*12}%;bottom:${90+((i*53)%110)}px;animation-delay:${(i*0.37)%1.6}s">${f}</span>`).join('');
+  const lv=rec('fogLeve'), P=lv?g.split('</g>').filter(Boolean).map(x=>x+'</g>'):[], sv=x=>`<svg class="gente" viewBox="0 0 ${W} 120" preserveAspectRatio="none" aria-hidden="true" style="opacity:.85">${x}</svg>`;
+  const t=document.createElement('div'); t.id='torcida'; if(lv) t.className='leve'; t.innerHTML=(lv?sv(P.filter((_,i)=>i%2).join(''))+sv(P.filter((_,i)=>!(i%2)).join('')):`<svg class="gente" viewBox="0 0 ${W} 120" preserveAspectRatio="none" aria-hidden="true" style="opacity:.85">${g}</svg>`)+
+    ['🎆','🎇','✨','🎆','🎉','🎇','✨','🎆'].filter((_,i)=>!lv||i%2===0).map((f,i)=>`<span class="fogo" style="left:${lv?8+i*24:6+i*12}%;bottom:${90+((i*53)%110)}px;animation-delay:${(i*0.37)%1.6}s">${f}</span>`).join('');
   document.body.appendChild(t); setTimeout(()=>{ t.style.transition='opacity .8s'; t.style.opacity='0'; setTimeout(()=>t.remove(),900) },ms) }
 
 /* ---------- 2.29.0: menu do nome do posto (sair, trocar senha) e saída pela escala ---------- */
@@ -4147,13 +4159,14 @@ async function histAnexos(){ const b=$('#anxHist'); if(!b||S.mode!=='api') retur
   b.innerHTML=`<details class="card" style="margin-top:10px;padding:8px 10px"><summary><b>Histórico de lançamentos</b> <span class="small muted">(toque para ver)</span></summary>${L.length?`<div class="scroll"><table class="t small"><thead><tr><th>Data/hora</th><th>Quem</th><th>Relatório</th><th>Arquivo / detalhe</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(String(x.em).slice(8,10)+'/'+String(x.em).slice(5,7)+' '+String(x.em).slice(11,16))}</td><td>${esc(String(x.quem).split(' ').slice(0,2).join(' '))}</td><td>${esc(x.tipo)}</td><td>${esc([x.resumo,x.arquivo].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted" style="margin:4px 0 0">Nenhum anexo registrado ainda.</p>'}</details>` }catch{ b.innerHTML='' } }
 
 /* ---------- menu Estoque ---------- */
-const EST_ABAS=[['saldo','📦 Saldo e relatórios'],['nfe','🧾 NF-e e recebimento'],['receb','📷 Conferência (triagem)'],['contagem','🔢 Contagem pista / setor 1'],['comb','⛽ Recebimento de combustível'],['encerr','🕛 Encerrante 00h'],['tanques','🛢 Tanques e bicos'],['precos','💲 Preços (totem)']];
+const EST_ABAS=[['saldo','📦 Saldo e relatórios'],['setores','🔁 Setor 1 e pista'],['nfe','🧾 NF-e e recebimento'],['receb','📷 Conferência (triagem)'],['contagem','🔢 Contagem pista / setor 1'],['comb','⛽ Recebimento de combustível'],['encerr','🕛 Encerrante 00h'],['tanques','🛢 Tanques e bicos'],['precos','💲 Preços (totem)']];
 async function vEstoque(){ const el=$('#v-estoque'), cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE'){ el.innerHTML='<div class="card vazio">Escolha um posto.</div>'; return }
   if(S.mode!=='api'){ el.innerHTML='<h2>Estoque</h2><div class="card vazio">O estoque funciona na versão online do app.</div>'; return }
-  const aba=S.estAba||'saldo'; el.innerHTML=`<h2>Estoque</h2>${S.eu?.papel==='triagem'?comoFazCard('triagem'):''}<div class="chips" role="tablist">${EST_ABAS.map(([k,t])=>`<button class="chip" data-ea="${k}" aria-pressed="${aba===k}">${t}</button>`).join('')}</div><div id="estOut" style="margin-top:8px"></div>`;
+  const aba=S.estAba||'saldo'; el.innerHTML=`<h2>Estoque</h2>${S.eu?.papel==='triagem'?comoFazCard('triagem'):''}<div class="chips" role="tablist">${EST_ABAS.filter(x=>x[0]!=='setores'||setorOn(cfg)).map(([k,t])=>`<button class="chip" data-ea="${k}" aria-pressed="${aba===k}">${t}</button>`).join('')}</div><div id="estOut" style="margin-top:8px"></div>`;
   $$('[data-ea]',el).forEach(b=>b.onclick=()=>{ S.estAba=b.dataset.ea; vEstoque() }); ligarComoFaz(el);
   const out=$('#estOut',el);
-  if(aba==='saldo') return relEstoque(out,cfg);
+  if(aba==='setores'&&setorOn(cfg)) return estSetores(out,cfg);
+  if(aba==='saldo'||aba==='setores') return relEstoque(out,cfg);
   if(aba==='nfe') return estNfe(out,cfg);
   if(aba==='receb') return estReceb(out,cfg);
   if(aba==='contagem') return estContagem(out,cfg);

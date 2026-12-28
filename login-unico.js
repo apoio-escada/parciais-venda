@@ -1,4 +1,5 @@
-/* Login único 1.4.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.5.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.5.0 (28/12/2026): atualização automática de todos os apps (atualiza.js): versão nova e horário fixo, com liga/desliga no Parciais.
  * 1.4.0 (27/12/2026): botão 💬 do chat dentro de todos os apps (chat-botao.js), com o login já feito; o chat não tem mais abertura.
  * 1.3.0 (27/12/2026): abertura dos apps (ícone e nome do app, Mais Pichilau e J.Magno) no fim deste arquivo; cópia em abertura.js para o Banho.
  * 1.2.2 (26/12/2026): senha provisória: fechar a página sem trocar não deixa mais entrar; pede a troca de novo.
@@ -254,9 +255,11 @@
     const s = ler(); if (!s) throw new Error('Sem login.');
     if (!urlTema) { const t = await (await fetch(BASE + 'parciais-venda/config.js', { cache: 'no-store' })).text(); urlTema = (t.match(/https:\/\/script\.google\.com\/macros\/s\/[^'"\s]+/) || [])[0] || ''; }
     const j = await (await fetch(urlTema, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'tema', tok: s.tok }, dados || {})) })).json();
-    if (!j.ok || !j.r) throw new Error(j.msg || j.erro || 'Não consegui agora.'); return j.r;
+    if (!j.ok || !j.r) throw new Error(j.msg || j.erro || 'Não consegui agora.'); if (j.r.atu) { try { localStorage.setItem('pich_atu', JSON.stringify(j.r.atu)); } catch (e) { } } return j.r;
   }
   (function () { const c = document.createElement('script'); c.src = BASE + 'parciais-venda/cores.js?d=' + new Date().toISOString().slice(0, 10); c.onload = () => { if (window.PCORES) PCORES.inicia({ quem: () => { const s = ler(); return s && s.tok && !document.querySelector('.lu-fundo') ? s.pessoa.codigo : s && s.tok ? (PCORES.estado() ? s.pessoa.codigo : '') : ''; }, carrega: () => tema(), grava: d => tema(d) }); }; document.head.appendChild(c); })();
+  // 1.5.0: o app se atualiza sozinho (inclusive dentro das janelas do Banho)
+  (function () { const c = document.createElement('script'); c.src = BASE + 'parciais-venda/atualiza.js?d=' + new Date().toISOString().slice(0, 10); document.head.appendChild(c); })();
   // 1.4.0: chat dentro de qualquer app (some para os perfis em que o gerente escondeu o Chat)
   if (window.self === window.top) (function () { const c = document.createElement('script'); c.src = BASE + 'parciais-venda/chat-botao.js?d=' + new Date().toISOString().slice(0, 10); c.onload = () => { if (window.PCHAT) PCHAT.inicia({ quem: () => { const s = ler(); return s && s.tok && !s.trocar && !document.querySelector('.lu-fundo') && appsOcultos(s).indexOf('chat') < 0 ? s.pessoa.codigo + '|' + s.tok : document.querySelector('.lu-fundo') && s && s.tok && document.getElementById('pcj') ? s.pessoa.codigo + '|' + s.tok : ''; } }); }; document.head.appendChild(c); })();
   // outro app deste aparelho saiu ou entrou: acompanha

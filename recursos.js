@@ -1,4 +1,4 @@
-/* Parciais de Venda 2.65.0 (27/12/2026) – recursos com liga/desliga (Ajustes › 🔌 Recursos: ligar e desligar).
+/* Parciais de Venda 2.66.0 (28/12/2026) – recursos com liga/desliga (Ajustes › 🔌 Recursos: ligar e desligar).
    Carregado antes do script principal do index.html: aqui só ficam funções, usadas depois que o app abre. Guardado em cfg.rec. */
 const REC_GRUPOS=[
  ['🔐 Acesso e senha',[
@@ -18,6 +18,7 @@ const REC_GRUPOS=[
   ['chatAviso','Avisar na tela quando chegar mensagem (mostra só quem mandou)',true]]],
  ['🎯 Metas e entrada',[
   ['entradaOrdem','Ordem ao entrar no app','seq','sel',[['seq','Foguetes, depois as vendas'],['junto','Foguetes por cima das vendas, como era antes']]],
+  ['fogLeve','Foguetes leves e rápidos (não travam no celular)',true],
   ['cartLider','Resumo ao entrar mostra também: ontem até 23:59, plantão do líder de agora e o mês do líder (positivo ou negativo)',true],
   ['plmReal','Planilha de metas da equipe: preencher sozinha o realizado, a diferença e a % do dia',true],
   ['eqCaixa','Metas mostra a equipe do líder de caixa (todos os caixas)',true]]],
@@ -25,17 +26,24 @@ const REC_GRUPOS=[
   ['relMenu','Como escolher o relatório','lado','sel',[['lado','Menu ao lado (no celular vira lista)'],['lista','Lista para escolher'],['botoes','Botões, como era antes']]],
   ['tipoAuto','Parcial: o horário do relatório define sozinho se é fechamento ou acompanhamento (líder não troca)',true],
   ['relAnexos','Cada relatório aceita anexos próprios',true]]],
+ ['📦 Estoque',[
+  ['setores','Setor 1 e pista: saldo separado, transferências com quem fez, o que levar e melhor horário',true],
+  ['setDias','Dias de venda que a pista deve aguentar (para a lista do que levar)',2,'num',1,15]]],
  ['🧭 Menus e avisos',[
   ['gestao','Menu "Escala e metas" embaixo (gerente, administrador e líder de caixa)',true],
   ['trocaMenu','Menu "Troca de Óleo" embaixo: O.S. feitas e excluídas, ranking dos trocadores, clientes, pós-venda e mais usados (líder, triagem, gerente e administrador)',true],
   ['precoBt','Botão de preço no Início (gerente edita, os outros sugerem)',true],
   ['obrigTxt','Obrigações do líder explicadas (quais faltam)',true]]],
+ ['🔄 Atualização dos apps',[
+  ['atuOn','Todos os apps se atualizam sozinhos, sem fechar e abrir (só quando ninguém está usando a tela)',true],
+  ['atuHora','Horário fixo de atualização, todo dia','04','sel',Array.from({length:24},(_,i)=>{ const h=String(i).padStart(2,'0'); return [h,h+':00'] })],
+  ['atuMin','Minutos sem uso para entrar a versão nova',3,'num',1,60]]],
  ['✨ Visual',[
   ['numSobe','Números sobem até o valor ao abrir a tela',true],
   ['numSeg','Duração do efeito (segundos)',1.2,'num',0.3,5]]]];
 const REC_DEF=Object.fromEntries(REC_GRUPOS.flatMap(g=>g[1]).map(x=>[x[0],x[2]]));
 /* 2.61.0: o menu Troca de Óleo vem ligado só no posto que já usa o app (Escada, 16); nos outros é opcional */
-const recPadrao=(k,cfg)=>k==='trocaMenu'?String((cfg&&cfg.codigo)||'')==='16':REC_DEF[k];
+const recPadrao=(k,cfg)=>k==='trocaMenu'||k==='setores'?String((cfg&&cfg.codigo)||'')==='16':REC_DEF[k];
 function rec(k,cfg){ cfg=cfg||cfgDe(S.posto)||Object.values(S.cfgs||{})[0]; const v=cfg&&cfg.rec?cfg.rec[k]:undefined; return v===undefined||v===null||v===''?recPadrao(k,cfg):v }
 
 /* ---------- Ajustes: liga/desliga e APP em uso ---------- */
