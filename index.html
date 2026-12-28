@@ -11,8 +11,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.5.0"></script>
-<script src="recursos.js?v=2.66.0"></script>
+<script src="login-unico.js?v=1.6.0"></script>
+<script src="recursos.js?v=2.67.0"></script>
+<script src="central.js?v=2.67.0"></script>
 <script src="setor.js?v=2.66.0"></script>
 <style>
 :root{
@@ -489,7 +490,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='28/12/2026'; const VERSAO='2.66.0';
+window.APP_DATA='28/12/2026'; const VERSAO='2.67.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1949,7 +1950,7 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
   if(ED){ if(ED.emailPista==null) ED.emailPista=emailDe(ED); if(!ED.obrigacoes) ED.obrigacoes=JSON.parse(JSON.stringify(OBRIG_PADRAO)); }
   let h=`<h2>Ajustes</h2>`;
   h+=`<div class="card small muted">${S.mode==='local'?'<b>Modo de teste:</b> os dados ficam só neste aparelho.':S.mode==='api'?(S.eu?.admin?'Administrador.':esc(S.eu?.nome||'')+' (código '+esc(S.eu?.codigo||'')+').')+' Os dados ficam no servidor (planilha “Parciais de Venda – Controle”).':'Os dados ficam no banco do app, para toda a equipe.'} ${ro?'Você pode ver, mas só o responsável muda os ajustes.':''} Versão ${VERSAO}.${S.mode==='api'?' <button class="btn alt sm" onclick="sair()">Sair</button> <button class="btn alt sm" onclick="minhaSenha()">Trocar minha senha</button> <button class="btn alt sm" onclick="LU.menuApps()">▦ Outros apps</button>':''}</div>`;
-  if(S.mode==='api'&&S.canEdit&&ED) h+=`<div class="card" id="cardSenhas"><h3>👥 Logins por perfil</h3><p class="small muted">Login de todos os apps = código do colaborador. Frentista, caixa e trocador usam PIN de 4 números; líder, gerente e triagem, senha de 6 ou mais. Cadastre, edite, desative ou exclua o acesso de cada pessoa.</p><div id="senhasBox"><button class="btn sm" onclick="cardSenhas()">Abrir logins</button></div></div>`;
+  if(S.mode==='api'&&S.canEdit&&ED&&rec('central',ED)) h+=cardCentral(); else if(S.mode==='api'&&S.canEdit&&ED) h+=`<div class="card" id="cardSenhas"><h3>👥 Logins por perfil</h3><p class="small muted">Login de todos os apps = código do colaborador. Frentista, caixa e trocador usam PIN de 4 números; líder, gerente e triagem, senha de 6 ou mais. Cadastre, edite, desative ou exclua o acesso de cada pessoa.</p><div id="senhasBox"><button class="btn sm" onclick="cardSenhas()">Abrir logins</button></div></div>`;
   if(!ED){ h+=`<div class="card"><h3>Cadastrar o primeiro posto</h3>${ro?'<p>Peça ao responsável para cadastrar.</p>':`<div class="grid2"><label class="f">Código B2Click<input id="nCod" inputmode="numeric" value="16"></label><label class="f">Nome<input id="nNome" value="ESCADA BR"></label></div><button class="btn" id="btCriar">Cadastrar com metas do modelo</button>`}</div>`; el.innerHTML=h;
     if($('#btCriar')) $('#btCriar').onclick=async()=>{const c=cfgPadrao($('#nCod').value.trim(),$('#nNome').value.trim());if(!c.codigo)return toast('Informe o código');await Store.salvarCfg(c);S.cfgs[c.codigo]=c;S.posto=c.codigo;lsSet('posto',c.codigo);ED=null;preencherPostos();vAjustes()}; return }
   const dis=ro?'disabled':''; const conh=setoresConhecidos(ED), prods=produtosConhecidos(ED);
@@ -2192,7 +2193,7 @@ async function telaLogin(msg){ try{ localStorage.removeItem('parc-mesCache') }ca
 const PERFIS_LOGIN=[['gerente','👔 Gerente'],['escritorio','🏢 Escritório (auditoria e financeiro, login pelo e-mail)'],['lider','⭐ Líder'],['triagem','📦 Triagem'],['caixa','💰 Caixa'],['trocador','🛢️ Trocador'],['frentista','⛽ Frentista'],['outro','Outros']];
 function perfilLogin(x){ if(/^(auditoria|financeiro)$/.test(x.papel)||/@/.test(x.codigo)) return 'escritorio'; if(x.papel==='gerente'||/gerente/i.test(x.funcao)) return 'gerente'; if(x.papel==='lider'||/l[ií]der|chefe|supervis/i.test(x.funcao)) return 'lider'; if(x.papel==='triagem'||/triagem/i.test(x.funcao)) return 'triagem';
   if(/caixa/i.test(x.funcao)) return 'caixa'; if(/troca|lubrif/i.test(x.funcao)) return 'trocador'; if(/frentista|pista/i.test(x.funcao)) return 'frentista'; return 'outro' }
-async function cardSenhas(){ const box=$('#senhasBox'); if(!box) return; box.innerHTML='<p class="small muted">Carregando…</p>'; const cfg=cfgDe(S.posto);
+async function cardSenhas(){ const box=$('#senhasBox'); if(!box) return; if($('#cardCentral')) return centralAbrir(); box.innerHTML='<p class="small muted">Carregando…</p>'; const cfg=cfgDe(S.posto);
   let L=[]; try{ L=await api('logins',{posto:S.posto}) }catch(e){ box.innerHTML=`<p class="small muted">${esc(e.msg||e.message)}</p>`; return }
   const filtro=(S.lgBusca||'').toLowerCase(), gr={}; L.filter(x=>!filtro||(x.codigo+' '+x.nome).toLowerCase().includes(filtro)).forEach(x=>{ (gr[perfilLogin(x)]=gr[perfilLogin(x)]||[]).push(x) });
   const sit=x=>!x.colAtivo?'<span class="pill">inativo no cadastro</span>':x.bloqueado?'<span class="pill bad">desativado</span>':x.provisoria?'<span class="pill">senha provisória</span>':x.temSenha?'<span class="pill ok">ativo</span>':'<span class="pill">falta 1º acesso</span>';
@@ -2204,7 +2205,9 @@ async function cardSenhas(){ const box=$('#senhasBox'); if(!box) return; box.inn
   $('#lgBusca',box).onchange=e=>{ S.lgBusca=e.target.value.trim(); cardSenhas() };
   $('#lgNovo',box).onclick=()=>formLogin(cfg,null,L);
   $('#lgEsc',box).onclick=()=>formLoginEsc(null,L); if($('#lgIni',box)) $('#lgIni',box).onclick=()=>senhaInicial(L);
-  $$('[data-lg]',box).forEach(bt=>bt.onclick=async()=>{ const x=L.find(y=>y.codigo===bt.dataset.c), op=bt.dataset.lg;
+  $$('[data-lg]',box).forEach(bt=>bt.onclick=()=>loginAcao(bt.dataset.lg,L.find(y=>y.codigo===bt.dataset.c),L,cfg)) }
+/** 2.67.0: ações do login (editar, senha provisória, ativar, desativar, excluir), usadas pela lista e pela central. */
+async function loginAcao(op,x,L,cfg){
     try{
       if(op==='ed') return /^(auditoria|financeiro)$/.test(x.papel)||/@/.test(x.codigo)?formLoginEsc(x,L):formLogin(cfg,x,L);
       if(op==='pv'){ const r=await dialogo(`<h3>${x.tipo==='pin'?'PIN':'Senha'} provisório de ${esc(x.nome)}</h3><p class="small">Ele troca no próximo acesso. Entregue só para a própria pessoa.</p><label class="f">${x.tipo==='pin'?'PIN (4 números)':'Senha (6 ou mais)'}<input id="sdN" type="text" ${x.tipo==='pin'?'inputmode="numeric" maxlength="4"':''}></label>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',ler:d=>$('#sdN',d).value}]);
@@ -2213,7 +2216,7 @@ async function cardSenhas(){ const box=$('#senhasBox'); if(!box) return; box.inn
         await LU.chamar('luDefinir',{tok:SESS.tok,codigo:x.codigo,bloquear:op==='de'}); toast(op==='de'?'Login desativado':'Login ativado') }
       if(op==='ex'){ if(!(await confirmar(`Excluir o login de ${x.nome} (${x.codigo})? A senha é apagada e ele sai de todos os apps. O colaborador continua no cadastro e na escala; para voltar, defina uma senha provisória.`,'Excluir'))) return;
         await api('loginExcluir',{posto:S.posto,codigo:x.codigo}); if(x.usuario) await api('usuarioDel',{posto:S.posto,usuario:x.usuario}); toast('Login excluído') }
-      cardSenhas() }catch(e){ toast(e.msg||e.message) } }) }
+      cardSenhas() }catch(e){ toast(e.msg||e.message) } }
 /** 2.27.0: login do escritório pelo e-mail (auditoria, financeiro, gerente de outra área). O 1º acesso é por código enviado ao próprio e-mail. */
 async function formLoginEsc(x,L){
   const r=await dialogo(`<h3>${x?'Editar login do escritório':'Login do escritório'}</h3>

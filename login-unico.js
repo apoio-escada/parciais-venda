@@ -1,4 +1,5 @@
-/* Login único 1.5.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.6.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.6.0 (28/12/2026): central de usuários (Parciais › Ajustes): o menu Apps segue o acesso de cada pessoa e se atualiza sem sair e entrar.
  * 1.5.0 (28/12/2026): atualização automática de todos os apps (atualiza.js): versão nova e horário fixo, com liga/desliga no Parciais.
  * 1.4.0 (27/12/2026): botão 💬 do chat dentro de todos os apps (chat-botao.js), com o login já feito; o chat não tem mais abertura.
  * 1.3.0 (27/12/2026): abertura dos apps (ícone e nome do app, Mais Pichilau e J.Magno) no fim deste arquivo; cópia em abertura.js para o Banho.
@@ -19,17 +20,19 @@
   const CHAVE = 'pich_lu', BASE = 'https://apoio-escada.github.io/';
   // Recolha NF-e e Relatórios Pró-Frotas: administrador, gerente, líder (pista ou caixa), triagem, auditoria e financeiro
   function podeRecolha(p) { return !!p && (p.admin || /^(gerente|lider|triagem|auditoria|financeiro)$/.test(String(p.papel || '')) || /gerente|l[ií]der|chefe|supervis|triagem|auditor|financ/i.test(String(p.funcao || ''))); }
+  // 1.6.0: o que o gerente marcou na central vale antes da regra da função ('' = bloqueado)
+  const daCentral = (p, k, padrao) => p && !p.admin && p.apps && typeof p.apps[k] === 'string' ? !!p.apps[k] : padrao, base = p => p.base || (p.perfis || {}).comanda || '';
   const APPS = [
     { id: 'parciais', nome: 'Parciais de Venda', ic: '📊', url: BASE + 'parciais-venda/', pode: p => true },
     { id: 'comanda', nome: 'Comanda', ic: '🧾', url: BASE + 'comanda/', pode: p => !!(p.perfis && p.perfis.comanda) },
     { id: 'troca', nome: 'Troca de Óleo', ic: '🛢️', url: BASE + 'troca-oleo/', pode: p => !!(p.perfis && p.perfis.troca) },
     { id: 'encerrante', nome: 'Encerrante ARLA', ic: '💧', url: BASE + 'encerrante-arla/', pode: p => !!(p.perfis && p.perfis.encerrante) },
-    { id: 'recolha', nome: 'Recolha NF-e (portais)', ic: '📑', url: BASE + 'parciais-venda/recolha/', pode: podeRecolha },
-    { id: 'relatorios', nome: 'Relatórios Pró-Frotas', ic: '📈', url: BASE + 'parciais-venda/recolha/relatorios.html', pode: podeRecolha },
+    { id: 'recolha', nome: 'Recolha NF-e (portais)', ic: '📑', url: BASE + 'parciais-venda/recolha/', pode: p => daCentral(p, 'recolha', podeRecolha(p)) },
+    { id: 'relatorios', nome: 'Relatórios Pró-Frotas', ic: '📈', url: BASE + 'parciais-venda/recolha/relatorios.html', pode: p => daCentral(p, 'relatorios', podeRecolha(p)) },
     { id: 'fechamento', nome: 'Conferência de Caixas', ic: '💰', url: BASE + 'fechamento-caixa/', pode: p => !!p && (p.admin || acessosFechamento().indexOf(String(p.codigo).toLowerCase()) >= 0) },
-    { id: 'pdvfechamento', nome: 'PDV Fechamento (caixas)', ic: '🧮', url: BASE + 'fechamento-caixa/pdv/', pode: p => !!p && (p.admin || /GERENTE|LIDER|CAIXA/.test((p.perfis || {}).comanda || '') || acessosFechamento().indexOf(String(p.codigo).toLowerCase()) >= 0) },   // 1.1.3 (26/12/2026)
+    { id: 'pdvfechamento', nome: 'PDV Fechamento (caixas)', ic: '🧮', url: BASE + 'fechamento-caixa/pdv/', pode: p => !!p && daCentral(p, 'pdv', p.admin || /GERENTE|LIDER|CAIXA/.test(base(p)) || acessosFechamento().indexOf(String(p.codigo).toLowerCase()) >= 0) },   // 1.1.3 (26/12/2026)
     { id: 'chat', nome: 'Chat (todos os apps)', ic: '💬', url: BASE + 'parciais-venda/chat.html', pode: p => true },
-    { id: 'banho', nome: 'Resgate Banho (login próprio)', ic: '🚿', url: BASE + 'resgate-banho/', pode: p => p.admin || /GERENTE|LIDER|CAIXA/.test((p.perfis || {}).comanda || '') }
+    { id: 'banho', nome: 'Resgate Banho (login próprio)', ic: '🚿', url: BASE + 'resgate-banho/', pode: p => p.admin || /GERENTE|LIDER|CAIXA/.test(base(p)) }
   ];
   let CFG = { app: '', nome: 'App', servidor: '' };
   // Fechamento de Caixa: só aparece para quem o gerente liberou no app (lista de códigos do servidor do Fechamento, guardada no aparelho)
@@ -217,7 +220,7 @@
   }
 
   window.LU = {
-    versao: '1.4.0',
+    versao: '1.6.0', fechamento: FECHAMENTO_URL,
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
@@ -262,6 +265,8 @@
   (function () { const c = document.createElement('script'); c.src = BASE + 'parciais-venda/atualiza.js?d=' + new Date().toISOString().slice(0, 10); document.head.appendChild(c); })();
   // 1.4.0: chat dentro de qualquer app (some para os perfis em que o gerente escondeu o Chat)
   if (window.self === window.top) (function () { const c = document.createElement('script'); c.src = BASE + 'parciais-venda/chat-botao.js?d=' + new Date().toISOString().slice(0, 10); c.onload = () => { if (window.PCHAT) PCHAT.inicia({ quem: () => { const s = ler(); return s && s.tok && !s.trocar && !document.querySelector('.lu-fundo') && appsOcultos(s).indexOf('chat') < 0 ? s.pessoa.codigo + '|' + s.tok : document.querySelector('.lu-fundo') && s && s.tok && document.getElementById('pcj') ? s.pessoa.codigo + '|' + s.tok : ''; } }); }; document.head.appendChild(c); })();
+  // 1.6.0: acesso mudou na central: busca os dados da pessoa ao abrir (no máximo a cada 10 min), sem encerrar a sessão se falhar
+  setTimeout(async () => { try { const s = ler(); if (!s || !s.tok || !CFG.servidor || Date.now() - (s.vistoEm || 0) < 600000) return; const j = await chamar('luSessao', { tok: s.tok }), n = ler(); if (n && n.tok === s.tok && j && j.pessoa) { n.pessoa = j.pessoa; n.vistoEm = Date.now(); gravar(n); } } catch (e) { } }, 3500);
   // outro app deste aparelho saiu ou entrou: acompanha
   window.addEventListener('storage', e => { if (e.key === CHAVE && CFG.app && typeof CFG.aoMudar === 'function') CFG.aoMudar(ler()); });
 })();

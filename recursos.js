@@ -29,6 +29,8 @@ const REC_GRUPOS=[
  ['📦 Estoque',[
   ['setores','Setor 1 e pista: saldo separado, transferências com quem fez, o que levar e melhor horário',true],
   ['setDias','Dias de venda que a pista deve aguentar (para a lista do que levar)',2,'num',1,15]]],
+ ['👥 Usuários dos apps',[
+  ['central','Central de usuários: o acesso de cada pessoa a cada app é definido aqui, no Parciais (desligado: volta a valer só a função)',true]]],
  ['🧭 Menus e avisos',[
   ['gestao','Menu "Escala e metas" embaixo (gerente, administrador e líder de caixa)',true],
   ['trocaMenu','Menu "Troca de Óleo" embaixo: O.S. feitas e excluídas, ranking dos trocadores, clientes, pós-venda e mais usados (líder, triagem, gerente e administrador)',true],
@@ -61,7 +63,7 @@ function cardAppUso(dis){ const P=pessoasPosto(ED).filter(k=>String(k.cod).toLow
    ${c?`<div data-auform="${esc(c)}"><label class="ck" style="display:block;margin:6px 0"><input type="checkbox" id="auOn" ${a?'checked':''} ${dis}> <b>Usar regra própria para esta pessoa</b></label>
     <label class="f" style="max-width:380px">No Parciais ela pode<select id="auM" ${dis}><option value="editar" ${!a||a.modo!=='ver'?'selected':''}>Editar (conforme o perfil dela)</option><option value="ver" ${a&&a.modo==='ver'?'selected':''}>Só visualizar (anotações e chat continuam)</option></select></label>
     <div class="grid2"><div><b class="small">Menus do Parciais</b>${MENUS_PESSOA().map(([id,n])=>`<label class="ck" style="display:block;padding:2px 0"><input type="checkbox" data-aum="${id}" ${mn.includes(id)?'':'checked'} ${dis}> ${esc(n)}</label>`).join('')}</div>
-    <div><b class="small">Apps no menu ▦ Apps</b>${APPS_LU.filter(x=>x[0]!=='parciais').concat([['fechamento','💰 Conferência de Caixas'],['pdvfechamento','🧮 PDV Fechamento'],['banho','🚿 Resgate Banho']]).map(([id,n])=>`<label class="ck" style="display:block;padding:2px 0"><input type="checkbox" data-aua="${id}" ${oc.includes(id)?'':'checked'} ${dis}> ${esc(n)}</label>`).join('')}<p class="small muted">Isto mostra ou esconde o app no menu. Quem pode editar dentro da Conferência de Caixas continua em Configurações daquele app.</p></div></div></div>`:''}
+    <div><b class="small">Apps no menu ▦ Apps</b>${APPS_LU.filter(x=>x[0]!=='parciais').concat([['fechamento','💰 Conferência de Caixas'],['pdvfechamento','🧮 PDV Fechamento'],['banho','🚿 Resgate Banho']]).map(([id,n])=>`<label class="ck" style="display:block;padding:2px 0"><input type="checkbox" data-aua="${id}" ${oc.includes(id)?'':'checked'} ${dis}> ${esc(n)}</label>`).join('')}<p class="small muted">Isto mostra ou esconde o app no menu. Para liberar ou bloquear o app de verdade, use a Central de usuários, no começo dos Ajustes.</p></div></div></div>`:''}
    <p class="small">${quem.length?'Com regra própria: '+quem.map(k=>esc(nomeKc(k))).join(', '):'Ninguém com regra própria ainda.'}</p></div>` }
 function perfilOcultos(k){ if(!k) return ''; const f=semAc(k.funcao||''); return k.papel==='gerente'?'':/TRIAGEM/.test(f)?'triagem':/^LIDER$/.test(f)?'lider':'f:'+f }
 function lerRecursos(el){ if(el.querySelector('[data-rec]')){ const R={...(ED.rec||{})}; $$('[data-rec]',el).forEach(i=>{ const k=i.dataset.rec; R[k]=i.type==='checkbox'?i.checked:i.type==='number'?Math.max(+i.min,Math.min(+i.max,parseFloat(i.value)||REC_DEF[k])):i.value }); ED.rec=R }
@@ -100,8 +102,8 @@ async function senhaFacil(){ if(LU.sessao()?.trocar) return LU.trocarObrigatorio
 
 /* ---------- 2.60.0: senha inicial para quem ainda não tem ---------- */
 const semSenha=x=>!x.temSenha&&!x.bloqueado&&x.colAtivo&&x.papel!=='gerente'&&!/@/.test(x.codigo);
-async function senhaInicial(L){ const P=L.filter(semSenha).sort((a,b)=>a.nome.localeCompare(b.nome));
-  const r=await dialogo(`<h3>🔑 Senha inicial para quem não tem</h3><p class="small">A mesma senha vale para as pessoas marcadas. No 1º acesso cada uma é obrigada a criar a sua. Quem não entrar no prazo perde a senha inicial.</p><p class="small" style="color:var(--bad)">Até a pessoa trocar, quem souber a senha inicial entra no lugar dela. Peça para todos entrarem logo.</p>
+async function senhaInicial(L,tit){ const P=L.filter(semSenha).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const r=await dialogo(`<h3>🔑 Senha inicial${tit?': '+esc(tit):' para quem não tem'}</h3><p class="small">A mesma senha vale para as pessoas marcadas. No 1º acesso cada uma é obrigada a criar a sua. Quem não entrar no prazo perde a senha inicial.</p><p class="small" style="color:var(--bad)">Até a pessoa trocar, quem souber a senha inicial entra no lugar dela. Peça para todos entrarem logo.</p>
     <div class="grid2"><label class="f">Senha inicial (4 ou mais)<input id="siS" autocomplete="off"></label><label class="f">Vale por quantos dias<input id="siD" type="number" min="1" max="30" value="7"></label></div>
     <label class="ck"><input type="checkbox" id="siT" checked> <b>Todos (${P.length})</b></label><div style="max-height:38vh;overflow:auto">${P.map(x=>`<label class="ck" style="display:block"><input type="checkbox" data-si="${esc(x.codigo)}" checked> ${esc(x.codigo)} · ${esc(x.nome)} <span class="small muted">${esc(x.funcao||'')}</span></label>`).join('')}</div>`,
     [{t:'Cancelar',cls:'alt',v:null},{t:'Definir senha inicial',cls:'orange',ler:d=>({s:$('#siS',d).value.trim(),d:+$('#siD',d).value||7,c:$$('[data-si]',d).filter(i=>i.checked).map(i=>i.dataset.si)})}],d=>{ $('#siT',d).onchange=e=>$$('[data-si]',d).forEach(i=>i.checked=e.target.checked) });
