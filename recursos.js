@@ -37,6 +37,8 @@ const REC_GRUPOS=[
   ['parcRk','Ranking de parciais anexadas e não anexadas no Início, abaixo dos preços (líderes, triagem, líder de caixa e gerente)',true],
   ['envOutros','Gerente, triagem e líder de caixa aparecem em "Quem está enviando" (a venda continua do líder de plantão)',true],
   ['envMenor','Avisar antes de salvar um relatório com menos venda que o anterior do mesmo dia',true],
+  ['distribui','Anexar aceita relatórios de todos os apps e manda para o app certo (menos o Banho)',true],
+  ['emoMeta','Imagem da parcial: dois emojis só quando bater a meta do dia (desligado: volta à projeção)',true],
   ['relAnexos','Cada relatório aceita anexos próprios',true]]],
  ['📦 Estoque',[
   ['setores','Setor 1 e pista: saldo separado, transferências com quem fez, o que levar e melhor horário',true],

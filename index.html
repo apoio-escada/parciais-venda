@@ -12,11 +12,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="login-unico.js?v=1.7.0"></script>
-<script src="recursos.js?v=2.70.0"></script>
+<script src="recursos.js?v=2.71.0"></script>
 <script src="parcfalta.js?v=2.70.0"></script>
 <script src="parcrank.js?v=2.70.0"></script>
+<script src="clientes-b2.js?v=1.0.0"></script>
+<script src="distribui.js?v=2.71.0"></script>
 <script src="metasup.js?v=2.69.0"></script>
-<script src="central.js?v=2.70.1"></script>
+<script src="central.js?v=2.71.0"></script>
 <script src="setor.js?v=2.66.0"></script>
 <style>
 :root{
@@ -493,7 +495,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='29/12/2026'; const VERSAO='2.70.1';
+window.APP_DATA='29/12/2026'; const VERSAO='2.71.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1379,7 +1381,7 @@ const BLOCOS_VIS=[['mural','📣 Mural do posto (campanhas, avisos, rankings)'],
 /* 2.23.0: cada perfil (líder, triagem e cada função cadastrada: frentista, caixa, promotor, RH…) tem a sua lista */
 const perfisVis=cfg=>[['lider','⭐ Líder'],['triagem','📦 Triagem'],['f:AUDITORIA','🔎 Auditoria (escritório)'],['f:FINANCEIRO','💵 Financeiro (escritório)'],...funcoesCfg(cfg).filter(f=>!f.oculta&&!/^(LIDER|TRIAGEM|GERENTE|AUDITORIA|FINANCEIRO)$/.test(semAc(f.nome))).map(f=>['f:'+semAc(f.nome),f.nome])];
 const perfilVis=cfg=>{ if(S.eu?.admin||S.eu?.papel==='gerente'||S.mode!=='api') return ''; if(S.eu?.papel==='lider') return 'lider'; if(S.eu?.papel==='triagem') return 'triagem'; const fn=S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||''; return fn?'f:'+semAc(fn):'pista' };
-/* 2.70.1: ver ou não a venda dos colegas, por pessoa (Central de usuários; vale também no PDV Fechamento). O servidor já não manda a venda dos outros para quem não vê */
+/* 2.71.0: ver ou não a venda dos colegas, por pessoa (Central de usuários; vale também no PDV Fechamento). O servidor já não manda a venda dos outros para quem não vê */
 const verColega=cfg=>{ if(S.eu?.papel!=='pista') return undefined; const v=(cfg?.verColega||{})[String(S.eu?.codigo||'').toLowerCase()]; return v===undefined&&/caixa/i.test(S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||'')?false:v };
 const veVenda=(cfg,vd)=>naEquipe(cfg,vd)&&(verColega(cfg)!==false||String(vd).toLowerCase()===String(S.eu?.codigo||'').toLowerCase());
 const podeVer=(cfg,id)=>{ const vc=verColega(cfg); if(vc===false&&['destaques','rank','lider','mvEquipes','mvComparar'].includes(id)) return false; if(vc===true&&['rank','listaMV'].includes(id)) return true; const p=perfilVis(cfg); if(!p) return true; const O=cfg?.blocosOcultos||{}; return !((O[p]??O.pista)||[]).includes(id) };
@@ -1623,6 +1625,7 @@ const fontes=()=>!document.fonts?Promise.resolve():Promise.race([Promise.all(['7
 function caber(g,txt,maxW,peso,tam){ let t=tam; do{ g.font=`${peso} ${t}px ${FONT}`; if(g.measureText(txt).width<=maxW) break; t--; }while(t>12); }
 function imgParcial(cfg,posto,data,p){ const v=calc(cfg,p.itens).v; const fim=(p.tipo==='fech'&&p.turno===cfg.fechamentos.length-1)?1440:hmin(p.h);
   const modo=cfg.imgProj==='nao'?'nao':'emoji', emoD=!!cfg.imgEmojiDia, ac=fim<1440&&modo!=='nao', emo=ac&&modo==='emoji';
+  const eM=rec('emoMeta',cfg);
   const W=1080, X=emo?[18,290,480,680,850,970,1062]:ac?[18,290,470,660,820,940,1062]:emoD?[18,300,500,700,880,1062]:[18,330,540,760,960,1062], NX=X.length-1, RH=50;
   const EMOF='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif', emoP=p=>p>=1.3?'🚀🎆':p>=1.2?'🚀🚀':p>=1.1?'🏆🚀':p>=1?'😎🚀':p>=.9?'💪😃':p>=.7?'😬':'😰🆘';
   const celEmo=(x0,x1,y,em,{bg,centro=true}={})=>{ if(bg){g.fillStyle=bg;g.fillRect(x0,y,x1-x0,RH)} g.strokeStyle='#5c5c5c';g.lineWidth=1.5;g.strokeRect(x0,y,x1-x0,RH); g.font=`${centro?30:24}px ${EMOF}`; g.textAlign=centro?'center':'left'; g.textBaseline='middle'; g.fillText(em,centro?(x0+x1)/2:x0+8,y+RH/2+1) }; const comb=grupo(cfg,'comb'), mix=grupo(cfg,'mix');
@@ -1637,8 +1640,9 @@ function imgParcial(cfg,posto,data,p){ const v=calc(cfg,p.itens).v; const fim=(p
   const lin=(nome,r,m,un,bg,cor,ma)=>{ const pc=ma?r/ma:0; cel(X[0],X[1],y,nome,{bg,cor,al:'left'}); cel(X[1],X[2],y,un==='L'?fmtL(r):fmtR(r),{bg,cor}); cel(X[2],X[3],y,un==='L'?fmtL(m):fmtR(m),{bg,cor});
     const df=r-m, forte=cor==='#fff'; cel(X[3],X[4],y,(df<0?'-':'')+(un==='L'?fmtL(Math.abs(df)):fmtR(Math.abs(df))),{bg:df>=0?'#C9EFC6':bg,cor:df>=0?'#0B7A24':forte?'#fff':'#E0201B'});
     cel(X[4],X[5],y,fmtP(pc),{bg:pc>=1?'#C9EFC6':pc>=.9?'#FFE2A8':'#FFD0CC',cor:pc>=1?'#0B7A24':pc>=.9?'#9A5B00':'#C01712'});
-    if(emoD&&ma){ g.font=`24px ${EMOF}`; g.textAlign='left'; g.textBaseline='middle'; g.fillText(emoP(pc),X[4]+6,y+RH/2+1) }
-    if(emo){ const pp=pjI(nome,r,m); celEmo(X[5],X[6],y,pp==null?'':emoP(pp),{bg:pp==null?'#fff':pp>=1?'#C9EFC6':pp>=.9?'#FFE2A8':'#FFD0CC'}) }
+    if(emoD&&ma){ g.font=`24px ${EMOF}`; g.textAlign='left'; g.textBaseline='middle'; g.fillText(eM?emoParc(pc,pjI(nome,r,m)):emoP(pc),X[4]+6,y+RH/2+1) }
+    if(emo&&eM){ const pp=pjI(nome,r,m); celEmo(X[5],X[6],y,ma?emoParc(pc,pp):'',{bg:ma?emoCorP(pc,pp):'#fff'}) }
+    else if(emo){ const pp=pjI(nome,r,m); celEmo(X[5],X[6],y,pp==null?'':emoP(pp),{bg:pp==null?'#fff':pp>=1?'#C9EFC6':pp>=.9?'#FFE2A8':'#FFD0CC'}) }
     else if(ac){ const pp=pjI(nome,r,m); cel(X[5],X[6],y,pp==null?'–':fmtP(pp),{bg:pp==null?'#fff':pp>=1?'#C9EFC6':pp>=.9?'#FFE2A8':'#FFD0CC',cor:pp==null?'#111':pp>=1?'#0B7A24':pp>=.9?'#9A5B00':'#C01712'}) } y+=RH };
   const shN={}; comb.concat(mix).forEach(c=>shN[c.nome]=share(posto,c.id,fim)); shN['Combustíveis']=metaG(cfg,'comb')?metaG(cfg,'comb',c=>share(posto,c.id,fim))/metaG(cfg,'comb'):0; shN['Mix Produtos']=metaG(cfg,'mix')?metaG(cfg,'mix',c=>share(posto,c.id,fim))/metaG(cfg,'mix'):0;
   function pjI(nome,r,m){ const sh=shN[nome]; return m&&sh>0.02?(r||0)/sh/m:null }
@@ -1652,8 +1656,10 @@ function imgParcial(cfg,posto,data,p){ const v=calc(cfg,p.itens).v; const fim=(p
     [[X[2],xm,'GASOLINA COMUM','#3A6FD8'],[xm,X[NX],'GASOLINA DURAMAIS','#0DA537']].forEach(([a,b,t,bg])=>{g.fillStyle=bg;g.fillRect(a,y,b-a,70);g.strokeRect(a,y,b-a,70);g.fillStyle='#fff';caber(g,t,b-a-20,700,28);g.textAlign='left';g.fillText(t,a+10,y+36)});
     const yy=y+70; [[X[2],xm,fmtN(c1,2)],[xm,X[NX],fmtN(c2,2)]].forEach(([a,b,t])=>{g.fillStyle='#fff';g.fillRect(a,yy,b-a,sv);g.strokeRect(a,yy,b-a,sv);g.fillStyle='#111';g.font=`700 30px ${FONT}`;g.textAlign='left';g.fillText(t,a+10,yy+sv/2)});
     g.fillStyle='#C8561B';g.fillRect(X[2],yy+sv,X[NX]-X[2],R0);g.strokeRect(X[2],yy+sv,X[NX]-X[2],R0);g.fillStyle='#fff';g.font=`700 34px ${FONT}`;g.textAlign='center';g.fillText(fmtN(pc*100,2)+'%',(X[2]+X[NX])/2,yy+sv+R0/2);g.textAlign='left'; y+=170; }
-  g.fillStyle='#777';g.font=`500 20px ${FONT}`;g.textAlign='left';g.textBaseline='alphabetic';g.fillText(`${p.obs?'Obs: '+p.obs+' · ':''}Relatório B2Click ${p.fonte==='pdf'?'(PDF)':'(planilha)'} · % = realizado ÷ meta do dia inteiro${ac?(emo?' · última coluna = onde o dia termina no ritmo do posto':' · % proj. = onde o dia termina no ritmo do posto'):''}`,X[0],(emo||emoD)?H-42:H-14);
-  if(emo||emoD){ g.font=`500 19px ${FONT}`; g.fillText('🚀🎆 130%+ · 🚀🚀 120–129% · 🏆🚀 110–119% · 😎🚀 100–109% · 💪😃 90–99% · 😬 70–89% · 😰🆘 menos de 70%',X[0],H-14) }
+  g.fillStyle='#777';g.font=`500 20px ${FONT}`;g.textAlign='left';g.textBaseline='alphabetic';{ const nt=`${p.obs?'Obs: '+p.obs+' · ':''}Relatório B2Click ${p.fonte==='pdf'?'(PDF)':'(planilha)'} · % = realizado ÷ meta do dia inteiro${ac?(emo&&eM?' · 2 emojis = bateu a meta do dia · 1 emoji = ritmo até agora'
+    :emo?' · última coluna = onde o dia termina no ritmo do posto':' · % proj. = onde o dia termina no ritmo do posto'):''}`; caber(g,nt,W-36,500,20); g.fillText(nt,X[0],(emo||emoD)?H-42:H-14) }
+  if((emo||emoD)&&eM){ caber(g,EMO_LEG,W-36,500,19); g.fillText(EMO_LEG,X[0],H-14) }
+  else if(emo||emoD){ g.font=`500 19px ${FONT}`; g.fillText('🚀🎆 130%+ · 🚀🚀 120–129% · 🏆🚀 110–119% · 😎🚀 100–109% · 💪😃 90–99% · 😬 70–89% · 😰🆘 menos de 70%',X[0],H-14) }
   return cv }
 function imgTabela(titulo,sub,cols,linhas){ /* cols:[{t,w}] linhas:[{cel:[[txt,txt2,cor]],tipo}] */
   const W=Math.max(1080,cols.reduce((a,c)=>a+c.w,0)+36), RH=62, H=140+RH*(linhas.length+1)+40; const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
@@ -1992,9 +1998,9 @@ async function vAjustes(){ const el=$('#v-ajustes'); const ro=!S.canEdit; if(S.m
   h+=`<div class="card"><h3 style="margin:0 0 4px">🎬 Abertura ao entrar</h3><p class="small muted">A marca + PICHILAU aparece na frente e afunda até o fundo. Vale para todos deste posto a partir da próxima entrada. 0 = sem abertura.</p>
     <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><span class="small muted" style="flex-basis:100%">Vale para todos os apps: 0 desliga a abertura; nos outros apps ela dura no máximo 2,4 segundos.</span><label class="f" style="margin:0;max-width:220px">Duração (segundos)<input type="number" id="ajIntroSeg" min="0" max="15" step="0.5" value="${ED.introSeg??5}"></label><button class="btn alt sm" id="ajIntroVer" type="button">▶ Ver agora</button></div></div>`;
   h+=`<div class="card"><h3 style="margin:0 0 4px">🖼 Imagem da parcial (WhatsApp)</h3><p class="small muted">Última coluna da imagem durante o dia (no fechamento ela não aparece).</p>
-    <div class="grid2"><label class="f">Última coluna<select id="ajImgProj"><option value="emoji" ${ED.imgProj!=='nao'?'selected':''}>Emojis da projeção (sem título, até 2 emojis)</option><option value="nao" ${ED.imgProj==='nao'?'selected':''}>Não mostrar (só a % da meta do dia)</option></select></label>
+    <div class="grid2"><label class="f">Última coluna<select id="ajImgProj"><option value="emoji" ${ED.imgProj!=='nao'?'selected':''}>Emojis (2 só quando bater a meta do dia)</option><option value="nao" ${ED.imgProj==='nao'?'selected':''}>Não mostrar (só a % da meta do dia)</option></select></label>
     <label class="ck" style="align-self:end;margin-bottom:10px"><input type="checkbox" id="ajImgEmoDia" ${ED.imgEmojiDia?'checked':''}> Emoji também na coluna "% META DIA"</label></div>
-    <p class="small muted">Emojis: 🚀🎆 130%+ · 🚀🚀 120–129% · 🏆🚀 110–119% · 😎🚀 100–109% · 💪😃 90–99% · 😬 70–89% · 😰🆘 menos de 70%. Salve em "Salvar alterações".</p></div>`;
+    <p class="small muted">${rec('emoMeta',ED)?EMO_LEG+'. Para voltar à regra antiga, desligue em Recursos. Salve em "Salvar alterações".':`Emojis: 🚀🎆 130%+ · 🚀🚀 120–129% · 🏆🚀 110–119% · 😎🚀 100–109% · 💪😃 90–99% · 😬 70–89% · 😰🆘 menos de 70%. Salve em "Salvar alterações".`}</p></div>`;
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Horários de fechamento</h3>${aplicar('fechamentos')}</div><p class="small muted">Relatório nesses horários fecha o turno do líder. Os outros são acompanhamento.</p>
    <div class="row">${ED.fechamentos.map((f,i)=>`<input type="time" data-fe="${i}" value="${f}" ${dis} style="padding:9px;border:1.5px solid var(--line);border-radius:9px;background:var(--card)">`).join('')}${ro?'':'<button class="btn alt sm" id="feMais">+ horário</button>'+(ED.fechamentos.length>1?'<button class="btn alt sm" id="feMenos">− último</button>':'')}</div></div>`;
   h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Líderes</h3>${aplicar('lideres')}</div><label class="ck" style="margin:6px 0"><input type="checkbox" id="lPorH" ${ED.vendaPorHorario?'checked':''} ${dis}> <b>Venda e meta do líder pelo horário do plantão</b></label>
@@ -2509,11 +2515,12 @@ function notasRender(){ const a=$('#notas'); if(!a) return; const L=notasLer(), 
 /* ---------- anexar: um botão para qualquer arquivo ---------- */
 async function anexarArquivos(fs){ const box=$('#lido'); const img=f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
   if(fs.every(img)) return cbFotos(fs);
-  const f=fs.find(x=>!img(x)); if(fs.length>1) toast('Lendo só '+f.name+' (fotos podem ir várias de uma vez)');
+  const f=fs.find(x=>!img(x)), docs=fs.filter(x=>!img(x)); if(docs.length>1&&distOn()){ box.innerHTML='<p class="muted">Vendo que arquivos são…</p>'; const T=[]; for(const x of docs) T.push(await distTipo(x).catch(()=>null)); const a=T[0]; if(a&&a.t!=='clientes'){ const iguais=docs.filter((_,i)=>T[i]&&T[i].t===a.t); if(iguais.length<docs.length) toast('Os outros arquivos são de outro app: anexe depois'); return distManda(a,iguais) } }
+  if(fs.length>1) toast('Lendo só '+f.name+' (fotos podem ir várias de uma vez)');
   box.innerHTML='<p class="muted">Vendo que arquivo é…</p>';
   try{ const t=await tipoArquivo(f); await tratarArquivo(t,f) }catch(err){ box.innerHTML=`<div class="aviso bad">${esc(err.message||'Não consegui ler este arquivo.')}</div>`; escolherTipo(f,true) } }
-async function tipoArquivo(f){ const n=f.name.toLowerCase();
-  if(/\.xml$/.test(n)||/xml/.test(f.type)){ const nf=lerXmlNFe(await f.text()); return nf?{t:'nfe',nf}:{t:'?'} }
+async function tipoArquivo(f){ const n=f.name.toLowerCase(); if(distOn()){ const d=await distTipo(f); if(d) return d }
+  if(/\.xml$/.test(n)||/\/xml$/.test(f.type)){ const nf=lerXmlNFe(await f.text()); return nf?{t:'nfe',nf}:{t:'?'} }
   if(/\.pdf$/.test(n)||f.type==='application/pdf') return {t:'b2'};
   if(/\.(xlsx|xls|csv|ods)$/.test(n)){ if(!(await garantirLib('xlsx'))) throw new Error('O leitor de planilha não carregou. Confira a internet.');
     const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'}), rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
@@ -2527,13 +2534,14 @@ async function tipoArquivo(f){ const n=f.name.toLowerCase();
     try{ const R=lerXLSX(new Uint8Array(await f.arrayBuffer()),XLSX); if(R.tipo==='vend'||Object.keys(R.postos||{}).length) return {t:'b2'} }catch{}
     return {t:'?'} }
   return {t:'?'} }
-const TIPOS_ARQ=[['b2','Relatório de vendas do B2Click (geral ou por vendedor)'],['estoque','Relatório de estoque (os dois setores juntos)'],['setor','Estoque só do Setor 1 ou do Setor 2, ou transferência'],['sugestao','Sugestão de compra do B2Click'],['metas','Planilha do gerente (metas, colaboradores, escala)'],['contagem','Contagem de estoque (planilha)'],['anexo','Pedido de compra, nota ou outro anexo de uma compra']];
-function escolherTipo(f,depoisErro){ const box=$('#lido'); box.insertAdjacentHTML('beforeend',`<div class="card"><h3>${depoisErro?'Escolha o tipo':'Que arquivo é este?'}</h3><p class="small muted">${esc(f.name)}</p>${TIPOS_ARQ.map(([k,t])=>`<button class="btn alt sm" data-ta="${k}" style="margin:0 6px 6px 0">${esc(t)}</button>`).join('')}</div>`);
+const TIPOS_ARQ0=[['b2','Relatório de vendas do B2Click (geral ou por vendedor)'],['estoque','Relatório de estoque (os dois setores juntos)'],['setor','Estoque só do Setor 1 ou do Setor 2, ou transferência'],['sugestao','Sugestão de compra do B2Click'],['metas','Planilha do gerente (metas, colaboradores, escala)'],['contagem','Contagem de estoque (planilha)'],['anexo','Pedido de compra, nota ou outro anexo de uma compra']];
+function escolherTipo(f,depoisErro){ const TIPOS_ARQ=distOn()?[...TIPOS_ARQ0,...DIST_SET.flatMap(x=>x[1])]:TIPOS_ARQ0; const box=$('#lido'); box.insertAdjacentHTML('beforeend',`<div class="card"><h3>${depoisErro?'Escolha o tipo':'Que arquivo é este?'}</h3><p class="small muted">${esc(f.name)}</p>${TIPOS_ARQ.map(([k,t])=>`<button class="btn alt sm" data-ta="${k}" style="margin:0 6px 6px 0">${esc(t)}</button>`).join('')}</div>`);
   $$('[data-ta]',box).forEach(b=>b.onclick=async()=>{ box.innerHTML='<p class="muted">Lendo…</p>'; try{ await tratarArquivo({t:b.dataset.ta},f) }catch(err){ box.innerHTML=`<div class="aviso bad">${esc(err.message||'Não consegui ler.')}</div>` } }) }
 async function entregarArquivo(hash,sel,f){ if(location.hash!==hash) location.hash=hash; else rota();
   for(let i=0;i<48;i++){ await new Promise(r=>setTimeout(r,250)); const inp=$(sel); if(inp){ const dt=new DataTransfer(); dt.items.add(f); inp.files=dt.files; inp.dispatchEvent(new Event('change',{bubbles:true})); return true } }
   toast('Não achei onde colocar este arquivo: seu login pode não ter acesso a essa parte.'); return false }
 async function tratarArquivo(t,f){ const box=$('#lido'), cfg=cfgDe(S.posto);
+  if(DIST[t.t]) return distManda(t,t.fs||f);
   if(t.t==='b2') return lerArquivo(f);
   if(t.t==='?'){ box.innerHTML=''; return escolherTipo(f) }
   if(t.t==='nfe') return mostrarNFe(f,t.nf);
@@ -2561,7 +2569,7 @@ async function anexoCompra(f,nf){ const box=$('#lido'), cfg=cfgDe(S.posto); if(S
 function mostrarNFe(f,nf){ const box=$('#lido');
   box.innerHTML=`<div class="aviso ok">NF-e ${esc(nf.numero)} de ${esc(nf.fornecedor)} · ${dataBR(nf.emissao)} · ${nf.itens.length} item(ns) · R$ ${fmtN(nf.valor,2)}</div>
   <div class="card"><div class="scroll"><table class="t small"><thead><tr><th>Produto</th><th>EAN</th><th>Qtd</th><th>Total</th></tr></thead><tbody>${nf.itens.map(i=>`<tr><td>${esc(i.n)}</td><td>${esc(i.ean&&i.ean!=='SEM GTIN'?i.ean:'–')}</td><td>${fmtN(i.q,i.q%1?3:0)} ${esc(i.un)}</td><td>R$ ${fmtN(i.v,2)}</td></tr>`).join('')}</tbody></table></div>
-  <button class="btn sm" id="nfRec" style="margin-top:8px">📦 Conferir o recebimento com o código de barras</button></div>`;
+  <button class="btn sm" id="nfRec" style="margin-top:8px">📦 Conferir o recebimento com o código de barras</button>${distOn()?'<button class="btn alt sm" id="nfRc" style="margin:8px 0 0 6px">📑 Nota emitida por nós: mandar para a Recolha</button>':''}</div>`; if($('#nfRc')) $('#nfRc').onclick=()=>distManda({t:'recolha'},f);
   $('#nfRec').onclick=()=>{ S.nfPend={nf,files:S.nfPend?.files||[f]}; S.cb={modo:'recebimento',itens:{},ref:'NF-e '+nf.numero+' – '+nf.fornecedor,esperado:nf.itens.filter(i=>i.ean&&i.ean!=='SEM GTIN').map(i=>({cod:i.ean,n:i.n,q:i.q}))}; cbSalvar(); cbTela() };
   anexoCompra(f,nf) }
 
@@ -4151,8 +4159,8 @@ const SETORES_ANX=[['📊 Vendas',[['b2','Parcial: relatório de produtos do B2C
 function vEnviar(){ const el=$('#v-enviar');
   if(!Object.keys(S.cfgs).length){ el.innerHTML=`<div class="card vazio"><h3>Cadastre o posto primeiro</h3><a class="btn" href="#ajustes">Abrir ajustes</a></div>`; return }
   el.innerHTML=`<h2>Anexar / Parciais</h2><div class="anx">
-  <aside class="anx-lado card"><a class="anx-op" href="#parciais" style="display:block;font-weight:700">🕒 Parciais registradas</a>${SETORES_ANX.map(([s,ops])=>`<div class="anx-set"><div class="anx-st">${s}</div>${ops.map(([k,t])=>`<button class="anx-op" data-ax="${k}">${esc(t)}</button>`).join('')}</div>`).join('')}</aside>
-  <div class="anx-main"><label class="drop" tabindex="0" id="dropArq">📎 Anexar qualquer arquivo<span class="small" style="font-weight:500">Solte aqui ou toque para escolher. O app reconhece o tipo; se preferir, escolha ao lado o que é.</span><input type="file" id="arq" multiple></label>
+  <aside class="anx-lado card"><a class="anx-op" href="#parciais" style="display:block;font-weight:700">🕒 Parciais registradas</a>${[...SETORES_ANX,...(distOn()?DIST_SET:[])].map(([s,ops])=>`<div class="anx-set"><div class="anx-st">${s}</div>${ops.map(([k,t])=>`<button class="anx-op" data-ax="${k}">${esc(t)}</button>`).join('')}</div>`).join('')}</aside>
+  <div class="anx-main"><label class="drop" tabindex="0" id="dropArq">📎 Anexar qualquer arquivo<span class="small" style="font-weight:500">Solte aqui ou toque para escolher. ${distOn()?'O app reconhece o relatório e manda para o app certo':'O app reconhece o tipo'}; se preferir, escolha ao lado o que é.</span><input type="file" id="arq" multiple></label>
   <div class="row" style="margin-top:8px"><button class="btn alt sm" id="anxCam">📷 Ler código de barras</button></div><input type="file" id="arqT" hidden><div id="lido"></div><div id="anxPos"></div><div id="anxHist"></div></div></div>`;
   histAnexos();
   $('#arq').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; S.ultArq=fs.map(f=>f.name).join(', '); if(fs.length) await anexarArquivos(fs) };
