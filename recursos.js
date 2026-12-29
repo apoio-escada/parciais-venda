@@ -33,6 +33,8 @@ const REC_GRUPOS=[
   ['pfHora','Hora do lembrete','10:23','hora'],
   ['pfTol','Avisar quando a diferença passar de (litros ou R$)',20,'num',1,1000],
   ['pfJust','Gerente e líder de caixa podem justificar a diferença entre colaboradores e posto (o lembrete some)',true],
+  ['pfLancou','No aviso da parcial que o líder não enviou, mostrar quem lançou depois e a que horas',true],
+  ['parcRk','Ranking de parciais anexadas e não anexadas no Início, abaixo dos preços (líderes, triagem, líder de caixa e gerente)',true],
   ['envOutros','Gerente, triagem e líder de caixa aparecem em "Quem está enviando" (a venda continua do líder de plantão)',true],
   ['envMenor','Avisar antes de salvar um relatório com menos venda que o anterior do mesmo dia',true],
   ['relAnexos','Cada relatório aceita anexos próprios',true]]],
