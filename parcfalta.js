@@ -22,3 +22,19 @@ async function pfHora(){ if(S._pfRoda) return; const cfg=cfgDe(S.posto); if(!cfg
     const r=await dialogo(`<h3>📎 Falta anexar no Parciais</h3>${pfLinhas(L,6)}<p class="small muted">Anexe o quanto antes.${L.some(x=>x.t!=='fech')?' No B2Click: relatório de comissão sobre vendas por vendedor, do dia inteiro.':''}</p>`,[{t:'Depois',cls:'alt',v:null},{t:'Anexar agora',cls:'orange',v:'ir'}]);
     if(r==='ir') location.hash='#enviar' }catch(e){ console.warn('lembrete',e) }finally{ S._pfRoda=0 } }
 function pfIniciar(){ clearInterval(S._pfT); S._pfT=setInterval(pfHora,20000); setTimeout(pfHora,4000) }
+
+/* ---------- 2.68.1: quem envia – além dos líderes: gerente, triagem e líder de caixa (envOutros). A venda continua do líder de plantão pela escala. ---------- */
+function envPessoas(cfg){ if(!rec('envOutros',cfg)) return []; const ok=k=>/gerente|triagem/.test(k.papel||'')||/GERENTE|TRIAGEM/.test(semAc(k.funcao||''))||(/LIDER|CHEFE|SUPERVISOR|ENCARREGAD/.test(semAc(k.funcao||''))&&/CAIXA/.test(semAc(k.funcao||'')));
+  const L=pessoasPosto(cfg).filter(ok).map(k=>({cod:String(k.cod),nome:nomeK(k),fn:k.funcao||''})), e=S.eu, c=String(e?.codigo||'');
+  if(c&&!e.lider&&(souGer()||souLidCx()||e.papel==='triagem')&&!L.some(x=>x.cod.toLowerCase()===c.toLowerCase())) L.push({cod:c,nome:e.nome||c,fn:e.funcao||''});
+  return L.sort((a,b)=>a.nome.localeCompare(b.nome)) }
+function envOpts(cfg){ const L=envPessoas(cfg), li=(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="${esc(l.id)}">${esc(l.nome)}</option>`).join('');
+  return L.length?`<optgroup label="Líderes de pista">${li}</optgroup><optgroup label="Gerente, triagem e líder de caixa">${L.map(x=>`<option value="env:${esc(x.cod)}">${esc(x.nome)}${x.fn?' – '+esc(x.fn):''}</option>`).join('')}</optgroup>`:li }
+/** Quem está logado e não é líder de pista já vem escolhido. */
+function envPadrao(cfg,tipo,h){ const c=String(S.eu?.codigo||'').toLowerCase(), x=c&&!S.eu?.lider&&envPessoas(cfg).find(k=>k.cod.toLowerCase()===c); return x?'env:'+x.cod:liderPadrao(cfg,tipo,h) }
+/** Valor escolhido → {lider, env}. Quem não é líder fica em env; o líder da parcial é o de plantão. null = não escolheu. */
+function envLer(cfg,v,d,h,t){ if(!String(v).startsWith('env:')){ const l=(cfg.lideres||[]).find(x=>x.id===v); return l?{lider:{id:l.id,nome:l.nome}}:null }
+  const x=envPessoas(cfg).find(k=>'env:'+k.cod===v); if(!x) return null; const cm=cfgMes(cfg,d)||cfg, n=t==='a'?turnoDaHora(cm,h):+t; return {lider:liderDaJanela(cm,d,n,n?fimFech(cm,n-1):0,fimFech(cm,n),null),env:{cod:x.cod,nome:x.nome}} }
+/** O relatório é o acumulado do dia: um mais novo não pode ter menos venda que o anterior. true = pode salvar. */
+async function envMenor(cfg,atual,h,itens){ if(!rec('envMenor',cfg)) return true; const s=L=>(L||[]).reduce((a,i)=>a+(+i.v||0),0), novo=s(itens), ant=parciaisOrd(atual).filter(p=>p.h<=h&&s(p.itens)>novo+1).sort((a,b)=>s(b.itens)-s(a.itens))[0]; if(!ant) return true;
+  return !!(await dialogo(`<h3>⚠ Este relatório tem menos venda</h3><p>O das <b>${esc(ant.h)}</b> já tem <b>${fmtR(s(ant.itens))}</b>. Este, das <b>${esc(h)}</b>, tem só <b>${fmtR(novo)}</b>.</p><p>O app usa o último relatório do dia. Se salvar este, a venda dos colaboradores vai diminuir. Confira no B2Click se saiu com todos os vendedores e todos os grupos.</p>`,[{t:'Não salvar',cls:'orange',v:null},{t:'Salvar assim mesmo',cls:'alt',v:1}])) }

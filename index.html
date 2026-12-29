@@ -12,8 +12,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="login-unico.js?v=1.7.0"></script>
-<script src="recursos.js?v=2.68.0"></script>
-<script src="parcfalta.js?v=2.68.0"></script>
+<script src="recursos.js?v=2.68.1"></script>
+<script src="parcfalta.js?v=2.68.1"></script>
 <script src="central.js?v=2.67.1"></script>
 <script src="setor.js?v=2.66.0"></script>
 <style>
@@ -491,7 +491,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='28/12/2026'; const VERSAO='2.68.0';
+window.APP_DATA='29/12/2026'; const VERSAO='2.68.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -912,7 +912,7 @@ function mostrarLidoVend(){ const R=S.lidoV, box=$('#lido'); const cod=R.posto, 
   <div class="card" data-vposto="${esc(cod)}"><h3>Vendas por colaborador: ${esc(cod+' - '+cfg.nome)}</h3>
   <div class="grid3"><label class="f">Data<input type="date" name="data" value="${data}"></label><label class="f">Horário<input type="time" name="hora" value="${hora}"></label>
   <label class="f">Tipo<select name="tipo"><option value="a">Acompanhamento</option>${cfg.fechamentos.map((f,i)=>`<option value="${i}">Fecha turno ${f}</option>`).join('')}</select></label></div>
-  <label class="f">Quem está enviando (líder)<select name="lider"><option value="">Escolha</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select></label>
+  <label class="f">Quem está enviando<select name="lider"><option value="">Escolha</option>${envOpts(cfg)}</select></label>
   ${novos.length?`<div class="aviso">${novos.length} colaborador(es) novo(s). ${S.canEdit?'Ao salvar, entram em Ajustes › Colaboradores para definir função e horário.':'Peça ao responsável para definir função e horário em Ajustes.'}</div>`:''}
   <div class="scroll"><table class="t"><thead><tr><th>Colaborador</th><th>Combustíveis</th><th>Mix</th></tr></thead><tbody>${linhas.map(x=>`<tr><td>${esc(x.x.nome)}<span class="p muted">${esc(colab(cfg,x.vd)?.funcao||'sem função')}</span></td><td>${fmtUc(somaG(cfg,x.v,'comb'),'L')}</td><td>${fmtUc(somaG(cfg,x.v,'mix'),'R$')}</td></tr>`).join('')}</tbody></table></div>
   <div id="vFolga">${htmlFolgas(cfg,data,pv)}</div>
@@ -920,16 +920,16 @@ function mostrarLidoVend(){ const R=S.lidoV, box=$('#lido'); const cod=R.posto, 
   <button class="btn orange" data-vsalvar style="width:100%">Salvar vendas por colaborador</button></div>`;
   const card=box.querySelector('[data-vposto]'), f=n=>card.querySelector(`[name="${n}"]`);
   f('data').addEventListener('change',()=>{ $('#vFolga',card).innerHTML=htmlFolgas(cfg,f('data').value,pv) });
-  f('tipo').value=tipoPadrao(cfg,f('hora').value); f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value);
-  let escolheu=false; f('lider').onchange=()=>{escolheu=true}; f('hora').onchange=()=>{f('tipo').value=tipoPadrao(cfg,f('hora').value); if(!escolheu) f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value)}; tipoTrava(card,cfg,R);
-  card.querySelector('[data-vsalvar]').onclick=async e=>{ const bt=e.currentTarget, d=f('data').value, h=f('hora').value, t=f('tipo').value, lid=(cfg.lideres||[]).find(l=>l.id===f('lider').value);
+  f('tipo').value=tipoPadrao(cfg,f('hora').value); f('lider').value=envPadrao(cfg,f('tipo').value,f('hora').value);
+  let escolheu=false; f('lider').onchange=()=>{escolheu=true}; f('hora').onchange=()=>{f('tipo').value=tipoPadrao(cfg,f('hora').value); if(!escolheu) f('lider').value=envPadrao(cfg,f('tipo').value,f('hora').value)}; tipoTrava(card,cfg,R);
+  card.querySelector('[data-vsalvar]').onclick=async e=>{ const bt=e.currentTarget, d=f('data').value, h=f('hora').value, t=f('tipo').value, qe=envLer(cfg,f('lider').value,d||hojeReal(),h||'00:00',t), lid=qe?.lider;
     if(!d||!h) return toast('Informe data e horário'); if(!lid) return toast('Escolha quem está enviando'); const te=tipoErro(cfg,d,h,t); if(te) return toast(te);
-    const p={h,tipo:t==='a'?'acomp':'fech',turno:t==='a'?null:+t,lider:{id:lid.id,nome:lid.nome},por:meuQuem(),obs:(f('obs')?.value||'').trim(),folgas:lerFolgas(card),em:new Date().toISOString(),itens:its.map(i=>({vd:i.vd,s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100}))};
-    const nomes=Object.fromEntries(Object.entries(R.vend).map(([vd,x])=>[vd,x.nome])); bt.disabled=true; bt.textContent='Salvando…';
+    const p={h,tipo:t==='a'?'acomp':'fech',turno:t==='a'?null:+t,lider:{id:lid.id,nome:lid.nome},...(qe.env?{env:qe.env}:{}),por:qe.env?qe.env.nome:meuQuem(),obs:(f('obs')?.value||'').trim(),folgas:lerFolgas(card),em:new Date().toISOString(),itens:its.map(i=>({vd:i.vd,s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100}))};
+    if(!(await envMenor(cfg,S.vend[cod+'_'+d],h,p.itens))) return; const nomes=Object.fromEntries(Object.entries(R.vend).map(([vd,x])=>[vd,x.nome])); bt.disabled=true; bt.textContent='Salvando…';
     try{ S.vend[cod+'_'+d]=await Store.salvarVend(cod,d,p,nomes);
       // v2.14: a parcial do posto é a soma das vendas dos colaboradores – gera a parcial do mesmo horário se não houver relatório de produtos
       const kp=p.h.replace(':',''); let gerou=false; try{ const dd=S.dias[cod+'_'+d]; const ex=dd?.parciais?.[kp]; if(!ex||ex.fonte==='vend'){ const ag={}; p.itens.forEach(i=>{ const x=ag[i.c]=ag[i.c]||{s:i.s,c:i.c,q:0,v:0}; x.q+=i.q; x.v+=i.v });
-        const itens=Object.values(ag).map(i=>({...i,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100})); S.dias[cod+'_'+d]=await Store.salvarParcial(cod,d,{h:p.h,tipo:p.tipo,turno:p.turno,lider:p.lider,fonte:'vend',em:p.em,por:meuQuem(),obs:'Gerada do relatório de vendas por vendedor'+(p.obs?' – '+p.obs:''),folgas:p.folgas,itens},{},R.setores||{}); montarCurva(cod); gerou=true } }catch{}
+        const itens=Object.values(ag).map(i=>({...i,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100})); S.dias[cod+'_'+d]=await Store.salvarParcial(cod,d,{h:p.h,tipo:p.tipo,turno:p.turno,lider:p.lider,...(p.env?{env:p.env}:{}),fonte:'vend',em:p.em,por:p.por,obs:'Gerada do relatório de vendas por vendedor'+(p.obs?' – '+p.obs:''),folgas:p.folgas,itens},{},R.setores||{}); montarCurva(cod); gerou=true } }catch{}
       if(S.canEdit&&novos.length){ const c=JSON.parse(JSON.stringify(cfg)); c.colaboradores=c.colaboradores||[]; novos.forEach(vd=>c.colaboradores.push({cod:vd,nome:R.vend[vd].nome,funcao:'',ini:'',fim:'',lider:'',ativo:true})); await Store.salvarCfg(c); S.cfgs[cod]=c; ED=null; }
       if(gerou) marcarObrigParcial(cfg); fogDia(cod,d); bt.textContent='Salvo ✓'; toast(gerou?'Vendas por colaborador salvas e parcial do posto gerada':'Vendas por colaborador salvas'); }catch{ bt.disabled=false; bt.textContent='Salvar vendas por colaborador'; toast('Não salvou. Confira a internet.') } };
 }
@@ -1565,7 +1565,7 @@ function mostrarLido(){ const R=S.lido, box=$('#lido'); const data=R.de||R.emiss
     h+=`<div class="card" data-posto="${esc(cod)}"><h3>${esc(cod+' - '+(cfg.nome||p.nome))}</h3>
     <div class="grid3"><label class="f">Data<input type="date" name="data" value="${data}"></label><label class="f">Horário<input type="time" name="hora" value="${hora}"></label>
     <label class="f">Tipo<select name="tipo"><option value="a">Acompanhamento</option>${cfg.fechamentos.map((f,i)=>`<option value="${i}">Fecha turno ${f}</option>`).join('')}</select></label></div>
-    <label class="f">Quem está enviando (líder)<select name="lider"><option value="">Escolha</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select></label>
+    <label class="f">Quem está enviando<select name="lider"><option value="">Escolha</option>${envOpts(cfg)}</select></label>
     <label class="f">Observação (opcional)<input name="obs" maxlength="200" placeholder="Ex.: líder trocou o dia com outro"></label>${R.fonte==='xlsx'?'<p class="small muted" style="margin-top:-4px">A planilha não traz o horário de emissão: confira o horário acima.</p>':''}
     ${semCat.length?`<div class="aviso">Setores sem categoria (não entram na parcial): ${semCat.map(([s,v])=>esc(s+' - '+(R.setores[s]||''))+' '+fmtR(v)).join('; ')}. ${S.canEdit?'Marque em Ajustes › Categorias.':'Avise o responsável.'}</div>`:''}
     <div class="scroll prev">${tabelaParcial(cfg,r.v,fim,hora)}</div>
@@ -1573,24 +1573,24 @@ function mostrarLido(){ const R=S.lido, box=$('#lido'); const data=R.de||R.emiss
   box.innerHTML=h;
   $$('[data-novo]',box).forEach(b=>b.onclick=async()=>{const c=cfgPadrao(b.dataset.novo,b.dataset.nome);await Store.salvarCfg(c);S.cfgs[c.codigo]=c;preencherPostos();toast('Posto cadastrado. Ajuste metas e líderes em Ajustes.');mostrarLido()});
   $$('[data-posto]',box).forEach(card=>{ const cod=card.dataset.posto, cfg=cfgDe(cod); const f=n=>card.querySelector(`[name="${n}"]`);
-    f('tipo').value=tipoPadrao(cfg,f('hora').value); f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value);
+    f('tipo').value=tipoPadrao(cfg,f('hora').value); f('lider').value=envPadrao(cfg,f('tipo').value,f('hora').value);
     const atual=()=>{const t=f('tipo').value, fim=t!=='a'&&+t===cfg.fechamentos.length-1?1440:hmin(f('hora').value); card.querySelector('.prev').innerHTML=tabelaParcial(cfg,calc(cfg,S.lido.postos[cod].itens).v,fim,f('hora').value)};
     let escolheu=false; f('lider').onchange=()=>{escolheu=true};
-    const lp=()=>{ if(!escolheu) f('lider').value=liderPadrao(cfg,f('tipo').value,f('hora').value) };
+    const lp=()=>{ if(!escolheu) f('lider').value=envPadrao(cfg,f('tipo').value,f('hora').value) };
     f('hora').onchange=()=>{f('tipo').value=tipoPadrao(cfg,f('hora').value);lp();atual()};
     f('tipo').onchange=()=>{lp();atual()}; tipoTrava(card,cfg,R);
     card.querySelector('[data-salvar]').onclick=e=>salvarLido(card,cod,e.currentTarget); });
 }
 async function salvarLido(card,cod,bt){ const cfg=cfgDe(cod), R=S.lido, f=n=>card.querySelector(`[name="${n}"]`);
-  const data=f('data').value, h=f('hora').value, tipo=f('tipo').value, lid=(cfg.lideres||[]).find(l=>l.id===f('lider').value);
+  const data=f('data').value, h=f('hora').value, tipo=f('tipo').value, qe=envLer(cfg,f('lider').value,data||hojeReal(),h||'00:00',tipo), lid=qe?.lider;
   if(!data||!h){toast('Informe data e horário');return} if(!lid){toast('Escolha quem está enviando');f('lider').focus();return} /* 2.48.1: aviso só na parcial de PRODUTOS de dia anterior (antes aparecia ao salvar o próprio relatório por vendedor) */ if(data<hojeReal()&&!ultimo(S.vend[cod+'_'+data])&&!(await dialogo(`<h3>Parcial de dia anterior</h3><p>O dia ${dataBR(data)} ainda não tem o <b>relatório de vendas por vendedor</b>. A parcial fica marcada como <b>⏳ aguardando vendedores</b> até ele ser anexado (os números por colaborador e por líder só fecham com ele).</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar assim mesmo',v:1}]))) return;
   if(data>hojeReal()){toast('A data não pode ser futura');return} const te=tipoErro(cfg,data,h,tipo); if(te){toast(te);return}
   const exist=S.dias[cod+'_'+data]?.parciais?.[h.replace(':','')]; if(exist&&!(await confirmar(`Já existe parcial às ${h} de ${dataBR(data)}. Substituir?`,'Substituir'))) return;
   const itens=R.postos[cod].itens.map(i=>({s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100,k:i.k}));
   const nomes={},setores={}; R.postos[cod].itens.forEach(i=>nomes[i.c]=i.n); Object.entries(R.setores).forEach(([k,v])=>setores[k]=v);
   let por=''; try{ if(USER){const me=await USER.me?.();por=me?.name||''} }catch{}
-  const p={h,tipo:tipo==='a'?'acomp':'fech',turno:tipo==='a'?null:+tipo,lider:{id:lid.id,nome:lid.nome},fonte:R.fonte,em:new Date().toISOString(),por,obs:(f('obs')?.value||'').trim(),itens};
-  bt.disabled=true; bt.textContent='Salvando…';
+  const p={h,tipo:tipo==='a'?'acomp':'fech',turno:tipo==='a'?null:+tipo,lider:{id:lid.id,nome:lid.nome},...(qe.env?{env:qe.env}:{}),fonte:R.fonte,em:new Date().toISOString(),por:qe.env?qe.env.nome:por,obs:(f('obs')?.value||'').trim(),itens};
+  if(!(await envMenor(cfg,S.dias[cod+'_'+data],h,itens))) return; bt.disabled=true; bt.textContent='Salvando…';
   try{ const d=await Store.salvarParcial(cod,data,p,nomes,setores); S.dias[cod+'_'+data]=d; montarCurva(cod);
     toast('Parcial salva'); bt.textContent='Salva ✓'; marcarObrigParcial(cfgDe(cod)); fogDia(cod,data); await fontes();
     try{ mostrarImagem(card.querySelector('.saida'),imgParcial(cfgMes(cfg,data),cod,data,p),`parcial_${cod}_${data}_${h.replace(':','')}.png`,textoParcial(cfgMes(cfg,data),data,p),emailDe(cfg)); }catch(e2){ console.error(e2); toast('Parcial salva, mas a imagem falhou: '+(e2?.message||e2)) }
@@ -1621,7 +1621,7 @@ function imgParcial(cfg,posto,data,p){ const v=calc(cfg,p.itens).v; const fim=(p
   const cel=(x0,x1,y,txt,{bg,cor='#111',al='right',b=true,tam=30}={})=>{ if(bg){g.fillStyle=bg;g.fillRect(x0,y,x1-x0,RH)} g.strokeStyle='#5c5c5c';g.lineWidth=1.5;g.strokeRect(x0,y,x1-x0,RH); if(txt==null)return; g.fillStyle=cor;caber(g,txt,x1-x0-20,b?700:500,tam);g.textBaseline='middle'; g.textAlign=al; g.fillText(txt,al==='right'?x1-10:x0+10,y+RH/2+1) };
   g.fillStyle='#0DA537';g.fillRect(X[0],14,W-36,104); g.fillStyle='#fff';caber(g,('POSTO '+(cfg.nome||'')).toUpperCase().replace('POSTO POSTO','POSTO'),620,700,46);g.textAlign='left';g.textBaseline='alphabetic';g.fillText(('POSTO '+(cfg.nome||'')).toUpperCase().replace('POSTO POSTO','POSTO'),X[0]+20,66);
   g.font=`600 27px ${FONT}`;g.textAlign='right';g.fillText(`${dataBR(data)} ${p.h}`,W-36,58); g.textAlign='left';g.font=`500 26px ${FONT}`;
-  g.fillText(`Enviado por: ${p.lider?.nome||'–'}   |   ${p.tipo==='fech'?'Fechamento do turno '+cfg.fechamentos[p.turno]:'Parcial de acompanhamento'}`,X[0]+20,104);
+  g.fillText(`Enviado por: ${p.env?.nome||p.lider?.nome||'–'}   |   ${p.tipo==='fech'?'Fechamento do turno '+cfg.fechamentos[p.turno]:'Parcial de acompanhamento'}`,X[0]+20,104);
   let y=132; const hd=['','REALIZADO','META DIÁRIA','DIFERENÇA','% META DIA',...(ac?[emo?'':'% PROJ. DIA']:[])];
   hd.forEach((t,i)=>cel(X[i],X[i+1],y,t,{bg:'#3A6FD8',cor:'#fff',al:'left',tam:i>=4?20:(ac?24:28)})); y+=RH;
   const lin=(nome,r,m,un,bg,cor,ma)=>{ const pc=ma?r/ma:0; cel(X[0],X[1],y,nome,{bg,cor,al:'left'}); cel(X[1],X[2],y,un==='L'?fmtL(r):fmtR(r),{bg,cor}); cel(X[2],X[3],y,un==='L'?fmtL(m):fmtR(m),{bg,cor});

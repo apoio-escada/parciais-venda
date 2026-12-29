@@ -29,6 +29,8 @@ const REC_GRUPOS=[
   ['pfJanela','Abrir esse lembrete na frente da tela na hora marcada, uma vez por dia',true],
   ['pfHora','Hora do lembrete','10:23','hora'],
   ['pfTol','Avisar quando a diferença passar de (litros ou R$)',20,'num',1,1000],
+  ['envOutros','Gerente, triagem e líder de caixa aparecem em "Quem está enviando" (a venda continua do líder de plantão)',true],
+  ['envMenor','Avisar antes de salvar um relatório com menos venda que o anterior do mesmo dia',true],
   ['relAnexos','Cada relatório aceita anexos próprios',true]]],
  ['📦 Estoque',[
   ['setores','Setor 1 e pista: saldo separado, transferências com quem fez, o que levar e melhor horário',true],
