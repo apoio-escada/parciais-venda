@@ -1,4 +1,5 @@
-/* Login único 1.6.1 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.7.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.7.0 (29/12/2026): dentro do painel do Banho o app só entra com a pessoa do caixa que está no painel (LU.painel). Nunca usa o login guardado de outra pessoa.
  * 1.6.1 (28/12/2026): atualizar os dados da pessoa em outra aba ou no chat não recarrega mais o app.
  * 1.6.0 (28/12/2026): central de usuários (Parciais › Ajustes): o menu Apps segue o acesso de cada pessoa e se atualiza sem sair e entrar.
  * 1.5.0 (28/12/2026): atualização automática de todos os apps (atualiza.js): versão nova e horário fixo, com liga/desliga no Parciais.
@@ -45,8 +46,20 @@
   }
   try { atualizarAcessosFechamento(); } catch (e) { }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; } };
-  const gravar = v => { try { if (v) localStorage.setItem(CHAVE, JSON.stringify(v)); else localStorage.removeItem(CHAVE); } catch (e) { } };
+  /* 1.7.0: painel do Banho. O painel guarda na aba (sessionStorage) quem está no caixa ('banho_id' = {u, nome, cod, admin}) e o login dessa pessoa ('banho_lu' = {u, tok, pessoa}).
+     Cada aba do navegador tem o seu; o login comum do aparelho ('pich_lu') não é lido nem mexido aqui. */
+  const PAINEL = /[?&]de=banho(&|$)/.test(location.search) || (() => { try { return window.parent !== window && /^\/resgate-banho\//.test(window.parent.location.pathname); } catch (e) { return false; } })();
+  const ss = k => { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }, quemPainel = () => { const i = ss('banho_id'); return i && i.u ? i : null; };
+  const nomes = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z0-9]+/).filter(x => x.length > 2);
+  /** O login é da pessoa do painel? Pelo código do funcionário; sem ele no cadastro do Banho, pelo nome. */
+  function ehDoPainel(p, i) {
+    if (!p || !i) return false; if (i.cod && String(p.codigo).toLowerCase() === String(i.cod).toLowerCase()) return true;
+    const a = nomes(i.nome), b = nomes(p.nome); if (a.length && b.length && a[0] === b[0] && (a.length <= b.length ? a.every(x => b.includes(x)) : b.every(x => a.includes(x)))) return true;
+    return !!i.admin && !i.cod;
+  }
+  const lerPainel = () => { const i = quemPainel(), l = ss('banho_lu'); return i && l && l.u === i.u && l.tok ? Object.assign({}, l, { pessoa: l.pessoa || { codigo: i.cod || '', nome: i.nome || '', perfis: {} } }) : null; };
+  const ler = () => { if (PAINEL) return lerPainel(); try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; } };
+  const gravar = v => { if (PAINEL) { try { const i = quemPainel(); if (v && i) sessionStorage.setItem('banho_lu', JSON.stringify(Object.assign({}, v, { u: i.u }))); else sessionStorage.removeItem('banho_lu'); } catch (e) { } return; } try { if (v) localStorage.setItem(CHAVE, JSON.stringify(v)); else localStorage.removeItem(CHAVE); } catch (e) { } };
   const aparelho = () => ((navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] || '').slice(0, 100);
 
   async function chamar(acao, dados) {
@@ -94,7 +107,31 @@
     return /^(senha|mudar|trocar|pichilau|escada|escadabr|posto|abc|abcdef|qwerty|teste|admin|brasil)[@#_.\-!]?\d{0,4}[@#!]?$/.test(s);
   }
   /* ---------- telas ---------- */
+  /** 1.7.0: dentro do painel do Banho: espera o login que o painel está fazendo; se não vier, pede só o PIN ou a senha da pessoa do caixa. */
+  async function telaPainel(msg) {
+    const i = quemPainel();
+    if (!i) return new Promise(() => { const w = janela('<h2>Atualize o painel</h2><p class="lu-sub">O painel do Banho está em uma versão antiga ou sem caixa logado.</p><button class="lu-btn" id="luOk">Atualizar o painel</button>'); w.q('#luOk').onclick = () => { try { window.top.location.reload(); } catch (e) { location.reload(); } }; });
+    if (!msg) { const ate = Date.now() + 12000; let w = null; while (sessionStorage.getItem('banho_lu_indo') && Date.now() < ate && !ler()) { if (!w) w = janela(`<h2>Entrando…</h2><p class="lu-sub" style="margin:0">Caixa: ${esc(i.nome || i.u)}</p>`); await new Promise(r => setTimeout(r, 250)); } if (w) w.fechar(); if (ler()) return ler(); }
+    return new Promise(resolver => {
+      const w = janela(`<h2>Confirme que é você</h2><p class="lu-sub">Este painel está com o caixa de <b>${esc(i.nome || i.u)}</b>. O ${esc(CFG.nome)} só abre com o login dessa pessoa.</p><div id="luMsg">${msg ? `<div class="lu-erro">${esc(msg)}</div>` : ''}</div>
+        <label for="luC">Código de colaborador</label><input id="luC" inputmode="numeric" autocomplete="off" value="${esc(i.cod || '')}" ${i.cod ? 'readonly style="background:#eee"' : ''}>
+        <label for="luS">PIN ou senha dos apps</label><input id="luS" type="password" autocomplete="off"><button class="lu-btn" id="luOk">Entrar</button>
+        <p class="lu-peq">É o mesmo PIN do Parciais e da Comanda. Não é ${esc(i.nome || i.u)}? Saia do painel do Banho e entre com o seu usuário.</p>`);
+      const erro = m => { w.q('#luMsg').innerHTML = `<div class="lu-erro">${esc(m)}</div>`; }, ok = w.q('#luOk'); let fim = false; const pronto = () => { if (fim) return; fim = true; clearInterval(t); w.fechar(); resolver(ler()); };
+      const t = setInterval(() => { if (ler()) pronto(); }, 800);   // confirmou em outro app do painel: vale para todos
+      const vai = ocupado(ok, async () => {
+        const codigo = w.q('#luC').value.trim(), senha = w.q('#luS').value; if (!codigo || !senha) return erro('Digite o código e o PIN ou a senha.');
+        try {
+          const j = await chamar('luLogin', { codigo, senha, aparelho: aparelho() });
+          if (!ehDoPainel(j.pessoa, i)) { chamar('luSair', { tok: j.tok }).catch(() => { }); w.q('#luS').value = ''; return erro(`Este código não é de ${i.nome || i.u}. Aqui só entra a pessoa do caixa aberto no painel.`); }
+          gravar({ tok: j.tok, pessoa: j.pessoa, em: Date.now(), fraca: fraca(j.pessoa.codigo, senha), trocar: !!j.trocar }); if (j.trocar) { fim = true; clearInterval(t); w.fechar(); await telaTrocar(true); return resolver(ler()); } pronto();
+        } catch (e) { erro(e.codigo === 'PRIMEIRO_ACESSO' ? 'Você ainda não criou o seu PIN. Entre uma vez pelo celular, em qualquer app do posto, e crie.' : e.message); }
+      });
+      ok.onclick = vai; w.q('#luS').onkeydown = e => { if (e.key === 'Enter') vai(); };
+    });
+  }
   function telaEntrar(msg) {
+    if (PAINEL) return telaPainel(msg);
     return new Promise(resolver => {
       const ult = localStorage.getItem('pich_lu_ultimo') || '';
       const w = janela(`<h2>Entrar</h2><p class="lu-sub">${esc(CFG.nome)} · um login para todos os apps do posto</p>
@@ -196,6 +233,7 @@
       if (j.ok) { sessionStorage.setItem('lu_appsOc', JSON.stringify({ tok: s.tok, l: j.r || [] })); sessionStorage.setItem('lu_appsOcT', s.tok); } } catch (e) {} }
   setTimeout(carregarAppsOcultos, 1500);
   function menuApps() {
+    if (PAINEL) return aviso('Aqui dentro do painel do Banho, use os botões e as abas do próprio painel. Para trocar de pessoa, saia do painel.');
     const s = ler();
     if (!s) {   // 1.0.1: sem login também abre (antes não fazia nada)
       const w = janela(`<h2>Apps</h2><p class="lu-sub">Você ainda não entrou. Entre com o seu código para usar todos os apps sem novo login.</p><div class="lu-apps">
@@ -221,7 +259,7 @@
   }
 
   window.LU = {
-    versao: '1.6.1', fechamento: FECHAMENTO_URL,
+    versao: '1.7.0', painel: !!PAINEL, fechamento: FECHAMENTO_URL,
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
@@ -231,6 +269,7 @@
     /** A sessão foi recusada pelo servidor (desativado, senha trocada em outro aparelho): limpa e pede login. */
     async expirou(msg) { gravar(null); return telaEntrar(msg || 'Sua sessão terminou. Entre de novo.'); },
     async sair(semRecarregar) {
+      if (PAINEL) { await aviso('Para sair, use o botão de sair do painel do Banho. Ele encerra todos os apps juntos.'); if (!semRecarregar) location.reload(); return; }
       const s = ler(); gravar(null);
       if (s && s.tok) { try { await chamar('luSair', { tok: s.tok }); } catch (e) { } }
       if (typeof CFG.aoSair === 'function') { try { CFG.aoSair(); } catch (e) { } }
@@ -267,10 +306,12 @@
   // 1.4.0: chat dentro de qualquer app (some para os perfis em que o gerente escondeu o Chat)
   if (window.self === window.top) (function () { const c = document.createElement('script'); c.src = BASE + 'parciais-venda/chat-botao.js?d=' + new Date().toISOString().slice(0, 10); c.onload = () => { if (window.PCHAT) PCHAT.inicia({ quem: () => { const s = ler(); return s && s.tok && !s.trocar && !document.querySelector('.lu-fundo') && appsOcultos(s).indexOf('chat') < 0 ? s.pessoa.codigo + '|' + s.tok : document.querySelector('.lu-fundo') && s && s.tok && document.getElementById('pcj') ? s.pessoa.codigo + '|' + s.tok : ''; } }); }; document.head.appendChild(c); })();
   // 1.6.0: acesso mudou na central: busca os dados da pessoa ao abrir (no máximo a cada 10 min), sem encerrar a sessão se falhar
-  setTimeout(async () => { try { const s = ler(); if (!s || !s.tok || !CFG.servidor || Date.now() - (s.vistoEm || 0) < 600000) return; const j = await chamar('luSessao', { tok: s.tok }), n = ler(); if (n && n.tok === s.tok && j && j.pessoa) { n.pessoa = j.pessoa; n.vistoEm = Date.now(); gravar(n); } } catch (e) { } }, 3500);
+  setTimeout(async () => { try { const s = ler(); if (!s || !s.tok || !CFG.servidor || Date.now() - (s.vistoEm || 0) < 600000) return; const j = await chamar('luSessao', { tok: s.tok }), n = ler(); if (PAINEL && n && n.tok === s.tok && j && j.pessoa && !ehDoPainel(j.pessoa, quemPainel())) { gravar(null); location.reload(); return; } if (n && n.tok === s.tok && j && j.pessoa) { n.pessoa = j.pessoa; n.vistoEm = Date.now(); gravar(n); } } catch (e) { } }, 3500);
+  // 1.7.0: trocou a pessoa do painel com o app aberto: recomeça com a pessoa certa
+  if (PAINEL) { const u0 = (quemPainel() || {}).u || ''; setInterval(() => { if (((quemPainel() || {}).u || '') !== u0) location.reload(); }, 1500); }
   // outro app deste aparelho saiu ou entrou: acompanha
   const tokDe = v => { try { return (JSON.parse(v || 'null') || {}).tok || ''; } catch (e) { return ''; } };   // 1.6.1: só quando muda o login; atualizar os dados da pessoa não recarrega o app
-  window.addEventListener('storage', e => { if (e.key === CHAVE && tokDe(e.oldValue) !== tokDe(e.newValue) && CFG.app && typeof CFG.aoMudar === 'function') CFG.aoMudar(ler()); });
+  window.addEventListener('storage', e => { if (!PAINEL && e.key === CHAVE && tokDe(e.oldValue) !== tokDe(e.newValue) && CFG.app && typeof CFG.aoMudar === 'function') CFG.aoMudar(ler()); });
 })();
 
 /* Abertura 1.1.1 (27/12/2026) – ao entrar em um app: ícone e nome do app, "Mais Pichilau" embaixo e o nome do desenvolvedor.
