@@ -16,7 +16,7 @@
 <script src="parcfalta.js?v=2.70.0"></script>
 <script src="parcrank.js?v=2.70.0"></script>
 <script src="metasup.js?v=2.69.0"></script>
-<script src="central.js?v=2.67.1"></script>
+<script src="central.js?v=2.70.1"></script>
 <script src="setor.js?v=2.66.0"></script>
 <style>
 :root{
@@ -493,7 +493,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='29/12/2026'; const VERSAO='2.70.0';
+window.APP_DATA='29/12/2026'; const VERSAO='2.70.1';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1035,7 +1035,7 @@ async function vMetas(){ const el=$('#v-metas');
   <p class="small muted">Verde = bateu · laranja = 90 a 99% · vermelho = abaixo de 90%. Mês atual e ano mostram a projeção. Metas individuais só para Combustíveis e Mix.</p>`;
   if(liderVe(cfg,'posto')) h+=tabela('Posto',linhaPosto());
   h+=tabela('Líderes',(cfg.lideres||[]).filter(l=>l.ativo!==false&&(liderVe(cfg,'comparativo')||l.id===S.eu?.lider)).map(l=>linhaInd(l.nome,'',`lid`,l.id,lidAgg(l.id),lidMeta)).join(''));
-  h+=`<div class="row noprint" id="mtFil" style="gap:6px;margin:8px 2px 4px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="margin:0;max-width:220px">Filtrar vendedores<input type="search" id="mtQ" placeholder="código ou nome"></label><label class="f" style="margin:0;max-width:170px">Função<select id="mtF"><option value="">Todas</option>${[...new Set((cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>k.funcao).filter(Boolean))].sort().map(f=>`<option>${esc(f)}</option>`).join('')}</select></label><label class="f" style="margin:0;max-width:170px">Líder<select id="mtL"><option value="">Todos</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option>${esc(l.nome)}</option>`).join('')}</select></label><button class="btn alt sm" id="mtPrint">🖨 Imprimir</button><button class="btn alt sm" id="mtImg">🖼 Imagem</button><button class="btn alt sm" id="mtLote">🖼 Metas individuais (lote)</button></div><div id="mtVend">`+tabela('Vendedores',vds.filter(vd=>naEquipe(cfg,vd)).sort((a,b)=>semAc(colab(cfg,a)?.nome||nomeVend(cfg,a,null)).localeCompare(semAc(colab(cfg,b)?.nome||nomeVend(cfg,b,null)))).map(vd=>{const k=colab(cfg,vd);return linhaInd(k?nomeKc(k):vd+' · '+nomeVend(cfg,vd,null).split(' ').slice(0,2).join(' '),k?.funcao,'col',vd,colAgg(vd),colMeta(k)).replace('<tr>',`<tr data-fn="${esc(k?.funcao||'')}" data-ld="${esc(lideresDe(cfg,k).join('|'))}">`)}).join(''))+'</div>';
+  h+=`<div class="row noprint" id="mtFil" style="gap:6px;margin:8px 2px 4px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="margin:0;max-width:220px">Filtrar vendedores<input type="search" id="mtQ" placeholder="código ou nome"></label><label class="f" style="margin:0;max-width:170px">Função<select id="mtF"><option value="">Todas</option>${[...new Set((cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>k.funcao).filter(Boolean))].sort().map(f=>`<option>${esc(f)}</option>`).join('')}</select></label><label class="f" style="margin:0;max-width:170px">Líder<select id="mtL"><option value="">Todos</option>${(cfg.lideres||[]).filter(l=>l.ativo!==false).map(l=>`<option>${esc(l.nome)}</option>`).join('')}</select></label><button class="btn alt sm" id="mtPrint">🖨 Imprimir</button><button class="btn alt sm" id="mtImg">🖼 Imagem</button><button class="btn alt sm" id="mtLote">🖼 Metas individuais (lote)</button></div><div id="mtVend">`+tabela('Vendedores',vds.filter(vd=>veVenda(cfg,vd)).sort((a,b)=>semAc(colab(cfg,a)?.nome||nomeVend(cfg,a,null)).localeCompare(semAc(colab(cfg,b)?.nome||nomeVend(cfg,b,null)))).map(vd=>{const k=colab(cfg,vd);return linhaInd(k?nomeKc(k):vd+' · '+nomeVend(cfg,vd,null).split(' ').slice(0,2).join(' '),k?.funcao,'col',vd,colAgg(vd),colMeta(k)).replace('<tr>',`<tr data-fn="${esc(k?.funcao||'')}" data-ld="${esc(lideresDe(cfg,k).join('|'))}">`)}).join(''))+'</div>';
   if(S.canEdit){ const mes=S.metaMesEd||t.slice(0,7), m=S.metaPre||(cfg.metasMes||{})[mes]||{}; const L=(cfg.lideres||[]).filter(l=>l.ativo!==false), K=(cfg.colaboradores||[]).filter(k=>k.ativo!==false);
     const ind=(tipo,id,nome)=>`<div style="border-top:1px solid var(--line);padding-top:8px"><div style="font-weight:600;margin-bottom:4px">${esc(nome)}</div><div class="grid2"><label class="f">Comb. (L no mês)<input data-mi="${tipo}" data-id="${esc(id)}" data-k="c" inputmode="decimal" value="${m[tipo]?.[id]?.c?fmtN(m[tipo][id].c,0):''}"></label><label class="f">Mix (R$ no mês)<input data-mi="${tipo}" data-id="${esc(id)}" data-k="m" inputmode="decimal" value="${m[tipo]?.[id]?.m?fmtN(m[tipo][id].m,2):''}"></label></div></div>`;
     h+=`<div class="card defMeta"><h3>Definir metas do mês</h3><div class="row"><label class="f" style="max-width:200px">Mês<input type="month" id="mMes" value="${mes}"></label><button class="btn alt sm" id="mCopiar">Copiar do mês anterior</button></div>
@@ -1107,7 +1107,7 @@ function colabParcial(box,cfg,data,h){ const dv=S.vend[cfg.codigo+'_'+data]; con
   if(!p){ box.innerHTML='<div class="card vazio small">Para ver os colaboradores desta parcial, envie também o relatório de vendedores do mesmo horário.</div>'; return }
   const fim=(p.tipo==='fech'&&p.turno===cfg.fechamentos.length-1)?1440:hmin(p.h), pv=porVend(cfg,p.itens), m0=data.slice(0,8)+'01', mes=data.slice(0,7), ant=data>m0?colabAgg(cfg,m0,addDias(data,-1)):{};
   const projD=(v,g)=>grupo(cfg,g).reduce((a,c)=>{ const sh=fim>=1440?1:share(cfg.codigo,c.id,fim); return a+(sh>0.05?(v[c.id]||0)/sh:(v[c.id]||0)) },0);
-  const L=Object.keys(pv).filter(vd=>naEquipe(cfg,vd)).map(vd=>{ const k=colab(cfg,vd), v=pv[vd], a=ant[vd], r={vd,cod:vd,nome:nomeVend(cfg,vd,dv)}, dt=diasTrab(cfg,vd,mes,k), feitos=(a?a.dias:0)+1;
+  const L=Object.keys(pv).filter(vd=>veVenda(cfg,vd)).map(vd=>{ const k=colab(cfg,vd), v=pv[vd], a=ant[vd], r={vd,cod:vd,nome:nomeVend(cfg,vd,dv)}, dt=diasTrab(cfg,vd,mes,k), feitos=(a?a.dias:0)+1;
     for(const g of ['comb','mix']){ const dia=somaG(cfg,v,g), pd=projD(v,g), acA=a?somaG(cfg,a.v,g):0, med=a&&a.dias?acA/a.dias:pd, mm=metaCol(cfg,vd,mes,g,k);
       const rT=Math.max(0,Math.min(dt-feitos,Math.round((nDias(data,fimMes(data))-1)*dt/nDias(m0,fimMes(data)))));
       r[g]={dia,pd,mAc:acA+dia,pm:acA+pd+med*rT,mm,md:mm&&dt?mm/dt:0} } return r }).sort((x,y)=>y.comb.dia-x.comb.dia);
@@ -1151,7 +1151,7 @@ function listaMV(box,cfg){ const F=S.mvF=S.mvF||{q:'',lid:'',k:'comb',fn:'',ver:
     const ilha=cb>0.5?(dz/cb>=.5?'⛽ Ilha Diesel':'🚗 Ilha Otto (gasolina e etanol)'):'🧴 Sem venda de combustível (loja, caixa, troca)';
     const esc_=k?escalaDe(k,t):null, plt=k?nomeEscala(esc_,mes):'Sem escala', hor=k&&k.ini?k.ini+'–'+k.fim:'sem horário';
     return {vd,k,nome,r,m,pm,dias:a?.dias||0,lids:liderPrincipal(cfg,k),fn:k?.funcao||'',ilha,plt,hor} });
-  const q=semAc(F.q); L=L.filter(x=>naEquipe(cfg,x.vd)&&!ehLiderK(cfg,x.k)&&(!q||semAc(x.nome).includes(q)||x.vd.includes(q))&&(!F.lid||[x.k?.lider,...(x.k?.lideres||[])].includes(F.lid))&&(!F.fn||x.fn===F.fn));
+  const q=semAc(F.q); L=L.filter(x=>veVenda(cfg,x.vd)&&!ehLiderK(cfg,x.k)&&(!q||semAc(x.nome).includes(q)||x.vd.includes(q))&&(!F.lid||[x.k?.lider,...(x.k?.lideres||[])].includes(F.lid))&&(!F.fn||x.fn===F.fn));
   if(F.ord==='meta') L.sort((a,b)=>(b.m?b.r/b.m:-1)-(a.m?a.r/a.m:-1)||b.r-a.r); else L.sort((a,b)=>semAc(a.k?.nome||a.nome||'').localeCompare(semAc(b.k?.nome||b.nome||'')));
   const fns=[...new Set((cfg.colaboradores||[]).map(k=>k.funcao).filter(Boolean))];
   const VER=[['vendas','Por vendas'],['lider','Por líder'],['plantao','Por plantão / equipe'],['ilha','Por ilha (Diesel × Otto)'],['funcao','Por função'],['comparar','Comparar plantões']].filter(([v])=>v==='vendas'||(v==='comparar'?podeVer(cfg,'mvComparar'):podeVer(cfg,'mvEquipes'))); if(!VER.some(([v])=>v===F.ver)) F.ver='vendas';
@@ -1311,7 +1311,7 @@ function htmlFolgas(cfg,data,pv){ const K=(cfg.colaboradores||[]).filter(k=>k.at
     <label class="f">Observação<input data-fgo maxlength="150"></label></div>` }).join('')}` }
 function lerFolgas(box){ return $$('[data-fg]',box).map(c=>({vd:c.dataset.fg,motivo:$('[data-fgm]',c).value,com:$('[data-fgc]',c).value,horas:$('[data-fgh]',c)?numBR($('[data-fgh]',c).value):0,obs:$('[data-fgo]',c).value.trim().slice(0,150)})) }
 function relBanco(out,cfg,de,ate){ const {b,regs}=bancoFolgas(cfg,de,ate); const nome=vd=>(colab(cfg,vd)?.nome||vd).split(' ').slice(0,2).join(' ');
-  const K=[...new Set([...(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>String(k.cod)),...Object.keys(b)])].filter(vd=>naEquipe(cfg,vd)).sort((x,y)=>nome(x).localeCompare(nome(y)));
+  const K=[...new Set([...(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>String(k.cod)),...Object.keys(b)])].filter(vd=>veVenda(cfg,vd)).sort((x,y)=>nome(x).localeCompare(nome(y)));
   const sd=v=>v>0?`<span class="pos">+${v} a ver</span>`:v<0?`<span class="neg">${-v} devendo</span>`:'0', sh=v=>v>0?`<span class="pos">${fmtN(v,1)} h a ver</span>`:v<0?`<span class="neg">${fmtN(-v,1)} h a descontar</span>`:'0';
   out.innerHTML=`<div class="card" style="padding:6px"><div class="scroll"><table class="t"><thead><tr><th>Colaborador</th><th>Escala hoje</th><th>Dias de folga</th><th>Horas extras</th><th>Registros</th></tr></thead><tbody>
     ${K.map(vd=>{ const x=b[vd]||{dias:0,horas:0,n:0}, k=colab(cfg,vd); return `<tr><td>${esc(nome(vd))}</td><td>${esc(k?nomeEscala(escalaDe(k,hojeReal())):'–')}</td><td>${sd(x.dias)}</td><td>${sh(x.horas)}</td><td>${x.n}</td></tr>` }).join('')}</tbody></table></div></div>
@@ -1379,7 +1379,10 @@ const BLOCOS_VIS=[['mural','📣 Mural do posto (campanhas, avisos, rankings)'],
 /* 2.23.0: cada perfil (líder, triagem e cada função cadastrada: frentista, caixa, promotor, RH…) tem a sua lista */
 const perfisVis=cfg=>[['lider','⭐ Líder'],['triagem','📦 Triagem'],['f:AUDITORIA','🔎 Auditoria (escritório)'],['f:FINANCEIRO','💵 Financeiro (escritório)'],...funcoesCfg(cfg).filter(f=>!f.oculta&&!/^(LIDER|TRIAGEM|GERENTE|AUDITORIA|FINANCEIRO)$/.test(semAc(f.nome))).map(f=>['f:'+semAc(f.nome),f.nome])];
 const perfilVis=cfg=>{ if(S.eu?.admin||S.eu?.papel==='gerente'||S.mode!=='api') return ''; if(S.eu?.papel==='lider') return 'lider'; if(S.eu?.papel==='triagem') return 'triagem'; const fn=S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||''; return fn?'f:'+semAc(fn):'pista' };
-const podeVer=(cfg,id)=>{ const p=perfilVis(cfg); if(!p) return true; const O=cfg?.blocosOcultos||{}; return !((O[p]??O.pista)||[]).includes(id) };
+/* 2.70.1: ver ou não a venda dos colegas, por pessoa (Central de usuários; vale também no PDV Fechamento). O servidor já não manda a venda dos outros para quem não vê */
+const verColega=cfg=>{ if(S.eu?.papel!=='pista') return undefined; const v=(cfg?.verColega||{})[String(S.eu?.codigo||'').toLowerCase()]; return v===undefined&&/caixa/i.test(S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||'')?false:v };
+const veVenda=(cfg,vd)=>naEquipe(cfg,vd)&&(verColega(cfg)!==false||String(vd).toLowerCase()===String(S.eu?.codigo||'').toLowerCase());
+const podeVer=(cfg,id)=>{ const vc=verColega(cfg); if(vc===false&&['destaques','rank','lider','mvEquipes','mvComparar'].includes(id)) return false; if(vc===true&&['rank','listaMV'].includes(id)) return true; const p=perfilVis(cfg); if(!p) return true; const O=cfg?.blocosOcultos||{}; return !((O[p]??O.pista)||[]).includes(id) };
 const meuQuem=()=>S.eu?.admin?'admin':S.eu?.usuario||('pista '+(S.eu?.posto||S.posto));
 const liderVe=(cfg,k)=>!souLider()||!!cfg?.liderVe?.[k];
 function naEquipe(cfg,vd){ if(!souLider()) return true; const id=S.eu.lider, k=colab(cfg,vd); if(!k) return false; if(k.lider===id||(k.lideres||[]).includes(id)) return true;
@@ -2369,7 +2372,7 @@ function detalheCatV215(cfg,key){ S.dcPer=S.dcPer||S.bombPer||'mes'; S.dcVer=S.d
           const ate=fimMes(m0)<P.ate?fimMes(m0):P.ate, z=zeros(cfg); for(let d=m0;d<=fimMes(m0);d=addDias(d,1)) cfgMes(cfg,d).categorias.forEach(c=>z[c.id]+=+c.meta||0); C.push({rot:MESES_PT[i].slice(0,3),v:valDe(cfg,somaPeriodo(cfg.codigo,m0,ate),key),m:valDe(cfg,z,key)}) } corpo=`<h3>Por mês</h3>${barrasV(C,un)}` }
       else { const C=[]; for(let d=P.de;d<=P.fim;d=addDias(d,1)){ const z=zeros(cfg); cfgMes(cfg,d).categorias.forEach(c=>z[c.id]=+c.meta||0); const dd=S.dias[cfg.codigo+'_'+d], td=d<=P.ate&&dd&&totalDia(dd); C.push({rot:k==='semana'?NOMES_DIA[diaSemana(d)].slice(0,3):d.slice(8),v:td?valDe(cfg,td.v,key):0,m:valDe(cfg,z,key)}) } corpo=`<h3>Por dia</h3>${barrasV(C,un)}` } }
     if(S.dcVer==='colab'||S.dcVer==='caixa'){ const ag=colabAgg(cfg,P.de,P.ate); let L=Object.entries(ag).map(([vd,a])=>{ const kk=colab(cfg,vd); return {vd,k:kk,n:(kk?.nome||a.nome).split(' ').slice(0,2).join(' '),s:kk?.funcao||'',v:valDe(cfg,a.v,key),mt:metaColPer(cfg,kk,P.de,P.ate)} });
-      if(S.dcVer==='caixa') L=L.filter(x=>/caixa/i.test(x.s)); L=L.filter(x=>naEquipe(cfg,x.vd)&&Math.abs(x.v)>0.004).sort((a,b)=>b.v-a.v); const tot=L.reduce((a,x)=>a+x.v,0);
+      if(S.dcVer==='caixa') L=L.filter(x=>/caixa/i.test(x.s)); L=L.filter(x=>veVenda(cfg,x.vd)&&Math.abs(x.v)>0.004).sort((a,b)=>b.v-a.v); const tot=L.reduce((a,x)=>a+x.v,0);
       corpo=`<h3>${S.dcVer==='caixa'?'Por caixa':'Por colaborador'}</h3>${L.length?barrasH(L.map(x=>({n:x.n,s:x.s,v:x.v,m:k==='hora'?0:valDe(cfg,x.mt,key),pc:tot?x.v/tot:null,ck:'col:'+x.vd})),un):`<p class="small muted">${S.dcVer==='caixa'?'Nenhum colaborador com função “Caixa” vendeu':'Sem relatório de vendedores'} nesse período.</p>`}<p class="small muted">Barra tracejada = meta do colaborador nos dias escalados. Toque no nome para ver a ficha.</p>` }
     if(S.dcVer==='produto'){ const L=prodPer(cfg,key,P.de,P.ate).sort((a,b)=>b.v-a.v).slice(0,20), tot=L.reduce((a,x)=>a+x.v,0);
       corpo=`<h3>Produtos que mais venderam (R$)</h3>${L.length?barrasH(L.map(x=>({n:x.n,s:(x.un==='L'?fmtN(x.q,0)+' L':fmtN(x.q,0)+' un'),v:x.v,pc:tot?x.v/tot:null})),'R$'):'<p class="small muted">Sem parciais nesse período.</p>'}` }
@@ -2388,7 +2391,7 @@ function detalheCatV215(cfg,key){ S.dcPer=S.dcPer||S.bombPer||'mes'; S.dcVer=S.d
 function destaques(box,cfg){ if(!box) return; if(S.destPer==='hora') S.destPer='dia'; const k=S.destPer||'mes', P=perDatas(k==='hora'?'dia':k), ag=colabAgg(cfg,P.de,P.ate), out=[];
   const L=agregarLideres(cfg.codigo,P.de,P.ate); let bl=null; for(const id in L){ if(id==='_') continue; const a=L[id], mc=somaG(cfg,a.m,'comb'), mm=somaG(cfg,a.m,'mix'); if(!mc&&!mm) continue; const sc=((mc?somaG(cfg,a.v,'comb')/mc:0)+(mm?somaG(cfg,a.v,'mix')/mm:0))/((mc?1:0)+(mm?1:0)); if(!bl||sc>bl.sc) bl={id,a,sc} }
   out.push(bl?{t:'Líder destaque',n:bl.a.nome,ck:'lid:'+bl.id,x:fmtP(bl.sc)+' da meta (média comb. e mix)',foto:bl.id}:{t:'Líder destaque',n:'–',x:'sem dados no período'});
-  const cols=Object.entries(ag).map(([vd,a])=>{ const kk=colab(cfg,vd), mt=metaColPer(cfg,kk,P.de,P.ate); return {vd,k:kk,nome:kk?.nome||a.nome,fn:kk?.funcao||'',v:a.v,mc:somaG(cfg,mt,'comb'),mm:somaG(cfg,mt,'mix')} }).filter(x=>naEquipe(cfg,x.vd));
+  const cols=Object.entries(ag).map(([vd,a])=>{ const kk=colab(cfg,vd), mt=metaColPer(cfg,kk,P.de,P.ate); return {vd,k:kk,nome:kk?.nome||a.nome,fn:kk?.funcao||'',v:a.v,mc:somaG(cfg,mt,'comb'),mm:somaG(cfg,mt,'mix')} }).filter(x=>veVenda(cfg,x.vd));
   const melhor=(arr,f)=>arr.map(x=>({x,s:f(x)})).filter(y=>y.s>0).sort((a,b)=>b.s-a.s)[0]?.x;
   const tr=melhor(cols.filter(x=>/trocador/i.test(x.fn)),x=>x.mm?somaG(cfg,x.v,'mix')/x.mm:somaG(cfg,x.v,'mix')/1e6);
   const vd=melhor(cols.filter(x=>!/trocador|caixa/i.test(x.fn)),x=>x.mc?somaG(cfg,x.v,'comb')/x.mc:somaG(cfg,x.v,'comb')/1e7);
@@ -2789,7 +2792,7 @@ function destaques(box,cfg){ if(!box) return; if(S.destPer==='hora') S.destPer='
     const sc=((mc?rc/mc:0)+(mm?rm/mm:0))/((mc?1:0)+(mm?1:0)); if(!bl||sc>bl.sc) bl={id,a,sc,rc,rm,mc,mm} }
   out.push(bl?{t:'Líder destaque',n:bl.a.nome,ck:'lid:'+bl.id,foto:1,x:`${fmtP(bl.sc)} da meta da equipe`,y:`Comb. ${fmtUc(bl.rc,'L')} (${pctTxt(bl.rc,bl.mc)}) · Mix ${fmtUc(bl.rm,'R$')} (${pctTxt(bl.rm,bl.mm)})`,z:`${bl.a.n} ${bl.a.modelo?'dia(s)':'turno(s)'} com venda`}:{t:'Líder destaque',n:'–',x:'sem venda com meta no período'});
   const cols=Object.entries(ag).map(([vd,a])=>{ const kk=colab(cfg,vd), mt=metaColPer(cfg,kk,P.de,ate); let esc_=0; if(kk) for(let d=P.de;d<=ate;d=addDias(d,1)) if(trabalha(kk,d)) esc_++;
-    return {vd,k:kk,nome:kk?.nome||a.nome,fn:kk?.funcao||'',v:a.v,dias:a.dias||0,esc:esc_,mc:somaG(cfg,mt,'comb'),mm:somaG(cfg,mt,'mix')} }).filter(x=>naEquipe(cfg,x.vd)&&!ehLiderK(cfg,x.k));
+    return {vd,k:kk,nome:kk?.nome||a.nome,fn:kk?.funcao||'',v:a.v,dias:a.dias||0,esc:esc_,mc:somaG(cfg,mt,'comb'),mm:somaG(cfg,mt,'mix')} }).filter(x=>veVenda(cfg,x.vd)&&!ehLiderK(cfg,x.k));
   const melhor=(arr,f)=>arr.map(x=>({x,s:f(x)})).filter(y=>y.s>0).sort((a,b)=>b.s-a.s)[0]?.x;
   const tr=melhor(cols.filter(x=>/trocador/i.test(x.fn)),x=>x.mm?somaG(cfg,x.v,'mix')/x.mm:somaG(cfg,x.v,'mix')/1e6);
   const vd=melhor(cols.filter(x=>!/trocador|caixa/i.test(x.fn)),x=>x.mc?somaG(cfg,x.v,'comb')/x.mc:somaG(cfg,x.v,'comb')/1e7);
@@ -3681,7 +3684,7 @@ function introMP(forcaT){ if(window.ABERTURA) return ABERTURA.ver(forcaT||5); co
 /* 2.50.0: abertura rápida – as vendas do mês começam a carregar junto com as configurações e ficam guardadas no aparelho (parc-mesCache);
    com o guardado, a marca afunda logo e o resumo abre com esses números; quando chegam os novos, o resumo se atualiza sozinho (sem repetir foguetes) */
 function mesPreCarga(){ if(S.mode!=='api') return; const p=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); if(!p||p==='REDE') return; const t=hojeReal(), m0=t.slice(0,8)+'01';
-  S._mesCacheOk=false; try{ const c=JSON.parse(lsGet('mesCache')||'null'); if(c&&c.p===p&&c.m0===m0){ (c.dias||[]).forEach(d=>{ const k=d.posto+'_'+d.data; if(!S.dias[k]) S.dias[k]=d }); (c.vend||[]).forEach(d=>{ const k=d.posto+'_'+d.data; if(!S.vend[k]) S.vend[k]=d }); S._mesCacheOk=!!(c.dias||[]).length } }catch{}
+  S._mesCacheOk=false; try{ const c=JSON.parse(lsGet('mesCache')||'null'); if(c&&verColega(cfgDe(p))===false) c.vend=[]; if(c&&c.p===p&&c.m0===m0){ (c.dias||[]).forEach(d=>{ const k=d.posto+'_'+d.data; if(!S.dias[k]) S.dias[k]=d }); (c.vend||[]).forEach(d=>{ const k=d.posto+'_'+d.data; if(!S.vend[k]) S.vend[k]=d }); S._mesCacheOk=!!(c.dias||[]).length } }catch{}
   S._mesP={p,m0,pr:carregarDias([p],m0,t).then(()=>{ try{ const f=o=>Object.values(o).filter(d=>d&&d.posto===p&&d.data>=m0&&d.data<=t); lsSet('mesCache',JSON.stringify({p,m0,em:Date.now(),dias:f(S.dias),vend:f(S.vend)})) }catch{ try{ localStorage.removeItem('parc-mesCache') }catch{} } return true })} }
 /* dados prontos → afunda a marca → mostra o resumo do mês e do dia */
 async function introDadosProntos(){ await new Promise(r=>setTimeout(r,50)); setTimeout(enviarPlanoParc,8000); const cfg=cfgDe(S.posto);
