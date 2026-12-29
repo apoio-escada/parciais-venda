@@ -25,6 +25,10 @@ const REC_GRUPOS=[
  ['📋 Relatórios',[
   ['relMenu','Como escolher o relatório','lado','sel',[['lado','Menu ao lado (no celular vira lista)'],['lista','Lista para escolher'],['botoes','Botões, como era antes']]],
   ['tipoAuto','Parcial: o horário do relatório define sozinho se é fechamento ou acompanhamento (líder não troca)',true],
+  ['pfOn','Lembrete no Início quando faltar parcial ou relatório por vendedor (comissão), ou quando a venda dos colaboradores não bater com a do posto',true],
+  ['pfJanela','Abrir esse lembrete na frente da tela na hora marcada, uma vez por dia',true],
+  ['pfHora','Hora do lembrete','10:23','hora'],
+  ['pfTol','Avisar quando a diferença passar de (litros ou R$)',20,'num',1,1000],
   ['relAnexos','Cada relatório aceita anexos próprios',true]]],
  ['📦 Estoque',[
   ['setores','Setor 1 e pista: saldo separado, transferências com quem fez, o que levar e melhor horário',true],
@@ -52,6 +56,7 @@ function rec(k,cfg){ cfg=cfg||cfgDe(S.posto)||Object.values(S.cfgs||{})[0]; cons
 function cardRecursos(dis){ const R=ED.rec||{};
   return `<div class="card" id="cardRec"><h3>🔌 Recursos: ligar e desligar</h3><p class="small muted">Vale para todos os logins deste posto. Marque ou desmarque e toque em "Salvar alterações".</p>${REC_GRUPOS.map(([g,L])=>`<div class="cat"><b>${g}</b>${L.map(([k,n,d,t,a,b])=>{ const v=R[k]===undefined?recPadrao(k,ED):R[k];
     return t==='num'?`<label class="f" style="max-width:320px;margin-top:6px">${esc(n)}<input type="number" data-rec="${k}" min="${a}" max="${b}" step="${d%1?0.1:1}" value="${esc(v)}" ${dis}></label>`
+     :t==='hora'?`<label class="f" style="max-width:320px;margin-top:6px">${esc(n)}<input type="time" data-rec="${k}" value="${esc(v)}" ${dis}></label>`
      :t==='sel'?`<label class="f" style="max-width:320px;margin-top:6px">${esc(n)}<select data-rec="${k}" ${dis}>${a.map(([x,y])=>`<option value="${x}" ${v===x?'selected':''}>${esc(y)}</option>`).join('')}</select></label>`
      :`<label class="ck" style="display:block;padding:4px 0"><input type="checkbox" data-rec="${k}" ${v?'checked':''} ${dis}> ${esc(n)}</label>` }).join('')}</div>`).join('')}</div>` }
 const MENUS_PESSOA=()=>[['chamados','🛠 Chamados'],['chat','💬 Chat'],['enviar','📎 Anexar/Parciais'],['gestao','🗓 Escala e metas'],['troca','🛢️ Troca de Óleo'],...MENUS_FIXOS.filter(m=>m[0]!=='inicio'&&m[0]!=='parciais')];

@@ -12,7 +12,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="login-unico.js?v=1.6.1"></script>
-<script src="recursos.js?v=2.67.0"></script>
+<script src="recursos.js?v=2.68.0"></script>
+<script src="parcfalta.js?v=2.68.0"></script>
 <script src="central.js?v=2.67.1"></script>
 <script src="setor.js?v=2.66.0"></script>
 <style>
@@ -490,7 +491,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='28/12/2026'; const VERSAO='2.67.1';
+window.APP_DATA='28/12/2026'; const VERSAO='2.68.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -603,10 +604,10 @@ function totalDia(d){ const cfg=cfgMes(cfgDe(d.posto),d.data); const u=ultimo(d)
   const m={}; cfg.categorias.forEach(c=>m[c.id]=c.meta*share(d.posto,c.id,fim)); return {v,m,h:u.h,completo:fim===1440} }
 
 /* ---------- carregar ---------- */
-async function carregarDias(postos,de,ate){ /* 2.50.0: vendas por colaborador em paralelo com as parciais */ const pv=comTempo(Store.vends(postos,de,ate),15000).catch(()=>null); const arr=await comTempo(Store.dias(postos,de,ate),15000);
+async function carregarDias(postos,de,ate){ /* 2.50.0: vendas por colaborador em paralelo com as parciais */ const pv=comTempo(Store.vends(postos,de,ate),15000).catch(()=>null); S._vendErro=0; const arr=await comTempo(Store.dias(postos,de,ate),15000);
   for(const k of Object.keys(S.dias)){ const d=S.dias[k]; if(postos.includes(d.posto)&&d.data>=de&&d.data<=ate) delete S.dias[k]; }
   arr.forEach(d=>S.dias[d.posto+'_'+d.data]=d);
-  try{ const av=await pv; (av||[]).forEach(d=>S.vend[d.posto+'_'+d.data]=d) }catch{} }
+  try{ const av=await pv; if(!av) S._vendErro=1; (av||[]).forEach(d=>S.vend[d.posto+'_'+d.data]=d) }catch{} }
 const postosAtivos=()=>S.posto==='REDE'?Object.keys(S.cfgs):[S.posto];
 let carregadoRecente={};
 async function garantirRecentes(){ const ps=postosAtivos().filter(p=>!carregadoRecente[p]); if(!ps.length) return;
@@ -680,7 +681,7 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
   const perTxt=sel?`${dataBR(dSel).slice(0,5)} · ${sel.h}`:dataBR(hoje()).slice(0,5);
   let ordem=ordemLayout(cfg,Object.keys(B)).filter(id=>podeVer(cfg,id)&&menuDoBloco(cfg,id)===alvo);
   const LG=largCheia(), OC=ocultos();
-  h=(alvo==='inicio'?'<div id="eqAviso"></div><div id="lembIni"></div>'+topo+'<div id="muRod" class="noprint"></div>':alvo==='mural'?'':'<h2 style="margin-top:14px">'+esc((menusTodos(cfg).find(m=>m[0]===alvo)||[,''])[1])+'</h2>'+(S.canEdit&&alvo.startsWith('m-')?'<button class="btn alt sm" id="iniOrg">⚙ Organizar</button>':''))+'<div class="blkgrid">'+ordem.filter(id=>B[id].html).map((id,i,a)=>`<section class="blk ${LG.includes(id)?'full':''} ${OC.includes(id)?(S.organizar?'oculto':'escondido'):''}" data-blk="${id}" data-per="📅 ${esc(perTxt)}" ${S.organizar?'draggable="true"':''}>${S.organizar?`<div class="blkbar"><span>☰ ${esc(B[id].t)}</span><span>${S.canEdit?`<select data-mvm="${id}" title="Mudar de menu" style="max-width:130px">${menusTodos(cfg).map(([v,n])=>`<option value="${v}" ${v===alvo?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}<button class="btn alt sm" data-oc="${id}">${OC.includes(id)?'👁 mostrar':'🙈 ocultar'}</button><button class="btn alt sm lgbt" data-lg="${id}" title="Largura no computador">${LG.includes(id)?'⇤⇥ inteira':'½ metade'}</button><button class="btn alt sm" data-up="${id}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn alt sm" data-dn="${id}" ${i<a.length-1?'':'disabled'} aria-label="Descer">↓</button></span></div>`:''}<button class="infob" type="button" data-info="${id}" title="De onde vêm estes dados" aria-label="Informação sobre este bloco">i</button>${B[id].html}</section>`).join('')+'</div>'+`<p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
+  h=(alvo==='inicio'?'<div id="pfIni"></div><div id="eqAviso"></div><div id="lembIni"></div>'+topo+'<div id="muRod" class="noprint"></div>':alvo==='mural'?'':'<h2 style="margin-top:14px">'+esc((menusTodos(cfg).find(m=>m[0]===alvo)||[,''])[1])+'</h2>'+(S.canEdit&&alvo.startsWith('m-')?'<button class="btn alt sm" id="iniOrg">⚙ Organizar</button>':''))+'<div class="blkgrid">'+ordem.filter(id=>B[id].html).map((id,i,a)=>`<section class="blk ${LG.includes(id)?'full':''} ${OC.includes(id)?(S.organizar?'oculto':'escondido'):''}" data-blk="${id}" data-per="📅 ${esc(perTxt)}" ${S.organizar?'draggable="true"':''}>${S.organizar?`<div class="blkbar"><span>☰ ${esc(B[id].t)}</span><span>${S.canEdit?`<select data-mvm="${id}" title="Mudar de menu" style="max-width:130px">${menusTodos(cfg).map(([v,n])=>`<option value="${v}" ${v===alvo?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}<button class="btn alt sm" data-oc="${id}">${OC.includes(id)?'👁 mostrar':'🙈 ocultar'}</button><button class="btn alt sm lgbt" data-lg="${id}" title="Largura no computador">${LG.includes(id)?'⇤⇥ inteira':'½ metade'}</button><button class="btn alt sm" data-up="${id}" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="btn alt sm" data-dn="${id}" ${i<a.length-1?'':'disabled'} aria-label="Descer">↓</button></span></div>`:''}<button class="infob" type="button" data-info="${id}" title="De onde vêm estes dados" aria-label="Informação sobre este bloco">i</button>${B[id].html}</section>`).join('')+'</div>'+`<p class="small muted" style="text-align:center;margin:20px 8px 4px">Nossa missão: ser uma experiência feliz, conveniente e segura no seu caminho.</p>`;
   el.innerHTML=h;
   const mudaData=v=>{ S.dataRef=(!v||v>=hojeReal())?null:v; DATA_REF=S.dataRef; S.parcSel=null; carregadoRecente={}; vInicio() };
   if($('#iniData')) $('#iniData').onchange=e=>mudaData(e.target.value); if($('#iniHoje')) $('#iniHoje').onclick=()=>mudaData(null); if($('#iniUlt')) $('#iniUlt').onclick=e=>mudaData(e.currentTarget.dataset.d); if($('#iniPrint')) $('#iniPrint').onclick=()=>window.print(); $$('[data-atid]',el).forEach(x=>x.addEventListener('click',()=>{ const a=atalhosDe(cfg).find(y=>(y.id||y.nome)===x.dataset.atid); if(a) clicarAtalho(cfg,a); setTimeout(()=>marcarAtalhos(el,cfg),400) })); marcarAtalhos(el,cfg);
@@ -690,7 +691,7 @@ async function vInicio(alvoEl,alvo){ alvo=alvo||'inicio'; const el=alvoEl||$('#v
   if(S.organizar&&S.canEdit){ $$('[data-mvm]',el).forEach(x=>x.onchange=()=>moverBlocoMenu(x.dataset.mvm,x.value)); $$('[data-blk]',el).forEach(x=>x.addEventListener('dragstart',()=>{ S.dragBlk=x.dataset.blk })); montarNav() }
   (cfgP.blocosCustom||[]).forEach(b=>F('cx_'+b.id,x=>blocoCustom(x,cfgP,b))); $$('[data-info]',el).forEach(b=>b.onclick=e=>{ e.stopPropagation(); mostrarInfo(b.dataset.info) });
   if(!S.organizar) menuLado(el,ordem.filter(id=>B[id].html).map(id=>[id,B[id].t]),{titulo:'Blocos'});
-  F('lembIni',b=>lembretesInicio(b,cfgP)); F('eqAviso',b=>avisoEquipe(b,cfgP)); F('precosIni',b=>{ b.innerHTML=totemHtml(cfgP,cfgP.precos||PRECO_PADRAO)+(S.canEdit?'<p class="small"><a href="#estoque" onclick="S.estAba=\'precos\'">Mudar preços</a></p>':''); precoBotoes(b,cfgP) });
+  F('pfIni',b=>pfInicio(b,cfgP)); F('lembIni',b=>lembretesInicio(b,cfgP)); F('eqAviso',b=>avisoEquipe(b,cfgP)); F('precosIni',b=>{ b.innerHTML=totemHtml(cfgP,cfgP.precos||PRECO_PADRAO)+(S.canEdit?'<p class="small"><a href="#estoque" onclick="S.estAba=\'precos\'">Mudar preços</a></p>':''); precoBotoes(b,cfgP) });
   F('blocoEscala',b=>blocoEscala(b,cfgP)); F('destaques',b=>destaques(b,cfgP)); if(alvo==='inicio') muralRodizio(cfgP); F('compMes',b=>compMes(b,cfgP)); F('bombas',b=>blocoBombas(b,cfgP)); F('grafPosto',b=>grafPosto(b,cfgP)); F('mural',b=>mural(b,cfgP)); F('vendasEquipe',b=>blocoVendasEquipe(b,cfgP));
   $$('[data-dp]',el).forEach(b=>b.onclick=()=>{S.dashPer=b.dataset.dp;vInicio(alvoEl,alvo)}); if($('#btMetasEq')) $('#btMetasEq').onclick=()=>pedirMetasEquipe(cfgP);
   if(sel&&$('#btImgHoje')) $('#btImgHoje').onclick=async()=>{await fontes();mostrarImagem($('#imgHoje'),imgParcial(cfg,S.posto,d.data,sel),`parcial_${S.posto}_${d.data}_${sel.h.replace(':','')}.png`,textoParcial(cfg,d.data,sel),emailDe(cfg))};
@@ -2264,7 +2265,7 @@ async function iniciar(){
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
   try{ introStart(); try{ mesPreCarga() }catch(e){ console.error(e) } S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); try{ const ci=cfgDe(lsGet('posto')||S.posto)||Object.values(S.cfgs||{})[0]; if(ci&&ci.introSeg!=null) lsSet('introSeg',String(ci.introSeg)); if(ci) localStorage.setItem('pich_atu',JSON.stringify({on:!!rec('atuOn',ci),hora:String(rec('atuHora',ci)),min:+rec('atuMin',ci)||3})) }catch{} setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>introDadosProntos(),0) }catch(e){ introFim(); if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
-  S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); recIniciar(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
+  S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); recIniciar(); pfIniciar(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
 /* ===================== v2.15: tela larga, anotações, anexar único, bombas, destaques, ficha, líder ===================== */
