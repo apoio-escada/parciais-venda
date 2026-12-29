@@ -21,6 +21,7 @@ const REC_GRUPOS=[
   ['fogLeve','Foguetes leves e rápidos (não travam no celular)',true],
   ['cartLider','Resumo ao entrar mostra também: ontem até 23:59, plantão do líder de agora e o mês do líder (positivo ou negativo)',true],
   ['plmReal','Planilha de metas da equipe: preencher sozinha o realizado, a diferença e a % do dia',true],
+  ['lidRegra','Venda e meta de quem passa por dois líderes no turno (ex.: 10h às 22h)','atual','sel',[['atual','Como está hoje: venda pelo início, meta pelas horas'],['inicio','Tudo com o líder do início do turno'],['horas','Tudo dividido pelas horas com cada líder']]],
   ['eqCaixa','Metas mostra a equipe do líder de caixa (todos os caixas)',true]]],
  ['📋 Relatórios',[
   ['relMenu','Como escolher o relatório','lado','sel',[['lado','Menu ao lado (no celular vira lista)'],['lista','Lista para escolher'],['botoes','Botões, como era antes']]],

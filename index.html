@@ -12,8 +12,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="login-unico.js?v=1.7.0"></script>
-<script src="recursos.js?v=2.68.1"></script>
-<script src="parcfalta.js?v=2.68.1"></script>
+<script src="recursos.js?v=2.68.2"></script>
+<script src="parcfalta.js?v=2.68.2"></script>
 <script src="central.js?v=2.67.1"></script>
 <script src="setor.js?v=2.66.0"></script>
 <style>
@@ -491,7 +491,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='29/12/2026'; const VERSAO='2.68.1';
+window.APP_DATA='29/12/2026'; const VERSAO='2.68.2';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -588,7 +588,8 @@ const _tipoVisto=new WeakSet();
 function tipoConfere(d){ for(const p of Object.values(d?.parciais||{})){ if(_tipoVisto.has(p)||p.tipo!=='fech'||p.turno==null) continue; const c0=cfgDe(d.posto||S.posto); if(!c0) continue; const c=cfgMes(c0,d.data)||c0; if(!rec('tipoAuto',c0)||!c.fechamentos?.[p.turno]) continue; _tipoVisto.add(p);
   if(fimFech(c,+p.turno)-hmin(p.h)>60){ const t=tipoPadrao(c,p.h); p.tipo=t==='a'?'acomp':'fech'; p.turno=t==='a'?null:+t } } }
 function parciaisOrd(d){tipoConfere(d);return Object.values(d?.parciais||{}).sort((a,b)=>a.h<b.h?-1:1)}
-function fechPorTurno(d){const o={};for(const p of parciaisOrd(d)) if(p.tipo==='fech'&&p.turno!=null) o[p.turno]=p;return o}
+/* 2.68.2: o relatório é acumulado; o que tem menos da metade da venda já lançada no dia saiu com filtro e não fecha o turno (26/12: venda do dia ia toda para o líder da noite) */
+function fechPorTurno(d){const o={};let mx=0;for(const p of parciaisOrd(d)){ const s=(p.itens||[]).reduce((a,i)=>a+(+i.v||0),0), ruim=s<mx*.5; if(s>mx) mx=s; if(!ruim&&p.tipo==='fech'&&p.turno!=null) o[p.turno]=p } return o}
 function ultimo(d){const a=parciaisOrd(d);return a[a.length-1]||null}
 /** 2.28.0: líder de uma janela entre parciais = quem está de serviço pela escala (no meio da janela); quem enviou a parcial não decide. */
 function liderDaJanela(cfg,data,t,ini,fim,pl){ try{ if(porHorario(cfg)){ const L=lideresNoHorario(cfg,data,Math.floor((ini+Math.min(fim,1439))/2)); if(L.length){ const l=(cfg.lideres||[]).find(x=>x.id===L[0].id); return {id:l.id,nome:l.nome} } }
@@ -762,7 +763,8 @@ function nLideresJanela(cfg,d,a,b){ const pts=new Set([a]); (cfg.lideres||[]).fo
 /** Líder de serviço quando o colaborador começou o plantão do dia sd. */
 function liderInicial(cfg,k,sd){ if(!k||!k.ini) return null; return lideresNoHorario(cfg,sd,hmin(k.ini))[0]||null }
 /** Venda de um vendedor numa janela sem parcial na troca de líder: tudo para o líder com quem ele começou o turno (noturno: madrugada fica com o plantão de ontem). */
-function vendaPorEscala(cfg,posto,d,a,b,v,k,cb){ if(!k||!k.ini||nLideresJanela(cfg,d,a,b)<=1) return false;
+function vendaPorEscala(cfg,posto,d,a,b,v,k,cb){ const rg=lidRegra(cfg); if(rg!=='atual'&&k&&k.ini&&k.fim&&k.ini!==k.fim&&!noturno(k)) return vendaRegra(rg,cfg,posto,d,a,b,v,k,cb);
+  if(!k||!k.ini||nLideresJanela(cfg,d,a,b)<=1) return false;
   if(noturno(k)){ const fm=hmin(k.fim), ii=hmin(k.ini); if(a<fm&&b>ii){ const L1=liderInicial(cfg,k,addDias(d,-1)), L2=liderInicial(cfg,k,d); if(!L1||!L2) return false; const p1={}, p2={};
       cfg.categorias.forEach(c=>{ const w1=share(posto,c.id,Math.min(b,fm))-share(posto,c.id,a), w2=share(posto,c.id,b)-share(posto,c.id,Math.max(a,ii)), t=w1+w2; const f=t>1e-9?w1/t:.5; p1[c.id]=(v[c.id]||0)*f; p2[c.id]=(v[c.id]||0)*(1-f) });
       cb(L1.id,L1.dia,p1); cb(L2.id,L2.dia,p2); return true }
@@ -801,6 +803,7 @@ function agregarLideresHorario(posto,de,ate,cfg){ const o={}, nomeL=id=>(cfg.lid
   for(let d=de;d<=ate;d=addDias(d,1)){ const cm=cfgMes(cfg,d);
     for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false)){ if(!trabalha(k,d)) continue; const md=metaDiaColab(cfg,k,d); if(!md) continue; const vd=String(k.cod);
       if(!k.ini||!k.fim||k.ini===k.fim){ pMeta(vd)(null,d,md); continue }
+      if(lidRegra(cfg)==='inicio'){ const L=lidDoInicio(cm,k,d); pMeta(vd)(L?L.id:null,L?L.dia:d,md); continue }
       const i=hmin(k.ini), f=hmin(k.fim), T=i<f?[[d,i,f]]:[[d,i,1440],[addDias(d,1),0,f]];
       /* 2.28.0: sem parcial na troca de líder, a meta do dia fica toda com o líder com quem ele começou o turno */
       /* 2.39.0: a meta segue as horas de cada líder (ex.: 18h–06h = líder da noite), mesmo sem parcial na troca – antes ia toda para o líder do início do turno */
@@ -1279,7 +1282,9 @@ function ligarPlanilha(el,cfg){ const mes=()=>$('#mMes').value;
 const ESCALAS=[['diario','Todos os dias'],['par','Dias pares'],['impar','Dias ímpares'],['12x36','12x36 (dia sim, dia não)'],['6x1','6x1 (6 dias e 1 folga)'],['6x2','6x2 (6 dias e 2 folgas)'],['5x2','5x2 (segunda a sexta)'],['lista','Folgas marcadas no mês (planilha)']];
 const CICLO={'12x36':[2,1],'6x1':[7,6],'6x2':[8,6]};
 function escList(k){ return k?.escalas?.length?k.escalas:[{desde:'',tipo:k?.escala||'diario',base:''}] }
-function escalaDe(k,d){ const L=escList(k).filter(e=>!e.desde||e.desde<=d).sort((a,b)=>(a.desde||'')<(b.desde||'')?-1:1); return L[L.length-1]||{tipo:'diario'} }
+function escalaDe(k,d){ const L=escList(k).filter(e=>!e.desde||e.desde<=d).sort((a,b)=>(a.desde||'')<(b.desde||'')?-1:1); if(L.length) return L[L.length-1];
+  /* 2.68.2: escala que começa neste mês vale também para os dias antes dela (01/12: líder com escala a partir de 02/12 contava como de plantão) */
+  const P=escList(k).filter(e=>e.desde&&e.desde.slice(0,7)===String(d).slice(0,7)).sort((a,b)=>a.desde<b.desde?-1:1)[0]; return P||{tipo:'diario'} }
 const nomeEscala=(e,mes)=>{ const n=(ESCALAS.find(x=>x[0]===(e?.tipo||'diario'))||ESCALAS[0])[1].split(' (')[0], p=parDaEscala(e,mes||hojeReal().slice(0,7)); return n+(p?(p==='par'?' · pares':' · ímpares'):'') };
 /* 12x36: o gerente diz em que mês a pessoa está nos dias PARES ou ÍMPARES; base = dia 1 (ímpar) ou 2 (par) daquele mês.
    Daí em diante o app segue o dia sim/dia não (mês de 31 dias inverte sozinho). Se a realidade mudar, o gerente lança nova mudança no app ou na planilha. */

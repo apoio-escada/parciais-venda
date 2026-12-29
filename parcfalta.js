@@ -38,3 +38,11 @@ function envLer(cfg,v,d,h,t){ if(!String(v).startsWith('env:')){ const l=(cfg.li
 /** O relatório é o acumulado do dia: um mais novo não pode ter menos venda que o anterior. true = pode salvar. */
 async function envMenor(cfg,atual,h,itens){ if(!rec('envMenor',cfg)) return true; const s=L=>(L||[]).reduce((a,i)=>a+(+i.v||0),0), novo=s(itens), ant=parciaisOrd(atual).filter(p=>p.h<=h&&s(p.itens)>novo+1).sort((a,b)=>s(b.itens)-s(a.itens))[0]; if(!ant) return true;
   return !!(await dialogo(`<h3>⚠ Este relatório tem menos venda</h3><p>O das <b>${esc(ant.h)}</b> já tem <b>${fmtR(s(ant.itens))}</b>. Este, das <b>${esc(h)}</b>, tem só <b>${fmtR(novo)}</b>.</p><p>O app usa o último relatório do dia. Se salvar este, a venda dos colaboradores vai diminuir. Confira no B2Click se saiu com todos os vendedores e todos os grupos.</p>`,[{t:'Não salvar',cls:'orange',v:null},{t:'Salvar assim mesmo',cls:'alt',v:1}])) }
+
+/* ---------- 2.68.2: quem passa por dois líderes (ex.: 10h–22h) – regra única para venda e meta (Ajustes › Recursos › lidRegra) ----------
+   atual = como era; inicio = tudo para o líder do começo do turno; horas = dividido pelas horas que a pessoa trabalha com cada líder. */
+const lidRegra=cfg=>{ const v=rec('lidRegra',cfg); return v==='inicio'||v==='horas'?v:'atual' };
+/** Líder do começo do turno: quem está de serviço 1 h depois da chegada (quem entra às 05:00 é da equipe do líder das 06:00). */
+function lidDoInicio(cfg,k,d){ let m=hmin(k.ini)+60, dd=d; if(m>=1440){ m-=1440; dd=addDias(d,1) } return lideresNoHorario(cfg,dd,m)[0]||null }
+function vendaRegra(rg,cfg,posto,d,a,b,v,k,cb){ if(rg==='inicio'){ const L=lidDoInicio(cfg,k,d); if(!L) return false; cb(L.id,L.dia,v); return true }
+  const x=Math.max(a,hmin(k.ini)), y=Math.min(b,hmin(k.fim)); if(y<=x) return false; repartirHorario(cfg,posto,d,x,y,v,cb); return true }
