@@ -12,8 +12,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="login-unico.js?v=1.7.0"></script>
-<script src="recursos.js?v=2.68.2"></script>
-<script src="parcfalta.js?v=2.68.2"></script>
+<script src="recursos.js?v=2.69.0"></script>
+<script src="parcfalta.js?v=2.69.0"></script>
+<script src="metasup.js?v=2.69.0"></script>
 <script src="central.js?v=2.67.1"></script>
 <script src="setor.js?v=2.66.0"></script>
 <style>
@@ -491,7 +492,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='29/12/2026'; const VERSAO='2.68.2';
+window.APP_DATA='29/12/2026'; const VERSAO='2.69.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -612,7 +613,7 @@ async function carregarDias(postos,de,ate){ /* 2.50.0: vendas por colaborador em
 const postosAtivos=()=>S.posto==='REDE'?Object.keys(S.cfgs):[S.posto];
 let carregadoRecente={};
 async function garantirRecentes(){ const ps=postosAtivos().filter(p=>!carregadoRecente[p]); if(!ps.length) return;
-  const ini=hoje().slice(0,5)+'01-01', d62=addDias(hoje(),-62); await carregarDias(ps,ini<d62?ini:d62,hoje()); ps.forEach(p=>{carregadoRecente[p]=1;montarCurva(p)}); }
+  const ini=hoje().slice(0,5)+'01-01', d62=addDias(hoje(),-62); await carregarDias(ps,ini<d62?ini:d62,hoje()); ps.forEach(p=>{carregadoRecente[p]=1;montarCurva(p)}); if(ps.length===1) await supCarrega(cfgDe(ps[0])); }
 /* 2.53.4: quem pede a mesma foto enquanto ela carrega espera a mesma busca (antes recebia "sem foto"); fotos de líder ficam guardadas no aparelho */
 async function fotoDe(p,id){ const k=p+'-'+id; if(k in S.fotos&&!(S._fotoP||{})[k]) return S.fotos[k]; S._fotoP=S._fotoP||{}; if(S._fotoP[k]) return S._fotoP[k];
   const lid=!String(id).startsWith('col'), lc=lid?lsGet('foto-'+k):null; if(lc){ S.fotos[k]=lc }
@@ -1122,8 +1123,8 @@ function colabParcial(box,cfg,data,h){ const dv=S.vend[cfg.codigo+'_'+data]; con
 function painelColab(cfg,vd){ const k=colab(cfg,vd)||{cod:vd,nome:nomeVend(cfg,vd,null)}, t=hoje(), m0=t.slice(0,8)+'01', fim=fimMes(t), mes=t.slice(0,7), n=nDias(m0,fim);
   const dt=diasTrab(cfg,String(vd),mes,k)||0, dias=[]; let trab=0, rest=0; for(let i=0;i<n;i++){ const d=addDias(m0,i), w=trabalha(k,d); if(w){ if(d<=t) trab++; else rest++ } const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv); const v=u?(porVend(cfgMes(cfg,d),u.itens)[vd]||null):null; dias.push({d,w,v}) }
   const linhas=[{k:'comb',n:'Combustíveis',un:'L',m:metaCol(cfg,String(vd),mes,'comb',k),f:v=>somaG(cfg,v,'comb')},...grupo(cfg,'mix').map(c=>({k:c.id,n:c.nome,un:'R$',m:MIX_COL.includes(c.id)?metaCol(cfg,String(vd),mes,c.id,k):0,f:v=>v[c.id]||0})),{k:'mix',n:'Mix total',un:'R$',m:metaCol(cfg,String(vd),mes,'mix',k),f:v=>somaG(cfg,v,'mix')}];
-  const comVenda=dias.filter(x=>x.v&&x.d<=t).length;
-  const tab=linhas.map(l=>{ const r=dias.reduce((a,x)=>a+(x.v?l.f(x.v):0),0), med=comVenda?r/comVenda:0, pj=r+med*rest; return `<tr><td>${esc(l.n)}</td><td>${l.m?fmtUc(l.m,l.un):'–'}</td><td>${celDM(r,l.m,l.un)}</td><td>${l.m?(l.m>r?`<span class="neg">${fmtUc(l.m-r,l.un)}</span>`:'<span class="pos">bateu ✓</span>'):'–'}</td><td>${celDM(pj,l.m,l.un)}</td><td>${l.m&&rest&&l.m>r?fmtUc((l.m-r)/rest,l.un)+'/dia':'–'}</td></tr>` }).join('');
+  const comVenda=dias.filter(x=>x.v&&x.d<=t).length, supN=supDe(cfg,k,addDias(t,1).slice(0,7)===mes?addDias(t,1):t);
+  const tab=linhas.map(l=>{ const r=dias.reduce((a,x)=>a+(x.v?l.f(x.v):0),0), med=comVenda?r/comVenda:0, pj=r+med*rest; return `<tr><td>${esc(l.n)}</td><td>${l.m?fmtUc(l.m,l.un):'–'}</td><td>${celDM(r,l.m,l.un)}</td><td>${l.m?(l.m>r?`<span class="neg">${fmtUc(l.m-r,l.un)}</span>`:'<span class="pos">bateu ✓</span>'):'–'}</td><td>${celDM(pj,l.m,l.un)}</td><td>${l.m&&rest&&l.m>r?fmtUc((l.m-r)/rest,l.un)+'/dia':supN[l.k]?'🎯 '+fmtUc(supN[l.k].meta,l.un)+'/dia':'–'}</td></tr>` }).join('');
   const mxC=Math.max(1,...dias.map(x=>x.v?somaG(cfg,x.v,'comb'):0)), mdC=dt?metaCol(cfg,String(vd),mes,'comb',k)/dt:0;
   const barras=`<div style="display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin-top:6px">${dias.map(x=>{ const v=x.v?somaG(cfg,x.v,'comb'):0; return `<div title="${dataBR(x.d)}: ${fmtUc(v,'L')}${x.w?'':' (folga)'}" style="flex:1;height:${Math.max(2,v/Math.max(mxC,mdC)*86)}px;background:${x.d>t?'transparent':x.w?(mdC&&v>=mdC?'var(--ok)':'var(--pri,#1e5aa8)'):'var(--orange)'};border-radius:2px 2px 0 0;opacity:${x.w?1:.8}"></div>` }).join('')}</div><div class="small muted" style="display:flex;justify-content:space-between"><span>1</span><span>${n}</span></div>`;
   dialogo(`<h3 style="margin-top:0">${esc(k.nome||vd)}</h3><p class="small muted">${esc([k.funcao,lideresDe(cfg,k).join(' / '),nomeEscala(escalaDe(k,t),mes)].filter(Boolean).join(' · '))} · ${trab} dia(s) escalado(s) até hoje, ${rest} pela frente${dt?' · '+dt+' dias de trabalho no mês':''}</p>
@@ -2953,9 +2954,9 @@ function imgMini(cfg,titulo,sub,o){ const L=linhasTabela(cfg), C=colunasTabela(c
     C.forEach((c,i)=>{ const t=c==='pct'?(x.pct==null?'–':fmtP(x.pct)):c==='f'?(x.f>0?fmtUc(x.f,x.un):'✓'):fmtUc(x[c],x.un); g.fillStyle=c==='pct'&&x.pct!=null?corP(x.pct):c==='f'&&x.f>0?'#C62828':'#16202C'; g.textAlign='right'; g.fillText(t,x0+cw*(i+1)-8,y); g.textAlign='left' }) });
   g.fillStyle='#8A94A3'; g.font='12px Arial'; g.fillText('Parciais de Venda · '+(cfgDe(S.posto)?.nome||''),18,H-12); return cv }
 /** Venda e metas de um colaborador no período (o:{v,m,ma}). */
-function numColab(cfg,k,P,ca){ const vd=String(k.cod), t=hojeReal(), v=(ca[vd]?.v)||zeros(cfg), m=metaColPer(cfg,k,P.de,P.fim), ma=zeros(cfg);
-  if(P.ate<t) Object.assign(ma,metaColPer(cfg,k,P.de,P.ate)); else { const a=metaColPer(cfg,k,P.de,addDias(t,-1)); cfg.categorias.forEach(c=>ma[c.id]=a[c.id]||0);
-    if(trabalha(k,t)){ const md=metaDiaColab(cfg,k,t), agora=hmin(agoraHM()); if(md) cfg.categorias.forEach(c=>ma[c.id]+=(md[c.id]||0)*Math.max(.05,share(cfg.codigo,c.id,agora))) } }
+function numColab(cfg,k,P,ca){ const vd=String(k.cod), t=hojeReal(), v=(ca[vd]?.v)||zeros(cfg), um=P.de===P.fim, m=um?metaDiaSupP(cfg,k,P.de):metaColPer(cfg,k,P.de,P.fim), ma=zeros(cfg);
+  if(um&&P.ate<t) Object.assign(ma,m); else if(P.ate<t) Object.assign(ma,metaColPer(cfg,k,P.de,P.ate)); else { const a=metaColPer(cfg,k,P.de,addDias(t,-1)); cfg.categorias.forEach(c=>ma[c.id]=a[c.id]||0);
+    if(trabalha(k,t)){ const md=um?m:metaDiaColab(cfg,k,t), agora=hmin(agoraHM()); if(md) cfg.categorias.forEach(c=>ma[c.id]+=(md[c.id]||0)*Math.max(.05,share(cfg.codigo,c.id,agora))) } }
   return {v,m,ma} }
 const somaO=(cfg,L)=>{ const o={v:zeros(cfg),m:zeros(cfg),ma:zeros(cfg)}; L.forEach(x=>['v','m','ma'].forEach(f=>cfg.categorias.forEach(c=>o[f][c.id]+=x[f][c.id]||0))); return o };
 /** Confere o relatório de vendedores com a parcial da mesma hora (comb. em L e mix em R$). */
@@ -3360,7 +3361,7 @@ async function metasIndLote(cfg){ const t=hoje(), m0=t.slice(0,8)+'01', fm=fimMe
   const L=(vis.length?vis:(cfg.colaboradores||[]).filter(k=>k.ativo!==false).map(k=>String(k.cod))).map(vd=>colab(cfg,vd)).filter(Boolean); if(!L.length) return toast('Ninguém na lista.');
   const box=document.createElement('div'); const d0=dialogo(`<h3>Metas individuais – ${L.length} imagens</h3><p class="small muted">Formato curto (dia × mês). Toque em cada imagem para salvar ou enviar.</p><div id="loteBox"></div>`,[{t:'Fechar',v:null}]);
   await new Promise(r=>setTimeout(r,60)); const alvo=$('#loteBox'); const files=[];
-  for(const k of L){ const vd=String(k.cod), md=metaDiaColab(cfg,k,t)||zeros(cfg), mm=metaColPer(cfg,k,m0,fm), vD=ca[vd]?.v||zeros(cfg), vM=cm[vd]?.v||zeros(cfg);
+  for(const k of L){ const vd=String(k.cod), md=metaDiaSup(cfg,k,t)||zeros(cfg), mm=metaColPer(cfg,k,m0,fm), vD=ca[vd]?.v||zeros(cfg), vM=cm[vd]?.v||zeros(cfg);
     const ln=(g,rot,un)=>({cel:[rot,[fmtUc(somaG(cfg,vD,g),un),'meta '+fmtUc(somaG(cfg,md,g),un),somaG(cfg,md,g)?corP(somaG(cfg,vD,g)/somaG(cfg,md,g)):''],[fmtUc(somaG(cfg,vM,g),un),'meta '+fmtUc(somaG(cfg,mm,g),un),somaG(cfg,mm,g)?corP(somaG(cfg,vM,g)/somaG(cfg,mm,g)):'']]});
     const cv=imgTabela(nomeKc(k),`${cfg.nome} · ${dataBR(t)}${trabalha(k,t)?'':' · folga hoje'}`,[{t:'',w:170},{t:'Dia',w:190},{t:'Mês',w:200}],[ln('comb','Comb. (L)','L'),ln('mix','Mix (R$)','R$')]);
     const im=document.createElement('img'); im.src=cv.toDataURL('image/png'); im.style.cssText='width:100%;max-width:420px;border:1px solid #ddd;border-radius:8px;margin:4px 0'; alvo.appendChild(im);
@@ -3504,16 +3505,16 @@ function plmEquipe(cfg,lid,mes){ const conf=equipeConfirmada(cfg,lid,mes); let K
 function plmDados(cfg,k,d){ const m0=d.slice(0,8)+'01', fm=fimMes(d), ont=addDias(d,-1), vd=String(k.cod);
   const hjV=rec('plmReal',cfg)&&ultimo(S.vend[cfg.codigo+'_'+d])?(colabAgg(cfg,d,d)[vd]?.v||zeros(cfg)):null, meta=metaColPer(cfg,k,m0,fm)||zeros(cfg), real=d>m0?(colabAgg(cfg,m0,ont)[vd]?.v||zeros(cfg)):zeros(cfg);
   let dRest=0,dMes=0; for(let x=m0;x<=fm;x=addDias(x,1)){ if(trabalha(k,x)){ dMes++; if(x>=d) dRest++ } }
-  return PLM_LIN.map(([rot,id,un])=>{ const Y=plmVal(cfg,meta,id), E=plmVal(cfg,real,id), bat=Y>0&&E>=Y; const S_=Y?(bat?Y/Math.max(1,dMes):(Y-E)/Math.max(1,dRest)):0;
+  const sup=supDe(cfg,k,d); return PLM_LIN.map(([rot,id,un])=>{ const Y=plmVal(cfg,meta,id), E=plmVal(cfg,real,id), bat=Y>0&&E>=Y; const S_=Y?(bat?(sup[id]?sup[id].meta:Y/Math.max(1,dMes)):(Y-E)/Math.max(1,dRest)):0;
     const H=hjV?plmVal(cfg,hjV,id):0, ET=E+H;
-    return {rot,un,dec:un==='L'?3:2,metaDia:S_,metaMes:Y,hj:hjV?H:null,hjDif:hjV&&Y?H-S_:null,hjPct:hjV&&S_?H/S_:null,real:ET,dif:Y?(ET>Y?'MÊS BATIDO':ET-Y):null,pct:Y?ET/Y:null} }) }
+    return {rot,un,sup:!!(bat&&sup[id]),dec:un==='L'?3:2,metaDia:S_,metaMes:Y,hj:hjV?H:null,hjDif:hjV&&Y?H-S_:null,hjPct:hjV&&S_?H/S_:null,real:ET,dif:Y?(ET>Y?'MÊS BATIDO':ET-Y):null,pct:Y?ET/Y:null} }) }
 function plmCartao(cfg,k,lidNome,d){ const L=plmDados(cfg,k,d), nm=String(k.nome||'').toUpperCase(), dt=dataBR(d).slice(0,6)+dataBR(d).slice(8);
   const cz=i=>i%2===1; /* linhas 5, 7 e 9 da planilha ficam cinza */
   return `<table class="plm" style="width:${PLM_COLS.reduce((t,[,w])=>t+plmPx(w),0)}px"><colgroup>${PLM_COLS.map(([,w])=>`<col style="width:${plmPx(w)}px">`).join('')}</colgroup><tbody>
    <tr><td class="b0"></td><td colspan="3" class="lid">${esc(lidNome)}</td><td class="btr"></td><td class="sp"></td><td class="bt"></td><td class="btr"></td><td colspan="3" class="lid">${esc(lidNome)}</td></tr>
    <tr><td rowspan="2" class="am c">META DIA</td><td colspan="3" class="am l">${esc(nm)}</td><td class="am c">${dt}</td><td class="sp"></td><td rowspan="2" class="am c">META MÊS</td><td colspan="2" class="am c">${esc(nm)}</td><td class="am c">${dt}</td></tr>
    <tr><td class="la c">META DIA</td><td class="la c">REALIZADO</td><td class="la c">DIFERENÇA</td><td class="la c p8">REALIZADO %</td><td class="sp"></td><td class="az c">META MÊS</td><td class="az c">REALIZADO</td><td class="az c">DIFERENÇA</td><td class="az c p8">REALIZADO %</td></tr>
-   ${L.map((x,i)=>`<tr><td class="rl">${x.rot}</td><td class="n bd${cz(i)?' g1':''}">${x.metaMes?plmNum(x.metaDia,x.un,x.dec):x.un==='L'?'0,000':'R$ 0,00'}</td><td class="n${cz(i)?' g2':''}">${x.hj==null?'':plmNum(x.hj,x.un,2)}</td><td class="n${x.hjDif!=null&&x.hjDif>=0?' ok':''}">${x.hjDif==null?'':plmNum(x.hjDif,'',2)}</td><td class="c${cz(i)?' g2':''}">${x.hjPct==null?'':(x.hjPct*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</td><td class="sp"></td><td class="rlz">${x.rot}</td><td class="n${cz(i)?' g2':''}">${plmNum(x.metaMes,x.un,2)}</td><td class="n${cz(i)?' g2':''}">${plmNum(x.real,x.un,2)}</td><td class="n${x.dif==='MÊS BATIDO'?' ok':''}">${x.dif==null?'':x.dif==='MÊS BATIDO'?'MÊS BATIDO':plmNum(x.dif,'',x.dec)}</td><td class="c${cz(i)?' g2':''}">${x.pct==null?'':(x.pct*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</td></tr>`).join('')}
+   ${L.map((x,i)=>`<tr><td class="rl">${x.rot}</td><td class="n bd${x.sup?' ok':cz(i)?' g1':''}">${x.metaMes?plmNum(x.metaDia,x.un,x.dec):x.un==='L'?'0,000':'R$ 0,00'}</td><td class="n${cz(i)?' g2':''}">${x.hj==null?'':plmNum(x.hj,x.un,2)}</td><td class="n${x.hjDif!=null&&x.hjDif>=0?' ok':''}">${x.hjDif==null?'':plmNum(x.hjDif,'',2)}</td><td class="c${cz(i)?' g2':''}">${x.hjPct==null?'':(x.hjPct*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</td><td class="sp"></td><td class="rlz">${x.rot}</td><td class="n${cz(i)?' g2':''}">${plmNum(x.metaMes,x.un,2)}</td><td class="n${cz(i)?' g2':''}">${plmNum(x.real,x.un,2)}</td><td class="n${x.dif==='MÊS BATIDO'?' ok':''}">${x.dif==null?'':x.dif==='MÊS BATIDO'?'MÊS BATIDO':plmNum(x.dif,'',x.dec)}</td><td class="c${cz(i)?' g2':''}">${x.pct==null?'':(x.pct*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</td></tr>`).join('')}
    <tr class="vz"><td colspan="11"></td></tr></tbody></table>` }
 const PLM_CSS=`table.plm{border-collapse:collapse;table-layout:fixed;font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#000;background:#fff;margin:0}
  table.plm td{height:17px;padding:0 2px;border:1px solid #000;white-space:nowrap;overflow:hidden;line-height:15px;font-size:11pt}
@@ -3528,16 +3529,17 @@ const PLM_CSS=`table.plm{border-collapse:collapse;table-layout:fixed;font-family
  .plmPer,.plmPer *{-webkit-print-color-adjust:exact;print-color-adjust:exact}`;
 async function blocoPlanilhaMetas(box,cfg){ if(!box||!cfg) return; const ls=(cfg.lideres||[]).filter(l=>l.ativo!==false&&!/caixa/i.test(l.nome));
   const lid=souLider()?S.eu.lider:(S.plmLid&&ls.some(l=>l.id===S.plmLid)?S.plmLid:ls[0]?.id), d=S.plmData||hoje(), mes=d.slice(0,7); if(!lid){ box.innerHTML='<p class="muted">Cadastre os líderes.</p>'; return }
-  const ch=cfg.codigo+'_'+d; if(!(S._plmOk?.[ch]>Date.now()-300000)){ S._plmOk=S._plmOk||{}; plmPinta(box,cfg,ls,lid,d,mes,true); try{ await carregarEquipesMes(cfg,mes); await carregarDias([cfg.codigo],d.slice(0,8)+'01',d); S._plmOk[ch]=Date.now() }catch{} if(!document.body.contains(box)) return }
+  const ch=cfg.codigo+'_'+d; if(!(S._plmOk?.[ch]>Date.now()-300000)){ S._plmOk=S._plmOk||{}; plmPinta(box,cfg,ls,lid,d,mes,true); try{ await carregarEquipesMes(cfg,mes); await carregarDias([cfg.codigo],d.slice(0,8)+'01',d); await supCarrega(cfg,true); S._plmOk[ch]=Date.now() }catch{} if(!document.body.contains(box)) return }
   plmPinta(box,cfg,ls,lid,d,mes,false) }
 /* 2.49.4: período dos dados do realizado do mês (e dias sem parcial), no topo da tela e da impressão */
 function plmPeriodo(cfg,d){ const m0=d.slice(0,8)+'01', ont=addDias(d,-1); if(d<=m0) return `<div class="plmPer">Metas para ${dataBR(d)} · realizado do mês: ainda sem dias (1º dia do mês)</div>`;
   const falt=[]; let ult=''; for(let x=m0;x<=ont;x=addDias(x,1)){ if(ultimo(S.dias[cfg.codigo+'_'+x])) ult=x; else falt.push(x.slice(8,10)+'/'+x.slice(5,7)) }
   return `<div class="plmPer${falt.length?' falta':''}">Metas para <b>${dataBR(d)}</b> · realizado do mês com as vendas de <b>${dataBR(m0).slice(0,5)} a ${dataBR(ont).slice(0,5)}</b>${falt.length?` · <b>⚠ faltam as vendas de ${falt.join(', ')}</b> (META DIA fica maior até lançar)`:' · todos os dias lançados'}</div>` }
 function plmPinta(box,cfg,ls,lid,d,mes,carregando){ const l=(cfg.lideres||[]).find(x=>x.id===lid), K=plmEquipe(cfg,lid,mes);
-  box.innerHTML=`<div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin:4px 0 8px">${souLider()?'':`<label class="f" style="margin:0;max-width:220px">Líder<select id="plmL">${ls.map(x=>`<option value="${x.id}" ${x.id===lid?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`}<label class="f" style="margin:0;max-width:160px">Dia<input type="date" id="plmD" value="${d}"></label><button class="btn orange" id="plmP">🖨 Imprimir planilha da equipe</button></div>
-   <p class="small muted" style="margin:0 2px 6px">Igual à aba do líder da planilha de vendas: <b>META DIA</b> = o que falta para a meta do mês ÷ dias de escala que faltam (com hoje); se o mês já foi batido, meta do mês ÷ dias de escala. <b>REALIZADO</b>, <b>DIFERENÇA</b> e <b>REALIZADO %</b> do dia ${ultimo(S.vend[cfg.codigo+'_'+d])&&rec('plmReal',cfg)?`vêm do relatório de vendedores das <b>${esc(ultimo(S.vend[cfg.codigo+'_'+d]).h)}</b>; o realizado do mês já soma esse dia.`:'aparecem quando o relatório de vendedores do dia for anexado (antes, ficam em branco para anotar). Realizado do mês = até ontem.'} ${K.length} colaborador${K.length===1?'':'es'}.${carregando?' <b>Atualizando as vendas do mês…</b>':''}</p>
+  box.innerHTML=`<div class="row noprint" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin:4px 0 8px">${souLider()?'':`<label class="f" style="margin:0;max-width:220px">Líder<select id="plmL">${ls.map(x=>`<option value="${x.id}" ${x.id===lid?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`}<label class="f" style="margin:0;max-width:160px">Dia<input type="date" id="plmD" value="${d}"></label><button class="btn orange" id="plmP">🖨 Imprimir planilha da equipe</button>${rec('metaSup',cfg)&&(souGer()||souLider())?'<button class="btn alt" id="plmSup">🎯 Meta de quem já bateu o mês</button>':''}</div>
+   <p class="small muted" style="margin:0 2px 6px">Igual à aba do líder da planilha de vendas: <b>META DIA</b> = o que falta para a meta do mês ÷ dias de escala que faltam (com hoje); se o mês já foi batido, ${rec('metaSup',cfg)?'a meta de superação':'meta do mês ÷ dias de escala'}.${supTexto(cfg)} <b>REALIZADO</b>, <b>DIFERENÇA</b> e <b>REALIZADO %</b> do dia ${ultimo(S.vend[cfg.codigo+'_'+d])&&rec('plmReal',cfg)?`vêm do relatório de vendedores das <b>${esc(ultimo(S.vend[cfg.codigo+'_'+d]).h)}</b>; o realizado do mês já soma esse dia.`:'aparecem quando o relatório de vendedores do dia for anexado (antes, ficam em branco para anotar). Realizado do mês = até ontem.'} ${K.length} colaborador${K.length===1?'':'es'}.${carregando?' <b>Atualizando as vendas do mês…</b>':''}</p>
    <style>${PLM_CSS}</style><div class="scroll" id="plmTela" style="background:#fff;padding:6px">${plmPeriodo(cfg,d)}${K.map(k=>plmCartao(cfg,k,l?.nome||'',d)).join('')||'<p class="muted">Nenhum colaborador na equipe deste líder.</p>'}</div>`;
+  if($('#plmSup',box)) $('#plmSup',box).onclick=()=>supEditar(cfg,K,d,()=>plmPinta(box,cfg,ls,lid,d,mes,false));
   if($('#plmL',box)) $('#plmL',box).onchange=e=>{ S.plmLid=e.target.value; blocoPlanilhaMetas(box,cfg) };
   $('#plmD',box).onchange=e=>{ S.plmData=e.target.value||null; blocoPlanilhaMetas(box,cfg) };
   $('#plmP',box).onclick=()=>{ const w=window.open('','_blank'); if(!w) return toast('Libere as janelas (pop-up) para imprimir.'); w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Metas ${esc(l?.nome||'')} ${dataBR(d)}</title><style>@page{size:A4 portrait;margin:8mm 7mm}body{margin:0}${PLM_CSS} table.plm{page-break-inside:avoid;break-inside:avoid} #pz{zoom:${(733/PLM_COLS.reduce((t,[,w])=>t+plmPx(w),0)).toFixed(3)}}</style></head><body><div id="pz">${$('#plmTela',box).innerHTML}</div></body></html>`); w.document.close(); setTimeout(()=>{ w.focus(); w.print() },400) } }
@@ -3813,7 +3815,7 @@ function fogDia(cod,d){ try{ if(d!==hojeReal()) return; const cfg=cfgDe(cod); if
     [['comb','Combustíveis'],['mix','Mix de produtos']].forEach(([g,n])=>{ if(metaG(cD,g)>0&&somaG(cfg,vD,g)>=metaG(cD,g)&&novo('P:'+g)) L.push(`Meta do *DIA* batida\nPOSTO – ${n}`) });
     cfg.categorias.forEach(c=>{ const m=(cD.categorias.find(x=>x.id===c.id)||{}).meta||0; if(m>0&&(vD[c.id]||0)>=m&&novo('C:'+c.id)) Lc.push(`Meta do *DIA* batida\n${c.nome}`) }) }
   const ag=colabAgg(cfg,d,d), comb=grupo(cD,'comb').map(c=>c.id);
-  for(const vd in ag){ const k=colab(cfg,vd); if(!k) continue; const md=metaColPer(cfg,k,d,d), r=ag[vd].v, bt=[];
+  for(const vd in ag){ const k=colab(cfg,vd); if(!k) continue; const md=metaDiaSupP(cfg,k,d), r=ag[vd].v, bt=[];
     const mc=comb.reduce((t,id)=>t+(md[id]||0),0), rc=comb.reduce((t,id)=>t+(r[id]||0),0); if(mc>0&&rc>=mc&&novo('V:'+vd+':comb')) bt.push('COMBUSTÍVEL');
     cfg.categorias.filter(c=>!comb.includes(c.id)).forEach(c=>{ if((md[c.id]||0)>0&&(r[c.id]||0)>=md[c.id]&&novo('V:'+vd+':'+c.id)) bt.push(String(c.nome).toUpperCase()) });
     if(bt.length) L.push({txt:`${String(k.nome||ag[vd].nome||'').trim().split(/\s+/)[0].toUpperCase()}\nBATEU ${bt.join(' · ')}`,nome:true}) }
@@ -4064,7 +4066,7 @@ function imprimirTiras(cfg,d,L){ const cm=cfgMes(cfg,d), nomeL=id=>(cfg.lideres|
 function equipeDoDia(cfg,d,lid){ const dv=S.vend[cfg.codigo+'_'+d], u=ultimo(dv), cm=cfgMes(cfg,d), pv=u?porVend(cm,u.itens):{}, out=[], vistos={};
   const ph=porHorario(cfg), ca=ph?colabAgg(cfg,d,d):null;
   for(const k of (cfg.colaboradores||[]).filter(k=>k.ativo!==false&&!ehLiderK(cfg,k))){ const cod=String(k.cod), r=ph?ca[cod]?.v:pv[cod]; if(!trabalha(k,d)&&!r) continue; if(ph&&noturno(k)&&!trabalha(k,d)) continue;
-    if((porHorario(cfg)?liderDoColabHorario(cfg,k,d):liderDoColab(cfg,k,d,null))!==lid) continue; vistos[cod]=1; out.push({k,r:r||zeros(cfg),m:metaDiaColab(cfg,k,d)||zeros(cfg),folga:!trabalha(k,d)}) }
+    if((porHorario(cfg)?liderDoColabHorario(cfg,k,d):liderDoColab(cfg,k,d,null))!==lid) continue; vistos[cod]=1; out.push({k,r:r||zeros(cfg),m:metaDiaSup(cfg,k,d)||zeros(cfg),folga:!trabalha(k,d)}) }
   return {lista:out.sort((a,b)=>a.k.nome<b.k.nome?-1:1),hora:u?u.h:''} }
 function imprimirMetasEquipe(cfg,d,lid){ const cm=cfgMes(cfg,d), l=(cfg.lideres||[]).find(x=>x.id===lid), E=equipeDoDia(cfg,d,lid);
   const cols=[...grupo(cm,'comb').map(c=>({n:c.nome,f:v=>v[c.id]||0,un:'L'})),{n:'Combustíveis',f:v=>somaG(cm,v,'comb'),un:'L',t:1},...grupo(cm,'mix').map(c=>({n:c.nome,f:v=>v[c.id]||0,un:'R$'})),{n:'Mix produtos',f:v=>somaG(cm,v,'mix'),un:'R$',t:1}];
@@ -4081,7 +4083,7 @@ function imprimirMetasEquipe(cfg,d,lid){ const cm=cfgMes(cfg,d), l=(cfg.lideres|
   td.ok{background:#C9EFC6;color:#0B7A24;font-weight:bold}td.qs{background:#FFE2A8;color:#9A5B00;font-weight:bold}td.ruim{background:#FFD0CC;color:#C01712;font-weight:bold}tr.fim td{border-bottom:2px solid #333}tr.tot td{background:#FFF2D8!important;font-weight:bold}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
   <h1>METAS DO DIA – ${dataBR(d)} (${DS_C[diaSemana(d)]}) – POSTO ${esc(String(cfg.nome).toUpperCase())} – LÍDER: ${esc(String(l?.nome||'').toUpperCase())}</h1>
-  <p>Realizado = último relatório de vendedores${E.hora?' ('+E.hora+')':' (ainda não enviado)'} · meta do dia = meta do mês ÷ dias na escala · % = realizado ÷ meta do dia inteiro · Combustíveis em litros, produtos em R$</p>
+  <p>Realizado = último relatório de vendedores${E.hora?' ('+E.hora+')':' (ainda não enviado)'} · meta do dia = meta do mês ÷ dias na escala${rec('metaSup',cfg)?' (quem já bateu o mês: meta de superação)':''} · % = realizado ÷ meta do dia inteiro · Combustíveis em litros, produtos em R$</p>
   <table><thead><tr><th style="width:120px">Cód · Colaborador</th><th style="width:52px"></th>${cols.map(c=>`<th class="${c.t?'t':''}">${esc(c.n)}</th>`).join('')}</tr></thead><tbody>
   ${E.lista.length?E.lista.map(x=>bloco(x.k.cod,nomeK(x.k)+(x.folga?' (folga)':''),x.r,x.m)).join(''):`<tr><td colspan="${cols.length+2}" style="text-align:center">Ninguém da equipe neste dia.</td></tr>`}
   ${E.lista.length?bloco('','TOTAL DA EQUIPE',tot.r,tot.m,'tot'):''}</tbody></table>

@@ -8,18 +8,23 @@ function pfLista(cfg){ const t=hojeReal(), ate=addDias(t,-1), m0=t.slice(0,8)+'0
   for(let d=de;d<=ate;d=addDias(d,1)){ const u=ultimo(S.vend[cfg.codigo+'_'+d]);
     if(!u){ out.push({d,t:'sem',txt:'falta o relatório por vendedor (comissão)'}); continue }
     if(hmin(u.h)<1395){ out.push({d,t:'meio',txt:`o relatório por vendedor parou às ${u.h}; falta o do dia inteiro`}); continue }
-    const c=conferenciaVend(cfg,d); if(c&&!c.sem&&(Math.abs(c.dc)>=tol||Math.abs(c.dx)>=tol)) out.push({d,t:'dif',txt:`colaboradores não batem com o posto: ${[Math.abs(c.dc)>=tol?(c.dc<0?'faltam ':'sobram ')+fmtN(Math.abs(c.dc),0)+' L em combustível':'',Math.abs(c.dx)>=tol?(c.dx<0?'faltam ':'sobram ')+fmtR(Math.abs(c.dx))+' no mix':''].filter(Boolean).join(' e ')}. Suba os dois relatórios do dia inteiro de novo`}) }
+    const c=conferenciaVend(cfg,d); if(c&&!c.sem&&(Math.abs(c.dc)>=tol||Math.abs(c.dx)>=tol)&&!pfJust(cfg,d,c)) out.push({d,t:'dif',dc:c.dc,dx:c.dx,txt:`colaboradores não batem com o posto: ${[Math.abs(c.dc)>=tol?(c.dc<0?'faltam ':'sobram ')+fmtN(Math.abs(c.dc),0)+' L em combustível':'',Math.abs(c.dx)>=tol?(c.dx<0?'faltam ':'sobram ')+fmtR(Math.abs(c.dx))+' no mix':''].filter(Boolean).join(' e ')}. Suba os dois relatórios do dia inteiro de novo${pfPodeJust(cfg)?' ou justifique':rec('pfJust',cfg)?' ou peça ao gerente para justificar':''}`}) }
   const ag=new Date(); parcEsperadas(cfg,t).forEach(x=>{ if(x.t==='vend'||x.feita) return; const lim=new Date(t+'T'+x.h+':00'); lim.setMinutes(lim.getMinutes()+(+((cfg.alertaParcial||{}).min)||10)); if(ag>lim) out.push({d:t,t:'fech',txt:`falta a parcial das ${x.h}${x.lider?.id?' ('+x.lider.nome+')':''}`}) });
   return out.sort((a,b)=>a.d<b.d?1:-1) }
-const pfLinhas=(L,n)=>L.slice(0,n).map(x=>`<div style="margin:3px 0"><b>${x.d===hojeReal()?'Hoje':dataBR(x.d).slice(0,5)}</b>: ${esc(x.txt)}</div>`).join('')+(L.length>n?`<details><summary class="small">ver mais ${L.length-n}</summary>${L.slice(n).map(x=>`<div style="margin:3px 0"><b>${dataBR(x.d).slice(0,5)}</b>: ${esc(x.txt)}</div>`).join('')}</details>`:'');
-function pfInicio(box,cfg){ if(!box) return; box.innerHTML=''; if(!cfg||!pfVe()||!rec('pfOn',cfg)) return; const L=pfLista(cfg); if(!L||!L.length) return;
-  box.innerHTML=`<div class="aviso bad" id="pfCard" style="margin:0 0 10px"><b>📎 Falta anexar no Parciais (${L.length})</b>${pfLinhas(L,4)}${L.some(x=>x.t!=='fech')?'<p class="small" style="margin:6px 0">Enquanto faltar, a venda do colaborador não bate com a do posto.</p>':'<p style="margin:4px"></p>'}<a class="btn orange sm" href="#enviar">Anexar agora</a></div>` }
+const pfPodeJust=cfg=>!!rec('pfJust',cfg)&&(souGer()||souLidCx());
+const pfLin=x=>`<div style="margin:3px 0"><b>${x.d===hojeReal()?'Hoje':dataBR(x.d).slice(0,5)}</b>: ${esc(x.txt)}${x.t==='dif'&&pfPodeJust(cfgDe(S.posto))?` <button class="btn alt sm" data-pfj="${x.d}">✍ Justificar</button>`:''}</div>`;
+const pfLinhas=(L,n)=>L.slice(0,n).map(pfLin).join('')+(L.length>n?`<details><summary class="small">ver mais ${L.length-n}</summary>${L.slice(n).map(pfLin).join('')}</details>`:'');
+async function pfInicio(box,cfg){ if(!box) return; box.innerHTML=''; if(!cfg||!pfVe()||!rec('pfOn',cfg)) return; await pfPrep(cfg); if(!document.body.contains(box)) return; const L=pfLista(cfg), J=pfJustificados(cfg);
+  const jh=J.length?`<details class="small muted" style="margin:0 2px 8px"><summary>✓ Diferenças justificadas (${J.length})</summary>${J.map(x=>`<div style="margin:3px 0"><b>${dataBR(x.d).slice(0,5)}</b>: ${esc(x.j.txt)} · ${esc(x.j.por||'')}${pfPodeJust(cfg)?` <button class="btn alt sm" data-pfd="${x.d}">Desfazer</button>`:''}</div>`).join('')}</details>`:'';
+  const liga=()=>{ $$('[data-pfj]',box).forEach(b=>b.onclick=()=>pfJustificar(box,cfg,b.dataset.pfj)); $$('[data-pfd]',box).forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await pfGravar(cfg,b.dataset.pfd,null); pfInicio(box,cfg) }catch(e){ b.disabled=false; toast(e.msg||'Não salvou. Confira a internet.') } }) };
+  if(!L||!L.length){ box.innerHTML=jh; liga(); return }
+  box.innerHTML=`<div class="aviso bad" id="pfCard" style="margin:0 0 10px"><b>📎 Falta anexar no Parciais (${L.length})</b>${pfLinhas(L,4)}${L.some(x=>x.t!=='fech')?'<p class="small" style="margin:6px 0">Enquanto faltar, a venda do colaborador não bate com a do posto.</p>':'<p style="margin:4px"></p>'}<a class="btn orange sm" href="#enviar">Anexar agora</a></div>`+jh; liga() }
 /** Na hora marcada (e na primeira abertura depois dela) o lembrete abre na frente, uma vez por dia em cada aparelho e login. */
 async function pfHora(){ if(S._pfRoda) return; const cfg=cfgDe(S.posto); if(!cfg||S.posto==='REDE'||!pfVe()||!rec('pfOn',cfg)||!rec('pfJanela',cfg)) return;
   const h=String(rec('pfHora',cfg)), t=hojeReal(), k='pfVisto_'+meuQuem(); if(agoraHM()<h||lsGet(k)===t||document.hidden) return;
-  S._pfRoda=1; try{ await entradaLivre(); if(!pfVe()) return; await carregarDias([cfg.codigo],addDias(t,-40),t); const L=pfLista(cfg); if(!L) return; lsSet(k,t); if(!L.length) return;
+  S._pfRoda=1; try{ await entradaLivre(); if(!pfVe()) return; await carregarDias([cfg.codigo],addDias(t,-40),t); await pfPrep(cfg); const L=pfLista(cfg); if(!L) return; lsSet(k,t); if(!L.length) return;
     if(S.organizar) S.organizar=false; if((location.hash||'#inicio')==='#inicio') pfInicio($('#pfIni'),cfg);
-    const r=await dialogo(`<h3>📎 Falta anexar no Parciais</h3>${pfLinhas(L,6)}<p class="small muted">Anexe o quanto antes.${L.some(x=>x.t!=='fech')?' No B2Click: relatório de comissão sobre vendas por vendedor, do dia inteiro.':''}</p>`,[{t:'Depois',cls:'alt',v:null},{t:'Anexar agora',cls:'orange',v:'ir'}]);
+    const r=await dialogo(`<h3>📎 Falta anexar no Parciais</h3>${pfLinhas(L,6).replace(/ <button.*?<\/button>/g,'')}<p class="small muted">Anexe o quanto antes.${L.some(x=>x.t!=='fech')?' No B2Click: relatório de comissão sobre vendas por vendedor, do dia inteiro.':''}</p>`,[{t:'Depois',cls:'alt',v:null},{t:'Anexar agora',cls:'orange',v:'ir'}]);
     if(r==='ir') location.hash='#enviar' }catch(e){ console.warn('lembrete',e) }finally{ S._pfRoda=0 } }
 function pfIniciar(){ clearInterval(S._pfT); S._pfT=setInterval(pfHora,20000); setTimeout(pfHora,4000) }
 
@@ -46,3 +51,15 @@ const lidRegra=cfg=>{ const v=rec('lidRegra',cfg); return v==='inicio'||v==='hor
 function lidDoInicio(cfg,k,d){ let m=hmin(k.ini)+60, dd=d; if(m>=1440){ m-=1440; dd=addDias(d,1) } return lideresNoHorario(cfg,dd,m)[0]||null }
 function vendaRegra(rg,cfg,posto,d,a,b,v,k,cb){ if(rg==='inicio'){ const L=lidDoInicio(cfg,k,d); if(!L) return false; cb(L.id,L.dia,v); return true }
   const x=Math.max(a,hmin(k.ini)), y=Math.min(b,hmin(k.fim)); if(y<=x) return false; repartirHorario(cfg,posto,d,x,y,v,cb); return true }
+
+/* ---------- 2.68.3: justificar diferença entre colaboradores e posto (ex.: venda duplicada cancelada pelo suporte). Guardado nas marcas do dia (pf_just).
+   Vale só para aquela diferença: se ela mudar, o lembrete volta. Não mexe em nenhuma venda. ---------- */
+const pfMarca=(cfg,d)=>((S.marcas||{})[cfg.codigo+'_'+d]||{}).pf_just;
+function pfJust(cfg,d,c){ if(!rec('pfJust',cfg)) return false; const j=pfMarca(cfg,d); return !!(j&&Math.abs((+j.dc||0)-c.dc)<1&&Math.abs((+j.dx||0)-c.dx)<1) }
+function pfJustificados(cfg){ if(!rec('pfJust',cfg)) return []; const t=hojeReal(), out=[]; for(let i=1;i<=40;i++){ const d=addDias(t,-i), j=pfMarca(cfg,d); if(!j) continue; const c=conferenciaVend(cfg,d); if(c&&!c.sem&&pfJust(cfg,d,c)) out.push({d,j}) } return out }
+async function pfPrep(cfg){ if(!rec('pfJust',cfg)) return; const D=(pfLista(cfg)||[]).filter(x=>x.t==='dif'&&!(S.marcas||{})[cfg.codigo+'_'+x.d]); await Promise.all(D.map(x=>marcasDe(cfg.codigo,x.d).catch(()=>{}))) }
+async function pfGravar(cfg,d,v){ await Store.marcar(cfg.codigo,d,'pf_just',v); const m=await marcasDe(cfg.codigo,d); if(v) m.pf_just=v; else delete m.pf_just }
+async function pfJustificar(box,cfg,d){ const c=conferenciaVend(cfg,d); if(!c||c.sem) return;
+  const r=await dialogo(`<h3>✍ Justificar a diferença de ${dataBR(d).slice(0,5)}</h3><p>Colaboradores × posto: <b>${sinal(c.dc,'L')} L</b> em combustível e <b>${sinal(c.dx,'R$')}</b> no mix.</p><label class="f">Motivo<select id="pfjM">${['Venda duplicada cancelada pelo suporte (Redsoft)','Venda cancelada','Venda de vendedor não identificado','Outro'].map(x=>`<option>${x}</option>`).join('')}</select></label><label class="f">Detalhe (opcional; obrigatório em Outro)<input id="pfjT" maxlength="160" placeholder="Ex.: número do chamado"></label><p class="small muted">O total do posto continua o do último relatório de vendas do posto. Nenhuma venda é alterada.</p>`,[{t:'Cancelar',cls:'alt',v:null},{t:'Salvar',cls:'orange',ler:x=>({m:$('#pfjM',x).value,t:$('#pfjT',x).value.trim()})}]);
+  if(!r) return; if(r.m==='Outro'&&!r.t) return toast('Escreva o motivo.');
+  try{ await pfGravar(cfg,d,{txt:r.m==='Outro'?r.t:r.m+(r.t?' – '+r.t:''),por:S.eu?.nome||meuQuem(),em:new Date().toISOString(),dc:Math.round(c.dc*1000)/1000,dx:Math.round(c.dx*100)/100}); toast('Justificado'); pfInicio(box,cfg) }catch(e){ toast(e.msg||'Não salvou. Confira a internet.') } }

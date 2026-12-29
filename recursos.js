@@ -21,6 +21,8 @@ const REC_GRUPOS=[
   ['fogLeve','Foguetes leves e rápidos (não travam no celular)',true],
   ['cartLider','Resumo ao entrar mostra também: ontem até 23:59, plantão do líder de agora e o mês do líder (positivo ou negativo)',true],
   ['plmReal','Planilha de metas da equipe: preencher sozinha o realizado, a diferença e a % do dia',true],
+  ['metaSup','Quem já bateu a meta do mês ganha meta do dia nova: a do líder ou a dos melhores dias dele',true],
+  ['metaSupModo','Meta do dia automática de quem já bateu o mês','tres','sel',[['tres','Média dos 3 melhores dias de venda do mês'],['semana','Média do melhor dia da semana dele'],['melhor','Igual ao melhor dia de venda do mês']]],
   ['lidRegra','Venda e meta de quem passa por dois líderes no turno (ex.: 10h às 22h)','atual','sel',[['atual','Como está hoje: venda pelo início, meta pelas horas'],['inicio','Tudo com o líder do início do turno'],['horas','Tudo dividido pelas horas com cada líder']]],
   ['eqCaixa','Metas mostra a equipe do líder de caixa (todos os caixas)',true]]],
  ['📋 Relatórios',[
@@ -30,6 +32,7 @@ const REC_GRUPOS=[
   ['pfJanela','Abrir esse lembrete na frente da tela na hora marcada, uma vez por dia',true],
   ['pfHora','Hora do lembrete','10:23','hora'],
   ['pfTol','Avisar quando a diferença passar de (litros ou R$)',20,'num',1,1000],
+  ['pfJust','Gerente e líder de caixa podem justificar a diferença entre colaboradores e posto (o lembrete some)',true],
   ['envOutros','Gerente, triagem e líder de caixa aparecem em "Quem está enviando" (a venda continua do líder de plantão)',true],
   ['envMenor','Avisar antes de salvar um relatório com menos venda que o anterior do mesmo dia',true],
   ['relAnexos','Cada relatório aceita anexos próprios',true]]],
