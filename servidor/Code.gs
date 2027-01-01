@@ -2,7 +2,7 @@
  *  Conta apoio.escadabr · App: https://apoio-escada.github.io/parciais-venda/
  *  1ª vez: rodar configurar() no editor e autorizar. Depois Implantar › App da Web (Executar como: Eu · Acesso: Qualquer pessoa).
  */
-const VERSAO='1.28.0'; // 29/12/2026: 1.28.0 leitura do Banho para o substituto da Conferência (sessão só de leitura). Antes: 29/12/2026: 1.27.1 ver ou não a venda dos colegas, por pessoa (verColegaSalvar; vale também no PDV Fechamento). Antes: 28/12/2026: 1.27.0 central de usuários: acesso de cada pessoa a cada app (acessoAppSalvar), vale na hora nas sessões abertas. Antes: 28/12/2026: 1.26.0 registros estSetor (saldo por setor) e transf (transferências); atualização automática dos apps (liga/desliga, horário e minutos vão junto com a cor). Antes: 26/12/2026: 1.25.0 senha inicial para quem ainda não tem (luInicial, troca obrigatória, vence em 7 dias). Antes: 1.24.0 chat com todas as pessoas (gerentes e outros postos), status online, leitura mais rápida; regra de acesso por pessoa (acessoPessoa); anexos dos relatórios (relAnexo). Antes: 1.23.0 tema (cor do app por pessoa; gerente liga ou desliga).  21/12/2026: 1.22.0 banhoOpnf (OPNF por caixa e abertura no horário, lido do Banho com a chave).  (1.21.1 parcial perto do horário conta)  aviso por e-mail de parcial de fechamento não enviada (alertaParciais, gatilho a cada 10 min; instalarAlertaParciais) e plano do líder de plantão (parcPlano). Antes: 1.20.1 20/12/2026: líder/gerente cola a chave do Banho enquanto não está ligado. 1.20.0: 19/12/2026: economia do app do Banho em Relatórios (banhoEconomia, banhoCfg; líder, gerente, auditoria e admin). Antes: 1.19.0 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
+const VERSAO='1.29.0'; // 01/01/2027: 1.29.0 login automático vindo do painel do Banho (luBanho), lista de nomes na tela de login (luNomes), cópia diária das planilhas (copiaDiaria_, pelo gatilho de 10 min) e sessão que vence sem uso (sesOn, sesDias). Antes: 29/12/2026: 1.28.0 leitura do Banho para o substituto da Conferência (sessão só de leitura). Antes: 29/12/2026: 1.27.1 ver ou não a venda dos colegas, por pessoa (verColegaSalvar; vale também no PDV Fechamento). Antes: 28/12/2026: 1.27.0 central de usuários: acesso de cada pessoa a cada app (acessoAppSalvar), vale na hora nas sessões abertas. Antes: 28/12/2026: 1.26.0 registros estSetor (saldo por setor) e transf (transferências); atualização automática dos apps (liga/desliga, horário e minutos vão junto com a cor). Antes: 26/12/2026: 1.25.0 senha inicial para quem ainda não tem (luInicial, troca obrigatória, vence em 7 dias). Antes: 1.24.0 chat com todas as pessoas (gerentes e outros postos), status online, leitura mais rápida; regra de acesso por pessoa (acessoPessoa); anexos dos relatórios (relAnexo). Antes: 1.23.0 tema (cor do app por pessoa; gerente liga ou desliga).  21/12/2026: 1.22.0 banhoOpnf (OPNF por caixa e abertura no horário, lido do Banho com a chave).  (1.21.1 parcial perto do horário conta)  aviso por e-mail de parcial de fechamento não enviada (alertaParciais, gatilho a cada 10 min; instalarAlertaParciais) e plano do líder de plantão (parcPlano). Antes: 1.20.1 20/12/2026: líder/gerente cola a chave do Banho enquanto não está ligado. 1.20.0: 19/12/2026: economia do app do Banho em Relatórios (banhoEconomia, banhoCfg; líder, gerente, auditoria e admin). Antes: 1.19.0 14/12/2026: registro chamado (ocorrências com foto, vídeo, áudio; qualquer login do posto atualiza). Antes: 1.18.0 14/12/2026: registros precoSug, presenca e msgLider (líder pode salvar). Antes: 13/12/2026: anotação só para uma pessoa (para) e anotação do app com situação (aberto, em análise, ajustado, concluído) e tempo. Antes: 12/12/2026: 12/12/2026: resposta em anotação compartilhada (regNotaResponder) e envio de processos para e-mails escolhidos (enviar com para). Antes: 11/12/2026: perfis auditoria e financeiro (login do escritório pelo e-mail), Recolha NF-e e Relatórios Pró-Frotas no login único
 const ABAS={Chat:['Id','Posto','Conversa','De','DeNome','Texto','Img','Em'],Anexos:['Em','Posto','Quem','Papel','Tipo','Arquivo','Resumo'],Config:['Posto','JSON','PinHash','AtualizadoEm'],Parciais:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Vendedores:['Id','Posto','Data','Hora','Tipo','Lider','JSON','Em'],Marcas:['Id','Posto','Data','JSON','Em'],Fotos:['Id','Img','Em'],Log:['Quando','Acao','Posto','Detalhe'],Usuarios:['Usuario','Posto','Nome','LiderId','Papel','SenhaHash','Ativo','Em','Codigo'],Mensagens:['Id','Posto','Quando','De','Para','Tipo','JSON','LidoPor'],Acessos:['Quando','Posto','Quem','Tipo','Alvo','Detalhe'],Contatos:['Id','Posto','JSON','Em']};
 const PAPEIS=['lider','gerente','triagem','pista','auditoria','financeiro'];
 const PR=()=>PropertiesService.getScriptProperties();
@@ -53,7 +53,7 @@ function montar_(aba,postos,de,ate){ const o={};
     const k=p+'_'+d, doc=o[k]=o[k]||{posto:p,data:d,parciais:{},nomes:{},setores:{}}; doc.parciais[String(r[3]).replace(':','')]=j.p; Object.assign(doc.nomes,j.nomes||{}); Object.assign(doc.setores,j.setores||{}); });
   return Object.keys(o).map(k=>o[k]); }
 function doGet(){ return out_({ok:true,app:'Parciais de Venda – Servidor',versao:VERSAO}); }
-function doPost(e){ try{ const b=JSON.parse(e.postData.contents); const lu=luAcao_(b,'parciais'); if(lu) return out_(lu); const r=acao_(b); try{ anexoReg_(b); }catch(x){} return out_({ok:true,r:r}); }catch(err){ return out_({ok:false,erro:String(err.message||err),code:err.code||''}); } }
+function doPost(e){ try{ const b=JSON.parse(e.postData.contents); if(b.action==='luBanho') return out_(luBanho_(b)); if(b.action==='luNomes') return out_(luNomes_(b)); const lu=luAcao_(b,'parciais'); if(lu) return out_(lu); const r=acao_(b); try{ anexoReg_(b); }catch(x){} return out_({ok:true,r:r}); }catch(err){ return out_({ok:false,erro:String(err.message||err),code:err.code||''}); } }
 /* 1.11.0: histórico simples do Anexar (data/hora, quem, tipo, arquivo). Grava depois que a ação deu certo. */
 const ANX_NOMES_={parcialSave:'Parcial',vendSave:'Relatório de vendedores',estoqueImportar:'Relatório de estoque',comprasAnexar:'Anexo de compra',regSalvar:'Registro'};
 const REG_NOMES_={encerrante:'Encerrante 00h',recComb:'Recebimento de combustível',recProd:'Recebimento de produtos (NF-e)',contagem:'Contagem de estoque',tanques:'Tanques e bicos'};
@@ -146,6 +146,7 @@ function acao_(b){ const A=b.action;
   if(A==='tarefaStatus') return tarefaStatus_(a,b);
   if(A==='appsVis') return appsVis_(a);
   if(A==='tema') return tema_(a,b);
+  if(A==='copiaSit'){ gerente_(a,b.posto); return copiaSit_(b); } // 1.29.0
   if(A==='banhoEconomia') return banhoEconomia_(a,b);
   if(A==='banhoOpnf'){ if(!(a.admin||a.papel==='gerente'||a.papel==='auditoria'||a.papel==='financeiro')) throw erro_('Só gerente, auditoria ou administrador.','perm'); return banhoExt_('opnf_externa',b); } // 1.22.0
   if(A==='banhoCfg') return banhoCfg_(a,b);
@@ -242,7 +243,7 @@ function ajustarEscalasDez2026(){
    Rode instalarAlertaParciais() uma vez no editor (pede autorização para o gatilho). Confere a cada 10 min; cada horário avisa uma vez só. */
 function instalarAlertaParciais(){ ScriptApp.getProjectTriggers().forEach(function(t){ if(t.getHandlerFunction()==='alertaParciais') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('alertaParciais').timeBased().everyMinutes(10).create(); return 'Gatilho criado: alertaParciais a cada 10 min'; }
-function alertaParciais(){ const TZ='America/Recife', agora=new Date(), C=cfgs_(), pr=PR(); let rows=null;
+function alertaParciais(){ try{ copiaDiaria_(); }catch(e){ log_('copia_erro','',e.message); } const TZ='America/Recife', agora=new Date(), C=cfgs_(), pr=PR(); let rows=null;
   Object.keys(C).forEach(function(posto){ const cfg=C[posto].cfg||{}, al=cfg.alertaParcial||{}; if(!al.on) return; const para=String(al.para||cfg.emailPista||'').trim(); if(!para) return; const tol=Math.max(5,+al.min||10), F=cfg.fechamentos||[]; if(!F.length) return;
     let plano=[]; try{ plano=JSON.parse(pr.getProperty('PLANO_PARC_'+posto)||'[]'); }catch(e){}
     [-1,0].forEach(function(dd){ const d=Utilities.formatDate(new Date(agora.getTime()+dd*864e5),TZ,'yyyy-MM-dd');
@@ -253,6 +254,58 @@ function alertaParciais(){ const TZ='America/Recife', agora=new Date(), C=cfgs_(
         const hv=hh==='23:59'?'00:00 (fim do dia '+d.slice(8,10)+'/'+d.slice(5,7)+')':hh;
         try{ MailApp.sendEmail({to:para,subject:'⚠ Parcial das '+hv.slice(0,5)+' não enviada – '+lid+' – '+(cfg.nome||posto),body:'A parcial de fechamento das '+hv+' do dia '+d.slice(8,10)+'/'+d.slice(5,7)+' ainda não foi enviada no app Parciais de Venda ('+tol+' min depois do horário).\n\nLíder de plantão: '+lid+'\nPosto: '+posto+' - '+(cfg.nome||'')+'\n\nEnvie em: https://apoio-escada.github.io/parciais-venda/#enviar\n\nAviso automático do app Parciais de Venda.'}); log_('alerta_parcial',posto,d+' '+hh+' '+lid+' -> '+para); }catch(e){ log_('alerta_parcial_erro',posto,String(e)); } }); }); });
   /* limpa marcas antigas */ const lim=Utilities.formatDate(new Date(agora.getTime()-5*864e5),TZ,'yyyy-MM-dd'); Object.keys(pr.getProperties()).forEach(function(k){ const m=k.match(/^ALP_[^_]+_(\d{4}-\d{2}-\d{2})_/); if(m&&m[1]<lim) pr.deleteProperty(k); }); }
+/* ===== 1.29.0: entrar nos apps pelo painel do Banho, sem digitar a senha de novo =====
+   O navegador manda só a sessão do Banho. Este servidor pergunta ao servidor do Banho (com a chave que só os dois têm) de quem ela é e abre a sessão dessa pessoa.
+   Só vale para quem usa PIN (caixa, frentista, trocador). Líder, gerente e administrador continuam digitando a senha. */
+function recPosto16_(k){ const C=cfgs_(), c=C['16']||C[Object.keys(C)[0]]; return !(c&&c.cfg.rec&&c.cfg.rec[k]===false); }
+function nomesLU_(s){ return semAc_(s).split(/[^A-Z0-9]+/).filter(function(x){ return x.length>2; }); }
+function mesmaPessoa_(a,b){ const x=nomesLU_(a), y=nomesLU_(b); return x.length>1&&y.length>1&&x[0]===y[0]&&x.slice(1).some(function(z){ return y.slice(1).indexOf(z)>=0; }); }
+function luBanho_(b){ try{
+  if(!recPosto16_('banhoLogin')) return {erro:'DESLIGADO',msg:'O login automático pelo Banho está desligado em Parciais › Ajustes › Recursos.'};
+  const ses=String(b.sessao||''); if(!/^[0-9a-f]{30,60}$/i.test(ses)) return {erro:'Sessão do Banho inválida.'};
+  const k=PR().getProperty('BANHO_CHAVE'), u=banhoUrl_(); if(!k||!u) return {erro:'CHAVE',msg:'O Parciais ainda não está ligado ao Banho.'};
+  let j=null; try{ j=JSON.parse(UrlFetchApp.fetch(u,{method:'post',contentType:'text/plain',payload:JSON.stringify({acao:'quem_externa',chave:k,sessao:ses}),muteHttpExceptions:true,followRedirects:true}).getContentText()); }catch(e){ return {erro:'O servidor do Banho não respondeu.'}; }
+  if(!j||!j.ok) return {erro:(j&&j.erro)||'O Banho não reconheceu a sessão.'};
+  let cod=String(j.cod||'').trim(); if(!cod){ const C=luCfgs_(), L=[]; Object.keys(C).forEach(function(p){ C[p].colaboradores.forEach(function(x){ if(x.ativo&&x.cod&&/CAIXA/.test(semAc_(x.funcao))&&mesmaPessoa_(x.nome,j.nome)) L.push(x.cod); }); }); if(L.length===1) cod=L[0]; }
+  if(!cod) return {erro:'SEM_CODIGO',msg:'Falta o código do funcionário no cadastro do Banho.'};
+  const p=luPessoa_(cod); if(!p) return {erro:'Código '+cod+' não encontrado ou inativo no Parciais.'}; if(p.admin||p.tipo!=='pin') return {erro:'SENHA',msg:'Este acesso precisa da senha.'};
+  const r=luLinhaSenha_(p.codigo,false); if(r&&r.Ativo==='NAO') return {erro:'Acesso bloqueado. Fale com o gerente.'};
+  const tok=luTrava_(function(){ return luCriarSessao_(p,'banho','Painel do Banho'); }); log_('luBanho',p.posto,p.codigo); return {ok:true,tok:tok,pessoa:p};
+ }catch(e){ return {erro:'Erro no login pelo Banho: '+String(e&&e.message||e).slice(0,120)}; } }
+/** Tela de login: acha a pessoa pelo começo do código (2 números) ou do nome (3 letras). Devolve no máximo 6, só código e dois nomes; limite de buscas por minuto. */
+function luNomes_(b){ if(!recPosto16_('logNomes')) return {ok:true,lista:[]}; const q=semAc_(b.q).slice(0,30), num=/^\d+$/.test(q); if(q.length<(num?2:3)) return {ok:true,lista:[]};
+  const c=CacheService.getScriptCache(), k='lunomes_'+Math.floor(Date.now()/60000), n=Number(c.get(k)||0); if(n>150) return {ok:true,lista:[]}; c.put(k,String(n+1),120);
+  const C=luCfgs_(), V={}, L=[], add=function(cod,nome){ cod=String(cod||''); if(!cod||/@/.test(cod)||V[cod.toLowerCase()]) return; const s=semAc_(nome); if(num?cod.indexOf(q)!==0:!s.split(/\s+/).some(function(x){ return x.indexOf(q)===0; })&&s.indexOf(q)!==0) return; V[cod.toLowerCase()]=1; L.push({c:cod,n:s.split(/\s+/).filter(function(x){ return x.length>2; }).slice(0,2).join(' ')}); };
+  Object.keys(C).forEach(function(p){ C[p].colaboradores.forEach(function(x){ if(x.ativo) add(x.cod,x.nome); }); }); luUsuariosParciais_().forEach(function(u){ if(u.ativo) add(u.codigo,u.nome); });
+  return {ok:true,lista:L.sort(function(a,z){ return a.n<z.n?-1:1; }).slice(0,6)}; }
+/* ===== 1.29.0: cópia diária das planilhas dos apps =====
+   Roda dentro do gatilho de 10 min (alertaParciais), da hora marcada (cfg.rec.copHora) até 4 h depois, uma planilha por vez. Guarda as últimas 14 de cada uma na pasta
+   privada "Mais Pichilau – Cópias de segurança". Só apaga o que a própria rotina criou (lista em COPIAS, com conferência da pasta). Se falhar, avisa por e-mail uma vez por dia. */
+const COPIA_PASTA_='Mais Pichilau – Cópias de segurança', COPIA_N_=14;
+function copiaCfg_(){ const C=cfgs_(), k=C['16']?'16':Object.keys(C)[0], c=k?C[k].cfg:{}, R=c.rec||{}, D=c.destinos||{}; return {on:R.copOn!==false,hora:Math.min(19,Math.max(0,parseInt(R.copHora===undefined?'02':R.copHora,10)||0)),para:String(R.copPara||'').trim()||String((c.emailCodigos||{}).senha||'').trim()||'apoio.escada@pichilau.com.br'}; }
+function copiaPasta_(){ const id=PR().getProperty('COPIA_PASTA_ID'); if(id){ try{ const f=DriveApp.getFolderById(id); if(!f.isTrashed()) return f; }catch(e){} } const f=DriveApp.createFolder(COPIA_PASTA_); PR().setProperty('COPIA_PASTA_ID',f.getId()); return f; }
+function copiaLista_(){ try{ return JSON.parse(PR().getProperty('COPIA_IDS')||'[]'); }catch(e){ return []; } }   // [{id,nome}] das planilhas a copiar
+function copiaFeitas_(){ try{ return JSON.parse(PR().getProperty('COPIA_FEITAS')||'{}'); }catch(e){ return {}; } }   // {idPlanilha:[{d:dia,c:idCopia}]}
+function copiaDiaria_(agora){ const ag=agora||new Date(), dia=Utilities.formatDate(ag,'America/Recife','yyyy-MM-dd'), h=+Utilities.formatDate(ag,'America/Recife','HH'), c=copiaCfg_(), pr=PR(); if(!c.on||h<c.hora||h>=c.hora+5) return 'fora';
+  if(pr.getProperty('COPIA_OK')===dia||pr.getProperty('COPIA_FALHOU')===dia) return 'pronto';
+  const lock=LockService.getScriptLock(); if(!lock.tryLock(1000)) return 'ocupado'; lock.releaseLock();   // não segura o servidor enquanto copia
+  const L=copiaLista_(), F=copiaFeitas_(), falta=L.filter(function(x){ return !(F[x.id]||[]).some(function(y){ return y.d===dia; }); });
+  if(!L.length){ return 'sem lista'; }
+  if(falta.length&&h<c.hora+4){ const x=falta[copiaVez_(dia,falta.length)]; try{ const a=DriveApp.getFileById(x.id), livre=DriveApp.getStorageLimit()-DriveApp.getStorageUsed(); if(livre<500*1048576) throw new Error('Drive quase cheio: restam '+Math.round(livre/1048576)+' MB');
+      const n=a.makeCopy(a.getName()+' · cópia '+dia,copiaPasta_()); F[x.id]=(F[x.id]||[]).concat([{d:dia,c:n.getId()}]); pr.setProperty('COPIA_FEITAS',JSON.stringify(F)); copiaLimpa_(F,x.id); log_('copia','',x.nome+' '+dia); return 'copiou'; }
+    catch(e){ pr.setProperty('COPIA_ERRO',String(x.nome+': '+e.message).slice(0,300)); log_('copia_erro','',x.nome+': '+e.message); return 'erro'; } }
+  if(!falta.length){ pr.setProperty('COPIA_OK',dia); pr.deleteProperty('COPIA_ERRO'); return 'tudo'; }
+  pr.setProperty('COPIA_FALHOU',dia); MailApp.sendEmail({to:c.para,subject:'⚠ Cópia de segurança das planilhas falhou – '+dia.slice(8,10)+'/'+dia.slice(5,7),body:'Não consegui copiar hoje: '+falta.map(function(x){ return x.nome; }).join(', ')+'.\n\nMotivo: '+(pr.getProperty('COPIA_ERRO')||'não identificado')+'\n\nAs cópias dos dias anteriores continuam guardadas. Amanhã a rotina tenta de novo.\n\nAviso automático do Mais Pichilau.'}); return 'avisou'; }
+/** se uma planilha falha, a próxima rodada tenta outra, para uma só não travar as demais */
+function copiaVez_(dia,n){ const p=String(PR().getProperty('COPIA_VEZ')||'').split('|'), i=p[0]===dia?(+p[1]||0)+1:0; PR().setProperty('COPIA_VEZ',dia+'|'+i); return i%n; }
+function copiaLimpa_(F,id){ const L=(F[id]||[]).slice().sort(function(a,b){ return a.d<b.d?1:-1; }), past=PR().getProperty('COPIA_PASTA_ID'); L.slice(COPIA_N_).forEach(function(x){ if(x.c===id) return;
+    try{ const f=DriveApp.getFileById(x.c), ps=f.getParents(); let dentro=false; while(ps.hasNext()) if(ps.next().getId()===past) dentro=true; if(dentro&&/ · cópia \d{4}-\d{2}-\d{2}$/.test(f.getName())) f.setTrashed(true); }catch(e){} });
+  F[id]=L.slice(0,COPIA_N_); PR().setProperty('COPIA_FEITAS',JSON.stringify(F)); }
+/** Situação para a tela (gerente e administrador) e, só o administrador, a lista das planilhas: {ids:[...]} */
+function copiaSit_(b){ const F=copiaFeitas_(), L=copiaLista_(), d=L.map(function(x){ const v=(F[x.id]||[]); return {nome:x.nome,n:v.length,ult:v.reduce(function(s,y){ return y.d>s?y.d:s; },'')}; }); let g={}; try{ g={usado:DriveApp.getStorageUsed(),limite:DriveApp.getStorageLimit()}; }catch(e){} return {lista:d,erro:PR().getProperty('COPIA_ERRO')||'',gatilho:ScriptApp.getProjectTriggers().some(function(t){ return t.getHandlerFunction()==='alertaParciais'; }),drive:g}; }
+/** Rodar no editor: monta a lista com as planilhas dos apps desta conta (nome com "Controle" ou a lista em COPIA_NOMES) e mostra. Não copia nada. */
+function copiaMontarLista(){ const out=[], past=PR().getProperty('COPIA_PASTA_ID')||''; const it=DriveApp.searchFiles('mimeType = "application/vnd.google-apps.spreadsheet" and trashed = false and "me" in owners'); while(it.hasNext()){ const f=it.next(), n=f.getName(); if(/ · cópia \d{4}-/.test(n)) continue; out.push({id:f.getId(),nome:n}); }
+  const L=out.filter(function(x){ return / [–-] (Controle|Auditoria)$/.test(x.nome); }); PR().setProperty('COPIA_IDS',JSON.stringify(L)); Logger.log('Vão ser copiadas ('+L.length+'): '+L.map(function(x){ return x.nome; }).join(' | ')); Logger.log('Ficam de fora: '+out.filter(function(x){ return L.indexOf(x)<0; }).map(function(x){ return x.nome; }).join(' | ')); return L.length; }
 function configurar(){ const ss=ss_(); MailApp.getRemainingDailyQuota(); try{ UrlFetchApp.fetch('https://www.google.com',{muteHttpExceptions:true}); }catch(e){} Logger.log('Planilha: '+ss.getUrl()); }
 /** Emergência: apaga a senha do administrador; o próximo login de administrador cria a nova. */
 function redefinirSenhaAdmin(){ const r=luLinhaSenha_('admin',false); if(r){ r.Alg='';r.Sal='';r.Hash='';r.Extra='';r.Erros='0';r.BloqueadoAte=''; luGravar_('LoginSenhas',r); } Logger.log('Senha do admin apagada: entre com o código admin › Primeiro acesso (código vai para apoio.escada@pichilau.com.br).'); }
@@ -433,7 +486,7 @@ function luCfgs_() {
   const c = CacheService.getScriptCache(), em = c.get('lu_cfgs2');
   if (em) { try { return JSON.parse(em); } catch (e) { } }
   const t = luLinhasParciais_('Config'), o = {};
-  t.rows.forEach(function (r) { try { const j = JSON.parse(r[1]); o[String(r[0])] = { nome: j.nome || '', colaboradores: (j.colaboradores || []).map(function (k) { return { cod: String(k.cod || '').trim(), nome: k.nome || '', funcao: k.funcao || '', lider: k.lider || '', ativo: k.ativo !== false }; }), emailCodigos: j.emailCodigos || {}, central: !(j.rec && j.rec.central === false), acesso: j.acessoApps || {}, gerenteEmail: (j.destinos && j.destinos.gerente && j.destinos.gerente.email) || '' }; } catch (e) { } });
+  t.rows.forEach(function (r) { try { const j = JSON.parse(r[1]); o[String(r[0])] = { nome: j.nome || '', colaboradores: (j.colaboradores || []).map(function (k) { return { cod: String(k.cod || '').trim(), nome: k.nome || '', funcao: k.funcao || '', lider: k.lider || '', ativo: k.ativo !== false }; }), emailCodigos: j.emailCodigos || {}, central: !(j.rec && j.rec.central === false), vence: j.rec && j.rec.sesOn === false ? 0 : Math.min(365, Math.max(1, Number(j.rec && j.rec.sesDias) || 30)), acesso: j.acessoApps || {}, gerenteEmail: (j.destinos && j.destinos.gerente && j.destinos.gerente.email) || '' }; } catch (e) { } });
   try { const s = JSON.stringify(o); if (s.length < 90000) c.put('lu_cfgs2', s, 300); } catch (e) { }
   return o;
 }
@@ -516,6 +569,16 @@ function luCriarSessao_(p, app, aparelho) {
   luGravar_('LoginSessoes', { Token: tok, Codigo: p.codigo, Pessoa: JSON.stringify(p), Criada: ag, UltimoUso: ag, App: app || '', Aparelho: String(aparelho || '').slice(0, 120) });
   return tok;
 }
+/** 01/01/2027: a sessão vence sem uso (Parciais › Ajustes › Recursos: sesOn e sesDias, padrão 30 dias). Renova a cada dia de uso.
+ *  Sessões antigas contam a partir de LU_VENCE_INI. Se não der para ler a configuração, não derruba ninguém. */
+const LU_VENCE_INI = '2027-01-01';
+function luVenceu_(uso, p, hoje) {
+  try {
+    const C = luCfgs_(), c = C[String(p.posto || '')] || C[Object.keys(C)[0]] || {}, v = c.vence === undefined ? 30 : Number(c.vence); if (!v) return false;
+    let u = uso && uso.getTime ? Utilities.formatDate(uso, 'America/Recife', 'yyyy-MM-dd') : String(uso || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(u) || u < LU_VENCE_INI) u = LU_VENCE_INI;
+    return (Date.parse(hoje + 'T00:00:00Z') - Date.parse(u + 'T00:00:00Z')) / 864e5 > v;
+  } catch (e) { return false; }
+}
 /** Pessoa da sessão (ou null). Guarda 5 min no cache deste servidor. */
 function luSessao_(tok) {
   tok = String(tok || '');
@@ -527,6 +590,7 @@ function luSessao_(tok) {
   const row = sh.getRange(f.getRow(), 1, 1, LU_ABAS.LoginSessoes.length).getValues()[0];
   let p = null; try { p = JSON.parse(String(row[2])); } catch (e) { return null; }
   const ag = luAgora_();
+  if (luVenceu_(row[4], p, ag.slice(0, 10))) return null;
   if (String(row[4]).slice(0, 10) !== ag.slice(0, 10)) { try { sh.getRange(f.getRow(), 5).setValue(ag); } catch (e) { } }
   try { c.put(k, JSON.stringify(p), 300); } catch (e) { }
   return p;
