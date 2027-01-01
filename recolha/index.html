@@ -4,7 +4,7 @@
 <title>Recolha NF-e · Postos Pichilau</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="config.js?v=1.3.0"></script>
+<script src="config.js?v=1.4.0"></script>
 <script src="../login-unico.js?v=1.1.2"></script>
 <style>
 :root{--v:#F07F00;--vd:#0A3A8C;--bg:#F2F5F9;--card:#fff;--tx:#14213D;--mu:#5B6B85;--ln:#D5DDE8;--azul:#0A3A8C;--azul-claro:#E3EBF7;--laranja:#F07F00;--cond:'Barlow Condensed','Arial Narrow',Arial,sans-serif;--corpo:'Barlow','Segoe UI',Arial,sans-serif}
@@ -48,6 +48,8 @@ header .menu{width:100%;display:flex;gap:4px;flex-wrap:wrap;margin:2px -4px -4px
 .nota .mini{max-width:240px;border:1px solid var(--ln);border-radius:6px;margin-top:6px;cursor:zoom-in}.nota .resp{border-left:3px solid var(--azul-claro);margin:6px 0 0 4px;padding:2px 8px;font-size:13px}.nota .resp .q{font-size:11px}
 .st{font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;margin-left:4px}.st-aberto{background:#FFE9CC;color:#9A5B00}.st-analise{background:#E3EBF7;color:#0A3A8C}.st-ajustado{background:#dff5e6;color:#0b6b2c}.st-concluido{background:#eef0ef;color:#555}
 #mConta{position:fixed;z-index:20;background:#fff;border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 30px #0003;padding:8px;min-width:230px}#mConta button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--tx)}#mConta button:hover{background:var(--azul-claro)}
+.pausa{background:#FFF1DC;border:2px solid var(--laranja);border-radius:12px;padding:12px 14px;margin-bottom:12px}.pausa h2{color:#9A5B00;margin:0 0 4px}.pausa .lp{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:9px 0;border-top:1px solid #F5D9A8}.pausa .lp>div{flex:1;min-width:190px}.pausa .mot{max-width:none}
+button.b.verde{background:#1E8E4E}
 @media (max-width:640px){header{position:static}header h1{font-size:22px}.card{padding:14px}header .menu .aba{padding:6px 10px;font-size:13px}}
 </style></head><body>
 <div id="semAcesso" style="display:none"><h2 style="font-family:var(--cond);font-size:34px;color:var(--azul)">Recolha NF-e</h2><p id="semAcessoMsg"></p><p><button class="b" onclick="LU.menuApps()">▦ Outros apps</button> <button class="b sec" onclick="LU.sair()">Sair</button></p></div>
@@ -57,11 +59,12 @@ header .menu{width:100%;display:flex;gap:4px;flex-wrap:wrap;margin:2px -4px -4px
 <nav class="menu"><button class="aba on" data-a="pend" onclick="aba(this)">📋 Pendentes</button><button class="aba" data-a="xml" onclick="aba(this)">⬆️ Enviar XML</button><button class="aba" data-a="anx" onclick="aba(this)">✅ Anexados</button><button class="aba" data-a="tar" onclick="aba(this)">⏱ Tarefas</button><button class="aba" data-a="not" onclick="aba(this)">📝 Anotações</button><button class="aba" data-a="cfg" onclick="aba(this)">⚙️ Configurações</button></nav>
 </header>
 <main>
+<div id="pausaBox"></div>
 <div class="card"><div class="barra">
 <div class="info">Última consulta: <b id="ult">–</b> · Robô visto: <span id="robo">–</span><br><span id="prog"></span><span id="relog" style="margin-left:8px;font-weight:600"></span>
 <div id="barra" style="display:none;height:6px;background:#e2e7e4;border-radius:3px;margin-top:6px;max-width:420px"><div id="barraIn" style="height:6px;background:var(--v);border-radius:3px;width:0;transition:width .5s"></div></div></div>
 
-<button class="b sec" onclick="atualizar()">🔄 Atualizar</button><button class="b sec" id="bc" onclick="consultar()">Consultar agora</button><button class="b" id="btela" onclick="abrirTela()" style="display:none;background:#f0ad4e">🖥️ Tela do robô</button><button class="b" id="bp" onclick="parar()" style="display:none;background:#d9534f">⏹ Parar consulta/anexo</button></div>
+<button class="b sec" onclick="atualizar()">🔄 Atualizar</button><button class="b sec" id="bc" onclick="consultar()">Consultar agora</button><button class="b sec" id="bpausa" onclick="abrirPausa()" style="display:none">⏸ Pausar recolha</button><button class="b" id="btela" onclick="abrirTela()" style="display:none;background:#f0ad4e">🖥️ Tela do robô</button><button class="b" id="bp" onclick="parar()" style="display:none;background:#d9534f">⏹ Parar consulta/anexo</button></div>
 <div class="kpis" id="kpis"></div><div id="foraRel" class="mot" style="margin-top:8px"></div><div id="velhos"></div><div id="viaSkill"></div></div>
 <div class="card">
 <div id="a-pend"><div class="barra" style="margin-bottom:8px"><input class="filtro" id="fil" placeholder="Filtrar cliente, placa, transação, NF…" oninput="desenhar()"><select class="filtro" id="fpt" onchange="trocarFiltro()" style="min-width:160px"><option value="">Todos os portais</option><option value="TRUCKPAG">TruckPag</option><option value="GASOLA">Gasola</option><option value="REDEFROTA">Rede Frota</option><option value="PROFROTAS">Pró-Frotas</option><option value="CTF">CTF</option><option value="TICKETLOG">Ticket Log</option></select><button class="b sec" onclick="document.getElementById('arq').click()">⬆️ Enviar XML</button><button class="b sec" onclick="selAptas()">Marcar aptas</button><button class="b" id="ba" onclick="anexar()">Anexar XML marcados</button>
@@ -161,7 +164,7 @@ async function carregar(){
   document.getElementById('barra').style.display = ativa ? 'block' : 'none';
   document.getElementById('barraIn').style.width = mm ? Math.round(100*mm[1]/mm[2])+'%' : '3%';
   const ocupadoP = P !== 'TODOS' && ativas.some(doP);
-  document.getElementById('bc').disabled = document.getElementById('ba').disabled = ocupadoP;
+  document.getElementById('bc').disabled = document.getElementById('ba').disabled = ocupadoP; desenharPausa();
   if (ativas.length > 1) document.getElementById('prog').textContent += '  (+' + (ativas.length - 1) + ' rodando)'; document.getElementById('bp').style.display = ativa && ativa.status !== 'PARANDO' ? '' : 'none';
   const p = D.pendencias, ap = p.filter(x => x.Classificacao === 'Apta').length;
   const tot = p.reduce((s,x)=>s+(parseFloat(String(x.Valor).replace(/\./g,'').replace(',','.'))||0),0);
@@ -205,7 +208,7 @@ function m(t,on){on?marc.add(t):marc.delete(t)}
 async function emitir(ch){D.emitidas=D.emitidas||{};const on=!D.emitidas[ch];if(on)D.emitidas[ch]={q:'agora'};else delete D.emitidas[ch];desenhar();try{const r=await run('painelEmitida',ch,on);if(r&&r.emitidas)D.emitidas=r.emitidas;desenhar();toast(on?'Marcada: NF emitida, falta anexar.':'Desmarcada.')}catch(e){toast('Não salvou: '+e.message)}}
 function marcarTodos(on){D.pendencias.filter(x=>x.Classificacao==='Apta'&&!x.ViaSkill).forEach(x=>m(x.Portal+'|'+x.Transacao,on));desenhar()}
 function selAptas(){marcarTodos(true)}
-async function consultar(){const r=await run('painelConsultar', P);toast(r.ok?'Consulta pedida. O robô começa em até 1 min.':r.erro);carregar()}
+async function consultar(){if(P!=='TODOS'&&parado(P))return toast(N_PORTAL[P]+' está pausado. Toque em "Portal atualizado" para testar.');const r=await run('painelConsultar', P);toast(r.ok?'Consulta pedida. O robô começa em até 1 min.':r.erro);carregar()}
 let ESC={}, MK=null;
 function conciliar(k){MK=k;const x=D.pendencias.find(p=>p.Portal+'|'+p.Transacao===k);let c=[];try{c=JSON.parse(x.Candidatos||'[]')}catch(e){}
 {const nv=s=>{s=String(s==null?'':s).replace(/[^\d,.-]/g,'');if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)},pl=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''),vT=nv(x.Valor),lim=Math.max(20,(vT||0)*0.15),tot=c.length;c=c.filter(z=>z.c==='casado pelo Painel'||((!pl(z.p)||!pl(x.Placa)||pl(z.p)===pl(x.Placa))&&!(Math.abs(Number(z.v)-vT)>lim))).sort((a,b)=>Math.abs(a.v-vT)-Math.abs(b.v-vT));if(tot>c.length)setTimeout(()=>toast((tot-c.length)+' XML escondido(s): placa diferente ou valor a mais de R$ '+lim.toFixed(2).replace('.',',')+' do portal'),300)}
@@ -214,7 +217,7 @@ document.getElementById('mb').innerHTML=c.map(z=>'<tr><td><input type="radio" na
 document.getElementById('modal').style.display='block'}
 function fecharModal(){document.getElementById('modal').style.display='none'}
 function usarXml(){const r=document.querySelector('input[name=cx]:checked');if(!r)return toast('Marque um XML.');ESC[MK]=r.value;marc.add(MK);fecharModal();desenhar();toast('XML escolhido. Agora clique em Anexar XML marcados.')}
-async function anexar(){ { const sk=new Set((D.pendencias||[]).filter(x=>x.ViaSkill).map(x=>x.Portal+'|'+x.Transacao)); let n=0; [...marc].forEach(k=>{ if(sk.has(k)){ marc.delete(k); n++ } }); if(n) toast(n+' transação(ões) 🧩 via Skill saíram: a skill anexa esses às 12h.') } const l=[...marc].map(k=>ESC[k]?k+'|'+ESC[k]:k);if(!l.length)return toast('Marque as transações.');
+async function anexar(){ { const n=[...marc].filter(k=>parado(k.split('|')[0])); if(n.length){ n.forEach(k=>marc.delete(k)); toast(n.length+' transação(ões) de portal pausado saíram da marcação.'); desenhar(); if(!marc.size) return } } { const sk=new Set((D.pendencias||[]).filter(x=>x.ViaSkill).map(x=>x.Portal+'|'+x.Transacao)); let n=0; [...marc].forEach(k=>{ if(sk.has(k)){ marc.delete(k); n++ } }); if(n) toast(n+' transação(ões) 🧩 via Skill saíram: a skill anexa esses às 12h.') } const l=[...marc].map(k=>ESC[k]?k+'|'+ESC[k]:k);if(!l.length)return toast('Marque as transações.');
   const div=D.pendencias.filter(x=>marc.has(x.Portal+'|'+x.Transacao)&&x.Classificacao!=='Apta');
   if(!confirm('Anexar no '+(P==='TODOS'?'portal de cada uma':P==='GASOLA'?'Gasola (criar fechamento)':P==='REDEFROTA'?'Rede Frota':P==='PROFROTAS'?'Pró-Frotas (upload)':P==='CTF'?'CTF':P==='TICKETLOG'?'Ticket Log':'TruckPag')+' os XMLs de '+l.length+' transação(ões)?'+(div.length?'\n\nATENÇÃO: '+div.length+' com divergência serão anexadas com a SUA autorização:\n'+div.map(x=>x.Transacao+' NF '+x.NF+' – '+x.Motivo).join('\n'):'')+'\n\nO robô confere tudo de novo antes de enviar.'))return;
   const r=await run('painelAnexar',l,P);toast(r.ok?'Anexo pedido: só os portais com XML conciliado serão abertos.'+(r.aviso?' '+r.aviso:''):r.erro);if(r.ok){marc.clear();ESC={}}carregar()}
@@ -326,6 +329,7 @@ async function cliqueTela(e){if(!TELA)return;const r=e.target.getBoundingClientR
 async function enviarCodigo(){if(!TELA)return toast('O robô não está esperando código agora.');const c=document.getElementById('telaCod').value;const r=await run('painelCodigo',TELA.id,c);toast(r.ok?'Código enviado ao robô':r.erro);if(r.ok)document.getElementById('telaCod').value=''}
 setInterval(()=>{const a=D&&D.tarefas&&D.tarefas.find(t=>/EM_ANDAMENTO/.test(t.status)&&/AGUARDANDO PESSOA/.test(t.progresso||''));document.getElementById('btela').style.display=a?'':'none'},3000);
 </script>
+<dialog id="dPausa"><h3>⏸ Pausar recolha</h3><p class="mot" style="max-width:none">O robô deixa de entrar nos portais marcados. Os Relatórios Pró-Frotas continuam normais.</p><div id="dpL"></div><p class="barra" style="margin:14px 0 0"><button class="b" id="dpOk" onclick="pausar()">Pausar</button><button class="b sec" onclick="document.getElementById('dPausa').close()">Cancelar</button></p></dialog>
 <dialog id="dNota"><h3 id="dnTit">Anotações</h3><div id="dnLista"></div><textarea class="filtro" id="dnTxt" placeholder="Escreva a anotação desta pendência…"></textarea>
 <div class="barra" style="justify-content:flex-end;margin-top:10px"><button class="b sec" onclick="document.getElementById('dNota').close()">Fechar</button><button class="b" onclick="salvarNotaPend()">Salvar anotação</button></div></dialog>
 <script>
@@ -396,6 +400,24 @@ async function iniciar(){
   try{ const eu=await chamarSrv('eu',[]); document.getElementById('tUser').textContent=eu.nome; document.getElementById('tUser').title='servidor '+eu.versao; if(eu.cfgLivre) SENHA_CFG='login-unico'; }catch(e){ if(document.getElementById('semAcesso').style.display==='') return; toast(e.message) }
   desenharCab(); carregar(); carregarNotas();
 }
+
+// ---- pausa da recolha (1.4.0): o botão só aparece quando o servidor já tem a pausa (1.22.0)
+const pausaDe=p=>((D&&D.pausa&&D.pausa.portais)||{})[p], parado=p=>{ const s=pausaDe(p); return !!s&&s.st!=='TESTANDO' };
+const portaisRobo=()=>Object.keys(N_PORTAL).filter(p=>!REM.has(p));
+function desenharPausa(){ const b=document.getElementById('pausaBox'), tem=!!(D&&D.pausa), L=tem?portaisRobo().filter(pausaDe):[];
+  const livres=portaisRobo().filter(p=>!pausaDe(p)); document.getElementById('bpausa').style.display=tem&&livres.length?'':'none';
+  if(tem&&(P==='TODOS'?!livres.length:parado(P))) document.getElementById('bc').disabled=true;
+  if(!L.length){ b.innerHTML=''; return }
+  b.innerHTML='<div class="pausa"><h2>⏸ '+(livres.length?'Recolha pausada em '+L.length+' de '+portaisRobo().length+' portais':'Recolha pausada')+'</h2><div class="mot">O robô não entra nestes portais. Quando o portal terminar de atualizar, toque em <b>Portal atualizado</b>: o robô faz uma consulta de teste. Se der certo, volta ao normal. Se não der, continua pausado e precisa de ajuste no robô.</div>'+
+    L.map(p=>{ const s=pausaDe(p), q=esc(String(s.quando||'').slice(0,16))+(s.quem?' · '+esc(s.quem):''); return '<div class="lp"><div><b>'+N_PORTAL[p]+'</b> · '+(s.st==='TESTANDO'?'⏳ testando desde '+q:s.st==='SUSPENSO'?'<b style="color:#C62828">❌ '+(s.quem==='teste'?'o teste não passou':'suspenso sozinho')+'</b> em '+esc(String(s.quando||'').slice(0,16)):'pausado em '+q)+(s.motivo?'<div class="mot">Erro: '+esc(s.motivo)+'</div>':'')+(s.st==='SUSPENSO'?'<div class="mot">👉 Peça o ajuste do robô antes de testar de novo, para não bloquear a senha.</div>':'')+'</div>'+
+      (s.st==='TESTANDO'?'':'<button class="b verde" onclick="portalAtualizado(\''+p+'\',this)">✅ Portal atualizado</button>')+'</div>' }).join('')+'</div>' }
+function abrirPausa(){ document.getElementById('dpL').innerHTML=portaisRobo().filter(p=>!pausaDe(p)).map(p=>'<label style="display:block;padding:7px 0;font-weight:600"><input type="checkbox" class="dpC" value="'+p+'" checked> '+N_PORTAL[p]+'</label>').join('')+'<label style="display:block;padding:10px 0 0;border-top:1px solid var(--ln);font-size:13px"><input type="checkbox" id="dpAuto" '+(D.pausa.auto?'checked':'')+' onchange="pausaAuto(this.checked)"> Suspender sozinho o portal que recusar o login ou mudar de tela</label>'; document.getElementById('dPausa').showModal() }
+async function pausaAuto(on){ const r=await run('painelPausaAuto',on); if(r.ok){ D.pausa=r.pausa; toast(on?'Suspensão automática ligada.':'Suspensão automática desligada.') } }
+async function pausar(){ const l=[...document.querySelectorAll('.dpC:checked')].map(x=>x.value); if(!l.length) return toast('Marque um portal.'); const bt=document.getElementById('dpOk'); bt.disabled=true;
+  try{ const r=await run('painelPausar',l); if(!r.ok) return toast(r.erro); document.getElementById('dPausa').close();
+    toast('Recolha pausada.'); await carregar() }finally{ bt.disabled=false } }
+async function portalAtualizado(p,b){ const s=pausaDe(p)||{}; if(!confirm((s.st==='SUSPENSO'?'O último acesso deu erro. Testar de novo sem ajustar o robô pode bloquear a senha.\n\n':'')+'Testar '+N_PORTAL[p]+' agora com uma consulta?')) return; b.disabled=true;
+  try{ const r=await run('painelPortalAtualizado',p); toast(r.ok?'Teste pedido. O robô começa em até 1 min.':r.erro); await carregar() }finally{ b.disabled=false } }
 
 // ---- cofre de senhas na nuvem (1.1.0 · 12/12/2026)
 async function carregarCofre(){const b=document.getElementById('cofreSit');let r;try{r=await chamarSrv('painelCofreInfo',[])}catch(e){b.innerHTML='<span class="mot">'+esc(e.message)+'</span>';return}

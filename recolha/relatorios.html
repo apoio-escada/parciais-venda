@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relatórios Pró-Frotas · Postos Pichilau</title>
-<script src="config.js?v=1.3.0"></script>
+<script src="config.js?v=1.4.0"></script>
 <script src="../login-unico.js?v=1.1.2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -79,7 +79,14 @@ dialog h3{font-size:28px;margin-bottom:12px}
 .obsl{font-size:13px;margin-top:8px;color:var(--tinta)}.obsl a{color:var(--azul)}
 .arqs td{padding:6px 8px}.drop{border:2px dashed #9fb6dd;border-radius:10px;padding:14px;text-align:center;color:var(--suave);cursor:pointer}.drop.on{background:var(--azul-claro)}
 .topo nav a{color:#fff;opacity:.8;padding:8px 12px;border-radius:8px;font-weight:600;text-decoration:none}.topo nav a:hover{opacity:1;background:rgba(255,255,255,.15)}
-@media (max-width:640px){.topo h1{font-size:22px}.cartao{padding:16px}}
+.res-dia{border:2px solid var(--linha)}.res-dia.ok{border-color:var(--ok);background:#F3FBF6}.res-dia.falta{border-color:#E0A040;background:#FFFAF1}
+.res-dia h2{margin:0}.res-dia.ok h2{color:var(--ok)}.res-dia.falta h2{color:var(--aviso)}
+.res-n{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 4px}.res-n div{background:#fff;border:1px solid var(--linha);border-radius:10px;padding:10px 8px;text-align:center;font-size:14px;font-weight:600}
+.res-n b{display:block;font-family:var(--cond);font-size:38px;line-height:1;color:var(--ok)}.res-n .f b{color:var(--aviso)}.res-n small{display:block;font-weight:500;color:var(--suave);font-size:12px}
+.res-f{margin:10px 0 0;padding:0;list-style:none}.res-f li{padding:5px 0;font-weight:500}
+.res-ant{margin-top:12px;border-top:1px solid var(--linha);padding-top:8px}.res-ant td{padding:6px 8px;font-size:14px}
+summary{cursor:pointer;font-family:var(--cond);font-weight:700;font-size:24px}details[open]>summary{margin-bottom:12px}
+@media (max-width:640px){.res-n{gap:6px}.res-n div{font-size:12px;padding:9px 3px}.topo h1{font-size:22px}.cartao{padding:16px}}
 </style>
 </head>
 <body>
@@ -103,6 +110,7 @@ dialog h3{font-size:28px;margin-bottom:12px}
   <main class="conteudo">
     <section id="tPainel">
       <div id="pAlerta"></div>
+      <div id="pResumo"></div>
       <div class="cartao">
         <div class="barra">
           <div class="info"><h2 style="margin:0">Relatórios Pró-Frotas</h2>
@@ -114,9 +122,9 @@ dialog h3{font-size:28px;margin-bottom:12px}
         <div id="pDesligado"></div>
         <div class="grade" id="pContas"></div>
       </div>
-      <div class="cartao">
+      <details class="cartao" id="dtConf"><summary>Conferir pendentes e datas passadas</summary>
         <div class="barra">
-          <div class="info"><h2 style="margin:0">Conferir pendentes no SharePoint</h2>
+          <div class="info">
             <div class="pequeno" id="cfInfo"></div></div>
           <button class="btn sec" id="pConferir">Conferir agora</button>
         </div>
@@ -126,12 +134,11 @@ dialog h3{font-size:28px;margin-bottom:12px}
           <input type="date" id="gdData" style="width:auto">
           <button class="btn lar peq" id="gdGerar">Gerar e anexar</button>
         </div>
-      </div>
-      <div class="cartao">
-        <h2>Histórico</h2>
+      </details>
+      <details class="cartao"><summary>Histórico</summary>
         <div class="rolagem"><table><thead><tr><th>Data</th><th>Conta</th><th>Tipo</th><th>Situação</th><th>Início</th><th>Fim</th><th>Arquivos</th><th>SharePoint</th><th>Mensagem</th><th>Observação</th></tr></thead>
           <tbody id="pHist"></tbody></table></div>
-      </div>
+      </details>
     </section>
 
     <section id="tContas" class="esconder">
@@ -191,6 +198,7 @@ dialog h3{font-size:28px;margin-bottom:12px}
    <label>Responsáveis por atualizar preços (Pró-Frotas) <span>Nomes separados por vírgula; aparecem no aviso do Teams quando o portal pedir atualização de preços. Ex.: Caio Ramos, Igor Nascimento</span><input id="k_RESP_PRECO" type="text" placeholder="Caio Ramos, Igor Nascimento"></label>
           <label>Webhook do chat "Pró-Frotas – Atualizar preços" (Teams) <span>Fluxo "Enviar alertas de webhook para um chat" criado no chat com Caio e Igor. Quando o portal pedir para atualizar preços, eles recebem a mensagem marcados (@)</span><input id="k_PRECO_WEBHOOK" type="text"></label>
           <label>Fluxo que salva os anexos (Power Automate) <span>Webhook do fluxo que grava no OneDrive e no SharePoint os relatórios anexados no app, sem precisar do robô. Vazio = o robô salva quando voltar</span><input id="k_SALVAR_WEBHOOK" type="text"></label>
+          <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="kResumo" style="width:auto"> Mostrar o resumo de arquivos no Painel (neste aparelho)</label>
           <div><button class="btn lar" id="kSalvar">Salvar configurações</button></div>
           <div class="msg" id="kMsg"></div>
         </div>
@@ -305,6 +313,7 @@ async function carregarPainel() {
     : '<div class="alerta erro">O robô do DP002 não dá sinal desde ' + esc(r.roboVisto || 'a instalação') +
     '. Confira se o computador está ligado e se a janela "Robô Recolha NF-e" está aberta.' + (naFila ? '<br><b>Há relatórios na fila: ligue o robô ou anexe aqui os relatórios para o app concluir a importação.</b> <button class="btn lar peq" onclick="abrirAnexar()">📎 Anexar relatórios</button>' : '') + '</div>';
   const p = r.periodos;
+  desenharResumo(r);
   $('pInfo').textContent = (r.rotinaHoje ? 'Rotina hoje às ' + r.horario : 'Hoje não tem rotina agendada') +
     ' · VENDAS ' + dBR(p.vendaIni) + ' a ' + dBR(p.vendaFim) + ' · PAGAMENTOS ' + dBR(p.pagIni) + ' a ' + dBR(p.pagFim);
   $('pContas').innerHTML = r.contas.filter(c => c.ativa).map(c => {
@@ -326,6 +335,7 @@ async function carregarPainel() {
   const nomeConta = id => (r.contas.find(c => c.id === id) || {}).nome || id;
   const semRel = faltas.map(a => a.nome + (a.conta ? ' (' + nomeConta(a.conta) + ')' : '')).map(x => x.replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3/$2/$1'));
   FALTANTES = faltas;
+  if (semRel.length && !$('dtConf').dataset.ab) { $('dtConf').open = true; $('dtConf').dataset.ab = '1'; }
   $('cfUltima').innerHTML = cf ? '<span class="chip ' + esc(cf.status) + '">' + esc(cf.status) + '</span> ' + barraProgresso(cf) +
     (['AGUARDANDO', 'EXECUTANDO'].indexOf(cf.status) < 0 ? '<p style="margin:8px 0 0"><b>' + esc(cf.sharepoint || '') + '</b><br>' + esc(cf.fim || '') + ' · ' + esc(cf.mensagem || '') + '</p>' +
       (semRel.length ? '<p style="margin:8px 0 0"><b style="color:var(--erro)">Sem relatório: ' + esc(semRel.join(', ')) + '</b> ' +
@@ -337,6 +347,45 @@ async function carregarPainel() {
     h.arquivos.map(a => esc(a.nome) + (a.linhas != null ? ' (' + a.linhas + ' linhas)' : '')).join('<br>') + '</td><td>' + esc(h.sharepoint) + '</td><td>' + esc(h.mensagem) + '</td><td>' + obsResumo('EX:' + h.id, true) +
     '<button class="btn sec peq" data-obs="EX:' + esc(h.id) + '" data-tit="' + esc(nome(h.conta) + ' · ' + dBR(h.data)) + '">📝</button></td></tr>').join('') ||
     '<tr><td colspan="10" class="pequeno">Nenhuma execução ainda.</td></tr>';
+}
+// ---------------- resumo do dia (1.3.0): quantos arquivos de cada tipo
+const TIPOS_R = [['VENDAS', 'Vendas'], ['PAGAMENTOS', 'Pagamentos'], ['PENDENCIAS', 'Pendências']];
+// pelo começo do nome: "VENDAS - … - SEM MOVIMENTO.png" é venda, mesmo sendo imagem
+function tipoArq(nome) { const n = String(nome).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); return /^VENDA/.test(n) ? 'VENDAS' : /^PAGAMENTO/.test(n) ? 'PAGAMENTOS' : /^PENDENCIA/.test(n) ? 'PENDENCIAS' : tipoDe(n); }
+function contarDias(r) { // dia -> conta -> tipo -> nomes sem repetir
+  const D = {}, vistos = new Set();
+  r.historico.concat(r.contas.map(c => c.hoje ? Object.assign({ conta: c.id }, c.hoje) : null)).forEach(h => {
+    if (!h || h.conta === 'CONFERIR' || !h.data || vistos.has(h.id)) return; if (h.id) vistos.add(h.id);
+    const d = D[h.data] = D[h.data] || {}, c = d[h.conta] = d[h.conta] || { VENDAS: new Set(), PAGAMENTOS: new Set(), PENDENCIAS: new Set(), rodando: false };
+    if (['AGUARDANDO', 'EXECUTANDO'].indexOf(h.status) >= 0) c.rodando = true;
+    if (h.status === 'OK') c.certo = true; else if (!c.msg && h.mensagem) c.msg = h.mensagem;
+    (h.arquivos || []).forEach(a => c[tipoArq(a.nome)].add(String(a.nome).toUpperCase()));
+  });
+  return D;
+}
+function resumoDia(D, dia, contas) {
+  const R = { tem: { VENDAS: 0, PAGAMENTOS: 0, PENDENCIAS: 0 }, deve: { VENDAS: contas.length, PAGAMENTOS: contas.length, PENDENCIAS: 0 }, falta: [], rodando: false };
+  contas.forEach(c => {
+    // pendências: uma imagem por posto; o esperado é o maior número já gerado para a conta no histórico
+    const x = (D[dia] || {})[c.id], n = t => x ? x[t].size : 0, pend = Math.max(1, ...Object.keys(D).map(k => D[k][c.id] ? D[k][c.id].PENDENCIAS.size : 0)), f = [];
+    R.deve.PENDENCIAS += pend; if (x && x.rodando) R.rodando = true;
+    TIPOS_R.forEach(([t]) => { R.tem[t] += n(t); });
+    if (!n('VENDAS')) f.push('vendas'); if (!n('PAGAMENTOS')) f.push('pagamentos'); if (n('PENDENCIAS') < pend) f.push((pend - n('PENDENCIAS')) + ' de pendências');
+    if (f.length) R.falta.push({ nome: c.nome, t: 'falta ' + f.join(', ') });
+    else if (!x.certo && !x.rodando) R.falta.push({ nome: c.nome, t: 'arquivos prontos, mas confira o envio' + (x.msg ? ': ' + x.msg : '') });
+  });
+  R.ok = !R.falta.length; R.total = R.tem.VENDAS + R.tem.PAGAMENTOS + R.tem.PENDENCIAS; return R;
+}
+function desenharResumo(r) {
+  const el = $('pResumo'), contas = r.contas.filter(c => c.ativa); if (!contas.length || lerG('relResumo') === '0') { el.innerHTML = ''; return; }
+  const D = contarDias(r), hoje = r.periodos.dataSp, dias = Object.keys(D).sort().reverse(), dia = D[hoje] || r.rotinaHoje ? hoje : (dias[0] || hoje), R = resumoDia(D, dia, contas);
+  const nada = !D[dia], cls = R.rodando || nada ? '' : R.ok ? 'ok' : 'falta';
+  const tit = R.rodando ? '⏳ Gerando os relatórios' : nada ? 'Relatórios de hoje ainda não rodaram' : R.ok ? '✅ Concluído com sucesso' : R.total < R.deve.VENDAS + R.deve.PAGAMENTOS + R.deve.PENDENCIAS ? '⚠️ Faltam arquivos' : '⚠️ Confira o envio';
+  const ant = dias.filter(d => d !== dia && d < dia).slice(0, 5);
+  el.innerHTML = '<div class="cartao res-dia ' + cls + '"><h2>' + tit + '</h2><div class="pequeno">Pasta de ' + dBR(dia) + (nada ? ' · rotina às ' + esc(r.horario) : ' · ' + R.total + ' arquivos') + '</div>' +
+    (nada ? '' : '<div class="res-n">' + TIPOS_R.map(([t, n]) => '<div class="' + (R.tem[t] < R.deve[t] ? 'f' : '') + '"><b>' + R.tem[t] + '</b>' + n + '<small>' + (R.tem[t] < R.deve[t] ? 'de ' + R.deve[t] : 'completo') + '</small></div>').join('') + '</div>') +
+    (!nada && !R.rodando && !R.ok ? '<ul class="res-f">' + R.falta.map(x => '<li><b>' + esc(x.nome) + '</b>: ' + esc(x.t) + '</li>').join('') + '</ul>' : '') +
+    (ant.length ? '<div class="res-ant"><table><thead><tr><th>Dias anteriores</th><th>Vendas</th><th>Pagam.</th><th>Pend.</th></tr></thead><tbody>' + ant.map(d => { const a = resumoDia(D, d, contas); return '<tr><td>' + (a.ok ? '✅ ' : '⚠️ ') + dBR(d).slice(0, 5) + (a.ok ? '' : '<div class="pequeno">conferir ' + esc(a.falta.map(x => x.nome).join(', ')) + '</div>') + '</td>' + TIPOS_R.map(([t]) => '<td>' + a.tem[t] + (a.tem[t] < a.deve[t] ? ' de ' + a.deve[t] : '') + '</td>').join('') + '</tr>'; }).join('') + '</tbody></table></div>' : '') + '</div>';
 }
 function barraProgresso(h) {
   if (!h || ['AGUARDANDO', 'EXECUTANDO'].indexOf(h.status) < 0) return '';
@@ -406,6 +455,7 @@ async function salvarConfig() {
 }
 
 // ---------------- eventos
+$('kResumo').checked = lerG('relResumo') !== '0'; $('kResumo').onchange = e => guardar('relResumo', e.target.checked ? null : '0');
 $('bApps').onclick = () => LU.menuApps();
 document.querySelectorAll('#menu button[data-tela]').forEach(b => b.onclick = () => tela(b.dataset.tela));
 $('pGerarTodas').onclick = () => gerar('');
