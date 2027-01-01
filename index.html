@@ -11,8 +11,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.7.0"></script>
-<script src="recursos.js?v=2.71.0"></script>
+<script src="login-unico.js?v=1.8.0"></script>
+<script src="recursos.js?v=2.72.0"></script>
 <script src="parcfalta.js?v=2.70.0"></script>
 <script src="parcrank.js?v=2.70.0"></script>
 <script src="clientes-b2.js?v=1.0.0"></script>
@@ -495,7 +495,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='29/12/2026'; const VERSAO='2.71.0';
+window.APP_DATA='01/01/2027'; const VERSAO='2.72.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1509,15 +1509,17 @@ function dataCel(x){ if(typeof x==='number'&&x>20000&&x<80000){ const d=new Date
 function mostrarImportMes(){ const R=S.lidoV, box=$('#lido'), cod=R.posto||S.posto, cfg=cfgDe(cod); if(!cfg){ box.innerHTML=`<div class="aviso bad">O posto ${esc(cod||'?')} não está cadastrado.</div>`; return }
   const dias=Object.keys(R.porDia).sort(); const tot=d=>Object.values(R.porDia[d]).flatMap(x=>x.itens).reduce((a,i)=>a+i.v,0);
   box.innerHTML=`<div class="aviso ok">Relatório com ${dias.length} dias (${dataBR(dias[0])} a ${dataBR(dias[dias.length-1])}). Total ${fmtR(dias.reduce((a,d)=>a+tot(d),0))}.</div>
-  <div class="card"><h3>Lançar o histórico: ${esc(cod+' - '+cfg.nome)}</h3><p class="small">Cada dia entra como o fechamento do dia (23:59): vendas por colaborador e o total do posto. Dias que já têm parcial do posto ficam com a parcial que já existe; as vendas por colaborador do dia são substituídas.</p>
+  <div class="card"><h3>Lançar o histórico: ${esc(cod+' - '+cfg.nome)}</h3><p class="small">Cada dia entra como o fechamento do dia (23:59); o dia de hoje entra com a hora de agora: vendas por colaborador e o total do posto. Dias que já têm parcial do posto ficam com a parcial que já existe; as vendas por colaborador do dia são substituídas.</p>
   <div class="scroll"><table class="t small"><thead><tr><th>Dia</th><th>Colaboradores</th><th>Total</th><th>Situação</th></tr></thead><tbody>${dias.map(d=>`<tr><td>${dataBR(d)}</td><td>${Object.keys(R.porDia[d]).length}</td><td>${fmtR(tot(d))}</td><td data-st="${d}">${ultimo(S.dias[cod+'_'+d])?'já tem parcial':'novo'}</td></tr>`).join('')}</tbody></table></div>
   <button class="btn orange" id="impMes" style="width:100%;margin-top:8px">Lançar ${dias.length} dias</button></div>`;
+  /* 2.72.0: o dia de hoje ainda não fechou: entra com a hora do relatório, não como 23:59 (senão as próximas vendas do dia não aparecem) */
+  const hMes=d=>d===hojeReal()?((R.emissao&&R.emissao.data===d&&R.emissao.hora)||agoraHM()):'23:59';
   $('#impMes').onclick=async e=>{ const b=e.currentTarget; b.disabled=true; let n=0;
     for(const d of dias){ const st=box.querySelector(`[data-st="${d}"]`); st.textContent='lançando…'; const pd=R.porDia[d]; const its=Object.entries(pd).flatMap(([vd,x])=>x.itens.map(i=>({vd,s:i.s,c:i.c,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100})));
       const nomes=Object.fromEntries(Object.entries(pd).map(([vd,x])=>[vd,x.nome])), lid={id:'',nome:'Histórico'};
-      try{ S.vend[cod+'_'+d]=await Store.salvarVend(cod,d,{h:'23:59',tipo:'acomp',turno:null,lider:lid,obs:'Importado do relatório do mês',em:new Date().toISOString(),itens:its},nomes);
+      try{ S.vend[cod+'_'+d]=await Store.salvarVend(cod,d,{h:hMes(d),tipo:'acomp',turno:null,lider:lid,obs:'Importado do relatório do mês',em:new Date().toISOString(),itens:its},nomes);
         if(!ultimo(S.dias[cod+'_'+d])){ const ag={}; its.forEach(i=>{ const x=ag[i.c]=ag[i.c]||{s:i.s,c:i.c,q:0,v:0}; x.q+=i.q; x.v+=i.v }); const itens=Object.values(ag).map(i=>({...i,q:Math.round(i.q*1000)/1000,v:Math.round(i.v*100)/100}));
-          S.dias[cod+'_'+d]=await Store.salvarParcial(cod,d,{h:'23:59',tipo:'acomp',turno:null,lider:lid,fonte:'mes',em:new Date().toISOString(),por:'',obs:'Importado do relatório de vendedores do mês',itens},{},{}) }
+          S.dias[cod+'_'+d]=await Store.salvarParcial(cod,d,{h:hMes(d),tipo:'acomp',turno:null,lider:lid,fonte:'mes',em:new Date().toISOString(),por:'',obs:'Importado do relatório de vendedores do mês',itens},{},{}) }
         st.textContent='✓'; n++ }catch(er){ st.textContent='falhou: '+(er.msg||'internet') } }
     montarCurva(cod); b.textContent=`Lançados ${n} de ${dias.length} dias`; toast('Histórico lançado') } }
 

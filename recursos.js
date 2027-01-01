@@ -6,7 +6,14 @@ const REC_GRUPOS=[
   ['senhaInatMin','Minutos sem uso até pedir a senha',60,'num',5,720],
   ['senhaIni','Botão "Senha inicial para quem não tem" em Logins por perfil',true],
   ['senhaFraca','Quem usa senha fácil (123456, o próprio código…) precisa trocar',true],
-  ['senhaFracaGer','Gerente pode deixar essa troca para depois',true]]],
+  ['senhaFracaGer','Gerente pode deixar essa troca para depois',true],
+  ['banhoLogin','Caixa logado no painel do Banho entra nos outros apps sem digitar o PIN de novo',true],
+  ['logNomes','Tela de login: digitar o código ou o nome e escolher na lista (mostra só o código e dois nomes)',true],
+  ['sesOn','O login vence quando a pessoa passa muitos dias sem usar nenhum app (pede o código e a senha de novo; o Banho fica fora)',true],
+  ['sesDias','Dias sem uso até o login vencer',30,'num',1,365]]],
+ ['💾 Cópia das planilhas',[
+  ['copOn','Copiar todo dia, de madrugada, as planilhas dos apps para uma pasta privada do Drive (guarda as últimas 14; avisa por e-mail se falhar)',true],
+  ['copHora','Hora da cópia','02','sel',Array.from({length:6},(_,i)=>[String(i).padStart(2,'0'),String(i).padStart(2,'0')+':00'])]]],
  ['💬 Chat e anotações',[
   ['gerListas','Gerentes aparecem nas listas de pessoas (chat, anotações, tarefas, chamados)',true],
   ['chatTodos','Chat mostra todos os colaboradores do posto e dos outros postos; sem acesso fica apagado',true],

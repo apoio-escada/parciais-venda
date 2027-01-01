@@ -1,4 +1,5 @@
-/* Login único 1.7.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.8.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.8.0 (01/01/2027): dentro do painel do Banho entra sozinho (banhoPonte do painel); na tela de login, digitar o código ou o nome e escolher na lista; anota a última vez que o aparelho foi usado (pich_uso).
  * 1.7.0 (29/12/2026): dentro do painel do Banho o app só entra com a pessoa do caixa que está no painel (LU.painel). Nunca usa o login guardado de outra pessoa.
  * 1.6.1 (28/12/2026): atualizar os dados da pessoa em outra aba ou no chat não recarrega mais o app.
  * 1.6.0 (28/12/2026): central de usuários (Parciais › Ajustes): o menu Apps segue o acesso de cada pessoa e se atualiza sem sair e entrar.
@@ -85,7 +86,7 @@
 .lu-btn[disabled]{opacity:.6}.lu-btn.lu-alt{background:#eee;color:#333;font-weight:500}.lu-link{background:none;border:0;color:#1c64c8;font-size:14px;margin-top:12px;cursor:pointer;padding:4px 0;text-decoration:underline}
 .lu-erro{background:#fdecea;color:#a51d1d;border-radius:8px;padding:9px 11px;font-size:14px;margin:8px 0}.lu-ok{background:#e8f6ec;color:#1d6b35;border-radius:8px;padding:9px 11px;font-size:14px;margin:8px 0}
 .lu-apps a{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid #e3e3e3;border-radius:10px;margin:8px 0;color:#222;text-decoration:none;font-size:16px}.lu-apps a.lu-atual{border-color:#e8590c;background:#fff4ec}.lu-apps .lu-ic{font-size:24px}
-.lu-peq{font-size:12px;color:#777;margin-top:12px}`;
+.lu-peq{font-size:12px;color:#777;margin-top:12px}.lu-lst{display:flex;flex-direction:column;gap:4px;margin-top:4px}.lu-lst button{display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid #ccd5e3;border-radius:8px;background:#f4f7fc;color:#14284f;font:inherit;font-size:15px;cursor:pointer;min-height:44px}.lu-lst button:focus,.lu-lst button:hover{background:#e3ecfa}`;
     document.head.appendChild(s);
   }
   function janela(html, fechavel) {
@@ -112,6 +113,9 @@
     const i = quemPainel();
     if (!i) return new Promise(() => { const w = janela('<h2>Atualize o painel</h2><p class="lu-sub">O painel do Banho está em uma versão antiga ou sem caixa logado.</p><button class="lu-btn" id="luOk">Atualizar o painel</button>'); w.q('#luOk').onclick = () => { try { window.top.location.reload(); } catch (e) { location.reload(); } }; });
     if (!msg) { const ate = Date.now() + 12000; let w = null; while (sessionStorage.getItem('banho_lu_indo') && Date.now() < ate && !ler()) { if (!w) w = janela(`<h2>Entrando…</h2><p class="lu-sub" style="margin:0">Caixa: ${esc(i.nome || i.u)}</p>`); await new Promise(r => setTimeout(r, 250)); } if (w) w.fechar(); if (ler()) return ler(); }
+    /* 1.8.0: pede ao painel para abrir a sessão pela sessão do Banho (sem PIN); no máximo uma vez por minuto */
+    try { const pai = [window.parent !== window ? window.parent : null, window.opener].find(w => { try { return w && typeof w.banhoPonte === 'function'; } catch (e) { return false; } }), ult = +sessionStorage.getItem('banho_ponte_em') || 0;
+      if (pai && Date.now() - ult > 60000) { sessionStorage.setItem('banho_ponte_em', Date.now()); const w = janela(`<h2>Entrando…</h2><p class="lu-sub" style="margin:0">Caixa: ${esc(i.nome || i.u)}</p>`); let l = null; try { l = await Promise.race([pai.banhoPonte(), new Promise(r => setTimeout(() => r(null), 20000))]); } finally { w.fechar(); } if (l && l.tok && l.u === i.u) { if (!ler() || ler().tok !== l.tok) sessionStorage.setItem('banho_lu', JSON.stringify(l)); return ler(); } } } catch (e) { }
     return new Promise(resolver => {
       const w = janela(`<h2>Confirme que é você</h2><p class="lu-sub">Este painel está com o caixa de <b>${esc(i.nome || i.u)}</b>. O ${esc(CFG.nome)} só abre com o login dessa pessoa.</p><div id="luMsg">${msg ? `<div class="lu-erro">${esc(msg)}</div>` : ''}</div>
         <label for="luC">Código de colaborador</label><input id="luC" inputmode="numeric" autocomplete="off" value="${esc(i.cod || '')}" ${i.cod ? 'readonly style="background:#eee"' : ''}>
@@ -130,26 +134,39 @@
       ok.onclick = vai; w.q('#luS').onkeydown = e => { if (e.key === 'Enter') vai(); };
     });
   }
+  /* 1.8.0: lista de código e nome na tela de login. Mostra quem já entrou neste aparelho e busca no cadastro do Parciais */
+  const soCodigo = v => { v = String(v || '').trim(); const m = /^(\d{2,6})\s*[·–-]/.exec(v); return m ? m[1] : v; };
+  const recentes = () => { try { return JSON.parse(localStorage.getItem('pich_rec') || '[]'); } catch (e) { return []; } };
+  function recente(p) { try { if (!p || p.admin || /@/.test(p.codigo)) return; const n = String(p.nome || '').split(/\s+/).filter(x => x.length > 2).slice(0, 2).join(' '); localStorage.setItem('pich_rec', JSON.stringify([{ c: String(p.codigo), n }, ...recentes().filter(x => x.c !== String(p.codigo))].slice(0, 8))); } catch (e) { } }
+  let urlParc = '';
+  async function buscaNomes(q) { if (!urlParc) { const t = await (await fetch(BASE + 'parciais-venda/config.js', { cache: 'no-store' })).text(); urlParc = (t.match(/https:\/\/script\.google\.com\/macros\/s\/[^'"\s]+/) || [])[0] || ''; } const j = await (await fetch(urlParc, { method: 'POST', body: JSON.stringify({ action: 'luNomes', q }) })).json(); return (j && j.lista) || []; }
+  function listaNomes(inp, box, depois) {
+    const SA = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); let t = 0, n = 0;
+    const pinta = L => { box.innerHTML = L.slice(0, 6).map(x => `<button type="button" data-c="${esc(x.c)}"><b>${esc(x.c)}</b> ${esc(x.n)}</button>`).join(''); box.querySelectorAll('button').forEach((b, i) => b.onclick = () => { inp.value = L[i].c + ' · ' + L[i].n; box.innerHTML = ''; depois(); }); };
+    const vai = () => { const q = SA(inp.value).trim(), eu = ++n; clearTimeout(t); if (/[·@]/.test(inp.value)) return pinta([]); const loc = recentes().filter(x => !q || x.c.startsWith(q) || SA(x.n).split(' ').some(y => y.startsWith(q))); pinta(loc); if (q.length < (/^\d+$/.test(q) ? 2 : 3)) return;
+      t = setTimeout(async () => { try { const L = await buscaNomes(q); if (eu !== n || !inp.isConnected) return; pinta([...loc, ...L.filter(x => !loc.some(y => y.c === x.c))]); } catch (e) { } }, 300); };
+    inp.addEventListener('input', vai); inp.addEventListener('focus', () => { if (!inp.value) vai(); }); const r = recentes().find(x => x.c === inp.value.trim()); if (r) inp.value = r.c + ' · ' + r.n;
+  }
   function telaEntrar(msg) {
     if (PAINEL) return telaPainel(msg);
     return new Promise(resolver => {
       const ult = localStorage.getItem('pich_lu_ultimo') || '';
       const w = janela(`<h2>Entrar</h2><p class="lu-sub">${esc(CFG.nome)} · um login para todos os apps do posto</p>
         <div id="luMsg">${msg ? `<div class="lu-erro">${esc(msg)}</div>` : ''}</div>
-        <label for="luC">Seu código de colaborador <button type="button" class="lu-link" id="luMail" style="margin:0 0 0 6px;font-size:12px">✉️ entrar com e-mail do escritório</button></label><input id="luC" inputmode="${/@/.test(ult) ? 'email' : 'numeric'}" autocomplete="username" autocapitalize="off" value="${esc(ult)}">
+        <label for="luC">Seu código de colaborador <button type="button" class="lu-link" id="luMail" style="margin:0 0 0 6px;font-size:12px">✉️ entrar com e-mail do escritório</button></label><input id="luC" inputmode="${/@/.test(ult) ? 'email' : 'text'}" placeholder="Digite o código ou o nome" autocomplete="off" autocapitalize="off" value="${esc(ult)}"><div id="luLst" class="lu-lst"></div>
         <label for="luS">PIN ou senha</label><input id="luS" type="password" autocomplete="current-password">
         <button class="lu-btn" id="luOk">Entrar</button>
         <button class="lu-link" id="luEsq">Primeiro acesso / esqueci o PIN ou a senha</button>
         <p class="lu-peq">Frentista, caixa e trocador: PIN de 4 números. Líder, gerente e escritório (e-mail): senha de 6 ou mais. Administrador: código <b>admin</b>.</p>`);
       const erro = m => { w.q('#luMsg').innerHTML = `<div class="lu-erro">${esc(m)}</div>`; };
       w.q('#luMail').onclick = () => { const c = w.q('#luC'); c.inputMode = 'email'; c.type = 'email'; c.placeholder = 'nome@pichilau.com.br'; w.q('label[for=luC]').firstChild.textContent = 'E-mail do escritório '; w.q('#luMail').style.display = 'none'; c.focus(); };
-      const ok = w.q('#luOk');
+      const ok = w.q('#luOk'); listaNomes(w.q('#luC'), w.q('#luLst'), () => w.q('#luS').focus());
       const entrar = ocupado(ok, async () => {
-        const codigo = w.q('#luC').value.trim(), senha = w.q('#luS').value;
+        const codigo = soCodigo(w.q('#luC').value), senha = w.q('#luS').value;
         if (!codigo || !senha) return erro('Digite o código e o PIN/senha.');
         try {
           const j = await chamar('luLogin', { codigo, senha, aparelho: aparelho() });
-          localStorage.setItem('pich_lu_ultimo', j.pessoa.codigo);
+          localStorage.setItem('pich_lu_ultimo', j.pessoa.codigo); recente(j.pessoa);
           const s = { tok: j.tok, pessoa: j.pessoa, em: Date.now(), fraca: fraca(j.pessoa.codigo, senha), trocar: !!j.trocar }; gravar(s);
           w.fechar();
           if (j.apelido) await aviso(`A partir de agora entre com o seu código <b>${esc(j.apelido)}</b>. O login antigo vai parar de funcionar.`);
@@ -162,7 +179,7 @@
       });
       ok.onclick = entrar;
       w.q('#luS').onkeydown = e => { if (e.key === 'Enter') entrar(); };
-      w.q('#luEsq').onclick = async () => { const c = w.q('#luC').value.trim(); w.fechar(); resolver(await telaCodigo(c, '')); };
+      w.q('#luEsq').onclick = async () => { const c = soCodigo(w.q('#luC').value); w.fechar(); resolver(await telaCodigo(c, '')); };
       setTimeout(() => (ult ? w.q('#luS') : w.q('#luC')).focus(), 60);
     });
   }
@@ -258,8 +275,11 @@
     w.q('#luSair').onclick = () => { w.fechar(); LU.sair(); };
   }
 
+  /* 1.8.0: última vez que alguém mexeu em qualquer app deste aparelho (o PDV usa para sair sozinho) */
+  if (!PAINEL) { let u = 0; const usa = () => { const n = Date.now(); if (n - u < 15000) return; u = n; try { localStorage.setItem('pich_uso', String(n)); } catch (e) { } }; ['pointerdown', 'keydown', 'scroll'].forEach(k => window.addEventListener(k, usa, { passive: true, capture: true })); }
   window.LU = {
-    versao: '1.7.0', painel: !!PAINEL, fechamento: FECHAMENTO_URL,
+    listaNomes, soCodigo, recente,
+    versao: '1.8.0', painel: !!PAINEL, fechamento: FECHAMENTO_URL,
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
