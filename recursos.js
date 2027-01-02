@@ -53,6 +53,7 @@ const REC_GRUPOS=[
  ['👥 Usuários dos apps',[
   ['central','Central de usuários: o acesso de cada pessoa a cada app é definido aqui, no Parciais (desligado: volta a valer só a função)',true]]],
  ['🧭 Menus e avisos',[
+  ['sairTopo','Botão Sair (desligar) no alto, à direita, em todos os apps do login único',true],
   ['gestao','Menu "Escala e metas" embaixo (gerente, administrador e líder de caixa)',true],
   ['trocaMenu','Menu "Troca de Óleo" embaixo: O.S. feitas e excluídas, ranking dos trocadores, clientes, pós-venda e mais usados (líder, triagem, gerente e administrador)',true],
   ['precoBt','Botão de preço no Início (gerente edita, os outros sugerem)',true],

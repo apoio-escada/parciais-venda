@@ -11,14 +11,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="login-unico.js?v=1.8.0"></script>
-<script src="recursos.js?v=2.72.0"></script>
+<script src="login-unico.js?v=1.10.0"></script>
+<script src="recursos.js?v=2.74.0"></script>
 <script src="parcfalta.js?v=2.70.0"></script>
 <script src="parcrank.js?v=2.70.0"></script>
 <script src="clientes-b2.js?v=1.0.0"></script>
 <script src="distribui.js?v=2.71.0"></script>
 <script src="metasup.js?v=2.69.0"></script>
-<script src="central.js?v=2.71.0"></script>
+<script src="central.js?v=2.74.0"></script>
 <script src="setor.js?v=2.66.0"></script>
 <style>
 :root{
@@ -495,7 +495,7 @@ function lerLinhasVend(linhas){ const R={fonte:'pdf',tipo:'vend',de:null,ate:nul
 
 </script>
 <script>
-window.APP_DATA='01/01/2027'; const VERSAO='2.72.0';
+window.APP_DATA='02/01/2027'; const VERSAO='2.74.0';
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1385,7 +1385,7 @@ const perfilVis=cfg=>{ if(S.eu?.admin||S.eu?.papel==='gerente'||S.mode!=='api') 
 const verColega=cfg=>{ if(S.eu?.papel!=='pista') return undefined; const v=(cfg?.verColega||{})[String(S.eu?.codigo||'').toLowerCase()]; return v===undefined&&/caixa/i.test(S.eu?.funcao||colab(cfg,S.eu?.codigo)?.funcao||'')?false:v };
 const veVenda=(cfg,vd)=>naEquipe(cfg,vd)&&(verColega(cfg)!==false||String(vd).toLowerCase()===String(S.eu?.codigo||'').toLowerCase());
 const podeVer=(cfg,id)=>{ const vc=verColega(cfg); if(vc===false&&['destaques','rank','lider','mvEquipes','mvComparar'].includes(id)) return false; if(vc===true&&['rank','listaMV'].includes(id)) return true; const p=perfilVis(cfg); if(!p) return true; const O=cfg?.blocosOcultos||{}; return !((O[p]??O.pista)||[]).includes(id) };
-const meuQuem=()=>S.eu?.admin?'admin':S.eu?.usuario||('pista '+(S.eu?.posto||S.posto));
+const meuQuem=()=>S.eu?.admin&&!S.eu.pessoal?'admin':S.eu?.usuario||('pista '+(S.eu?.posto||S.posto));
 const liderVe=(cfg,k)=>!souLider()||!!cfg?.liderVe?.[k];
 function naEquipe(cfg,vd){ if(!souLider()) return true; const id=S.eu.lider, k=colab(cfg,vd); if(!k) return false; if(k.lider===id||(k.lideres||[]).includes(id)) return true;
   const l=(cfg.lideres||[]).find(x=>x.id===id); return !k.lider&&!!l&&equipeDoLider(cfg,l).some(x=>String(x.cod)===String(vd)) }
@@ -2196,7 +2196,7 @@ $('#selPosto').onchange=e=>{S.posto=e.target.value;lsSet('posto',S.posto);S.parc
 addEventListener('hashchange',rota);
 /* ---------- servidor (GitHub Pages + Apps Script) ---------- */
 let SESS=null;
-async function api(action,data={}){ const anx=ANX_ACOES.includes(action); if(anx&&S.ultArq&&!data.arquivo) data={...data,arquivo:S.ultArq}; const r=await fetch(window.API_URL,{method:'POST',body:JSON.stringify({action,...(SESS||{}),...data})}); const j=await r.json(); if(j.ok&&anx){ setTimeout(histAnexos,300); try{ posAnexo(action,data) }catch(e){} }
+async function api(action,data={}){ if(S._trava) await S._trava.pr; /* 2.74.0: com a tela de senha aberta nada é lido nem gravado */ const anx=ANX_ACOES.includes(action); if(anx&&S.ultArq&&!data.arquivo) data={...data,arquivo:S.ultArq}; const r=await fetch(window.API_URL,{method:'POST',body:JSON.stringify({action,...(SESS||{}),...data})}); const j=await r.json(); if(j.ok&&anx){ setTimeout(histAnexos,300); try{ posAnexo(action,data) }catch(e){} }
   if(!j.ok){ const e=new Error(j.erro||'Erro no servidor'); e.code=j.code==='perm'?'invalid_argument':j.code; e.msg=j.erro; throw e } return j.r }
 function usarServidor(){ Object.assign(Store,{
   cfgs:()=>api('cfgs'),
@@ -2273,6 +2273,7 @@ async function formLogin(cfg,x,L){ const ls=(cfg.lideres||[]).filter(l=>l.ativo!
     else if(x?.usuario) await api('usuarioDel',{posto:S.posto,usuario:x.usuario});
     if(r.s){ const k2=await LU.chamar('luDefinir',{tok:SESS.tok,codigo:r.c,nova:r.s}); toast(k2.msg||'Salvo') } else toast('Login salvo');
     cardSenhas() }catch(e){ toast(e.msg||e.message) } }
+window.APP_SAIR=()=>sair();
 function sair(){ location.hash=''; try{ localStorage.removeItem('parc-mesCache'); Object.keys(localStorage).filter(k=>k.startsWith('parc-foto-')).forEach(k=>localStorage.removeItem(k)) }catch{} LU.sair() }
 async function iniciar(){
   try{ if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js' }catch{}
@@ -2283,7 +2284,7 @@ async function iniciar(){
     if(S.eu?.erro){ const e=S.eu.erro; S.eu=null; if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com o servidor'; $('#v-inicio').classList.add('on'); $('#v-inicio').innerHTML='<div class="aviso bad">O servidor demorou para responder. Confira a internet e recarregue a página.</div>'; return }
     S.canEdit=!!S.eu?.admin||S.eu?.papel==='gerente'; $('#btApps').style.display=''; } else if(DB){ S.mode='db'; try{ S.canEdit=USER?!!(await USER.canEdit()):false }catch{ S.canEdit=false } } else { S.mode='local'; S.canEdit=true }
   try{ introStart(); try{ mesPreCarga() }catch(e){ console.error(e) } S.cfgs=await comTempo(Store.cfgs(),20000); aplicarHorariosDatados(S.cfgs); try{ const ci=cfgDe(lsGet('posto')||S.posto)||Object.values(S.cfgs||{})[0]; if(ci&&ci.introSeg!=null) lsSet('introSeg',String(ci.introSeg)); if(ci) localStorage.setItem('pich_atu',JSON.stringify({on:!!rec('atuOn',ci),hora:String(rec('atuHora',ci)),min:+rec('atuMin',ci)||3})) }catch{} setTimeout(()=>{ chatPuxar(); chatCiclo(); try{ controleSaida(); iniciarProcessos(); avisoNotasApp(); clearInterval(S._anT); S._anT=setInterval(avisoNotasApp,300000) }catch(e){ console.error(e) } },3000); setTimeout(()=>introDadosProntos(),0) }catch(e){ introFim(); if(e.code==='auth') return telaLogin(e.msg||'Sua sessão terminou.'); $('#subttl').textContent='Sem conexão com os dados'; }
-  S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); preencherPostos(); recIniciar(); pfIniciar(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
+  S.posto=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto')||(S.eu?.pessoal?String(S.eu.posto):null); preencherPostos(); recIniciar(); pfIniciar(); rota(); try{ notasIniciar() }catch(e){ console.error(e) }
   if(S.mode==='api'){ checarMsgs(true); clearInterval(S._msgT); S._msgT=setInterval(()=>checarMsgs(false),60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checarMsgs(false) }) }
 }
 /* ===================== v2.15: tela larga, anotações, anexar único, bombas, destaques, ficha, líder ===================== */
@@ -3693,7 +3694,7 @@ function introFim(forcaT){ if(window.ABERTURA&&forcaT==null){ if(!S._introAtiva)
 function introMP(forcaT){ if(window.ABERTURA) return ABERTURA.ver(forcaT||5); const f=$('#fundoMP'); if(!f) return; S._introAtiva=true; f.classList.remove('anim'); void f.offsetWidth; f.classList.add('intro','pulsa'); document.body.classList.add('introOn'); setTimeout(()=>introFim(forcaT||introTempo()||5),2000) }
 /* 2.50.0: abertura rápida – as vendas do mês começam a carregar junto com as configurações e ficam guardadas no aparelho (parc-mesCache);
    com o guardado, a marca afunda logo e o resumo abre com esses números; quando chegam os novos, o resumo se atualiza sozinho (sem repetir foguetes) */
-function mesPreCarga(){ if(S.mode!=='api') return; const p=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto'); if(!p||p==='REDE') return; const t=hojeReal(), m0=t.slice(0,8)+'01';
+function mesPreCarga(){ if(S.mode!=='api') return; const p=S.eu&&!S.eu.admin&&S.eu.posto?String(S.eu.posto):lsGet('posto')||(S.eu?.pessoal?String(S.eu.posto):''); if(!p||p==='REDE') return; const t=hojeReal(), m0=t.slice(0,8)+'01';
   S._mesCacheOk=false; try{ const c=JSON.parse(lsGet('mesCache')||'null'); if(c&&verColega(cfgDe(p))===false) c.vend=[]; if(c&&c.p===p&&c.m0===m0){ (c.dias||[]).forEach(d=>{ const k=d.posto+'_'+d.data; if(!S.dias[k]) S.dias[k]=d }); (c.vend||[]).forEach(d=>{ const k=d.posto+'_'+d.data; if(!S.vend[k]) S.vend[k]=d }); S._mesCacheOk=!!(c.dias||[]).length } }catch{}
   S._mesP={p,m0,pr:carregarDias([p],m0,t).then(()=>{ try{ const f=o=>Object.values(o).filter(d=>d&&d.posto===p&&d.data>=m0&&d.data<=t); lsSet('mesCache',JSON.stringify({p,m0,em:Date.now(),dias:f(S.dias),vend:f(S.vend)})) }catch{ try{ localStorage.removeItem('parc-mesCache') }catch{} } return true })} }
 /* dados prontos → afunda a marca → mostra o resumo do mês e do dia */

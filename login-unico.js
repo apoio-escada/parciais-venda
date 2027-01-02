@@ -1,4 +1,5 @@
-/* Login único 1.8.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+/* Login único 1.10.0 – Postos Pichilau (Parciais, Comanda, Troca de Óleo, Encerrante ARLA, Recolha NF-e, Relatórios Pró-Frotas, Fechamento de Caixa)
+ * 1.10.0 (02/01/2027): botão Sair (desligar) no alto, à direita, em todos os apps; perfil administrador por pessoa; nome do desenvolvedor fora da tela.
  * 1.8.0 (01/01/2027): dentro do painel do Banho entra sozinho (banhoPonte do painel); na tela de login, digitar o código ou o nome e escolher na lista; anota a última vez que o aparelho foi usado (pich_uso).
  * 1.7.0 (29/12/2026): dentro do painel do Banho o app só entra com a pessoa do caixa que está no painel (LU.painel). Nunca usa o login guardado de outra pessoa.
  * 1.6.1 (28/12/2026): atualizar os dados da pessoa em outra aba ou no chat não recarrega mais o app.
@@ -86,6 +87,7 @@
 .lu-btn[disabled]{opacity:.6}.lu-btn.lu-alt{background:#eee;color:#333;font-weight:500}.lu-link{background:none;border:0;color:#1c64c8;font-size:14px;margin-top:12px;cursor:pointer;padding:4px 0;text-decoration:underline}
 .lu-erro{background:#fdecea;color:#a51d1d;border-radius:8px;padding:9px 11px;font-size:14px;margin:8px 0}.lu-ok{background:#e8f6ec;color:#1d6b35;border-radius:8px;padding:9px 11px;font-size:14px;margin:8px 0}
 .lu-apps a{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid #e3e3e3;border-radius:10px;margin:8px 0;color:#222;text-decoration:none;font-size:16px}.lu-apps a.lu-atual{border-color:#e8590c;background:#fff4ec}.lu-apps .lu-ic{font-size:24px}
+#luOff{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-height:0;min-width:0;margin:0 0 0 6px;padding:0;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:#b3261e;color:#fff;cursor:pointer;order:99}#luOff:hover,#luOff:focus-visible{background:#8c1d17;outline:2px solid #fff}@media print{#luOff{display:none!important}}
 .lu-peq{font-size:12px;color:#777;margin-top:12px}.lu-lst{display:flex;flex-direction:column;gap:4px;margin-top:4px}.lu-lst button{display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid #ccd5e3;border-radius:8px;background:#f4f7fc;color:#14284f;font:inherit;font-size:15px;cursor:pointer;min-height:44px}.lu-lst button:focus,.lu-lst button:hover{background:#e3ecfa}`;
     document.head.appendChild(s);
   }
@@ -279,7 +281,7 @@
   if (!PAINEL) { let u = 0; const usa = () => { const n = Date.now(); if (n - u < 15000) return; u = n; try { localStorage.setItem('pich_uso', String(n)); } catch (e) { } }; ['pointerdown', 'keydown', 'scroll'].forEach(k => window.addEventListener(k, usa, { passive: true, capture: true })); }
   window.LU = {
     listaNomes, soCodigo, recente,
-    versao: '1.8.0', painel: !!PAINEL, fechamento: FECHAMENTO_URL,
+    versao: '1.10.0', painel: !!PAINEL, fechamento: FECHAMENTO_URL,
     config(c) { CFG = Object.assign(CFG, c || {}); return LU; },
     sessao() { const s = ler(); return s && s.tok ? s : null; },
     token() { const s = ler(); return s ? s.tok : ''; },
@@ -312,6 +314,21 @@
     async atualizar() { const s = ler(); if (!s) return null; try { const j = await chamar('luSessao', { tok: s.tok }); s.pessoa = j.pessoa; gravar(s); return s; } catch (e) { if (e.codigo === 'SESSAO') gravar(null); return null; } },
     chamar
   };
+  /* 1.10.0: botão Sair no alto, à direita. Some dentro do painel do Banho, em janelas e sem login. Liga/desliga: Parciais › Ajustes › Recursos › sairTopo (chega por pich_atu).
+     App com saída própria (guardar rascunho, avisar da fila): window.APP_SAIR = async () => {...} e window.APP_SAIR_AVISO = () => 'texto' */
+  const LIGA = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/></svg>';
+  function perguntaSair() {
+    const s = ler(); if (!s) return; let av = ''; try { av = typeof window.APP_SAIR_AVISO === 'function' ? window.APP_SAIR_AVISO() || '' : ''; } catch (e) { }
+    const w = janela(`<h2>Sair?</h2><p class="lu-sub" style="font-size:15px">${esc(s.pessoa.nome)}, você vai sair de todos os apps deste aparelho.</p>${av ? `<div class="lu-erro">${esc(av)}</div>` : ''}<button class="lu-btn" id="luOk">Sair</button><button class="lu-btn lu-alt" id="luX">Continuar no app</button>`, true);
+    w.q('#luX').onclick = w.fechar; w.q('#luOk').onclick = ocupado(w.q('#luOk'), async () => { if (typeof window.APP_SAIR === 'function') await window.APP_SAIR(); else await LU.sair(); }); w.q('#luOk').focus();
+  }
+  function botaoSair() {
+    const s = ler(); let on = true; try { on = (JSON.parse(localStorage.getItem('pich_atu') || '{}')).sair !== false; } catch (e) { }
+    const b = document.getElementById('luOff'), h = on && s && s.tok && !s.trocar && ['header.top .dnav', 'header.top .l1', 'header.top', '#topo .topnav', 'header.topo', 'header'].reduce((a, q) => a || [...document.querySelectorAll(q)].find(x => x.offsetParent !== null && !x.closest('dialog,.lu-fundo')), null);
+    if (!h) { if (b) b.remove(); return; } if (b && b.parentElement === h && !b.nextElementSibling) return;
+    css(); const n = b || document.createElement('button'); n.id = 'luOff'; n.type = 'button'; n.title = 'Sair'; n.setAttribute('aria-label', 'Sair de todos os apps'); n.innerHTML = LIGA; n.onclick = e => { e.stopPropagation(); perguntaSair(); }; h.appendChild(n);
+  }
+  if (!PAINEL && window.self === window.top) { const vai = () => { botaoSair(); setInterval(botaoSair, 1200); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vai); else vai(); }
   // 1.2.0: cores e crédito. A escolha fica no servidor do Parciais, por código: vale em qualquer aparelho e app do login único
   let urlTema = '';
   async function tema(dados) {
@@ -334,7 +351,7 @@
   window.addEventListener('storage', e => { if (!PAINEL && e.key === CHAVE && tokDe(e.oldValue) !== tokDe(e.newValue) && CFG.app && typeof CFG.aoMudar === 'function') CFG.aoMudar(ler()); });
 })();
 
-/* Abertura 1.1.1 (27/12/2026) – ao entrar em um app: ícone e nome do app, "Mais Pichilau" embaixo e o nome do desenvolvedor.
+/* Abertura 1.1.1 (27/12/2026) – ao entrar em um app: ícone e nome do app, "Mais Pichilau" embaixo, com a versão.
    O app carrega por trás; toque pula. Uma vez por abertura (não repete ao trocar de tela nem dentro das janelas do Banho e do Parciais).
    No Parciais ela espera os dados (ABERTURA.segura / ABERTURA.solta). No Banho só no painel do caixa (#caixa), nunca no totem.
    Tempo: o mesmo ajuste do Parciais (Ajustes > Duração da abertura; 0 = desligado), no máximo 2,4 s aqui. */
@@ -369,11 +386,11 @@
 #abertura .ab-l{width:min(230px,46vw);height:4px;border-radius:9px;background:rgba(19,80,155,.16);margin-top:16px;overflow:hidden}#abertura .ab-l i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#13509B,#E98300);border-radius:9px;transform-origin:0 50%;animation:abL ${TT}ms linear both${segurar ? ',abP 1s ease-in-out ' + TT + 'ms infinite alternate' : ''}}
 @keyframes abIc{0%{opacity:0;transform:scale(.3) rotate(-14deg)}100%{opacity:1;transform:none}}@keyframes abSobe{0%{opacity:0;transform:translateY(22px)}100%{opacity:1;transform:none}}@keyframes abMp{0%{opacity:0;transform:translateX(-46vw) skewX(-24deg)}100%{opacity:1;transform:skewX(-8deg)}}@keyframes abP{from{opacity:1}to{opacity:.35}}@keyframes abL{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){#abertura *{animation:none!important}}@media print{#abertura{display:none}}
-</style><div class="ab-ic">${a[1]}</div><div class="ab-nome">${a[2]}${a[3] ? ' ' + a[3] : ''}</div><div class="ab-mp"><svg class="ab-mais" aria-label="Mais" viewBox="0 0 130 100"><defs><linearGradient id="abG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC04D"/><stop offset=".55" stop-color="#F08A00"/><stop offset="1" stop-color="#D45F00"/></linearGradient><mask id="abM" maskUnits="userSpaceOnUse" x="-20" y="0" width="200" height="100"><rect x="-20" y="6.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="17.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="28.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="39.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="50.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="61.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="72.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="83.0" width="200" height="8" rx="4" fill="#fff"/></mask></defs><g transform="skewX(-14) translate(14,0)"><path d="M6 33h18M0 50h24M10 67h14" stroke="#13509B" stroke-width="6" stroke-linecap="round"/><path mask="url(#abM)" d="M66 15A9 9 0 0 1 75 6H82L88 12V39H113A9 9 0 0 1 122 48V55L116 61H88V85A9 9 0 0 1 79 94H72L66 88V61H41A9 9 0 0 1 32 52V45L38 39H66Z" fill="url(#abG)"/></g></svg><b>Pichilau</b></div><div class="ab-dev">Desenvolvido por J.Magno<span></span></div><div class="ab-l"><i></i></div>`;
+</style><div class="ab-ic">${a[1]}</div><div class="ab-nome">${a[2]}${a[3] ? ' ' + a[3] : ''}</div><div class="ab-mp"><svg class="ab-mais" aria-label="Mais" viewBox="0 0 130 100"><defs><linearGradient id="abG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC04D"/><stop offset=".55" stop-color="#F08A00"/><stop offset="1" stop-color="#D45F00"/></linearGradient><mask id="abM" maskUnits="userSpaceOnUse" x="-20" y="0" width="200" height="100"><rect x="-20" y="6.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="17.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="28.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="39.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="50.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="61.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="72.0" width="200" height="8" rx="4" fill="#fff"/><rect x="-20" y="83.0" width="200" height="8" rx="4" fill="#fff"/></mask></defs><g transform="skewX(-14) translate(14,0)"><path d="M6 33h18M0 50h24M10 67h14" stroke="#13509B" stroke-width="6" stroke-linecap="round"/><path mask="url(#abM)" d="M66 15A9 9 0 0 1 75 6H82L88 12V39H113A9 9 0 0 1 122 48V55L116 61H88V85A9 9 0 0 1 79 94H72L66 88V61H41A9 9 0 0 1 32 52V45L38 39H66Z" fill="url(#abG)"/></g></svg><b>Pichilau</b></div><div class="ab-dev"><span></span></div><div class="ab-l"><i></i></div>`;
   (document.body || document.documentElement).appendChild(d);
   // versão e data, quando o app já tiver carregado
   const ver = () => { let v = window.APP_VERSAO || ''; for (const n of ['VERSAO_APP', 'VERSAO_RECOLHA_APP', 'VERSAO_CHAT', 'VERSAO']) { if (v) break; try { v = (0, eval)(`typeof ${n}==='undefined'?'':${n}`); } catch (e) { } } if (!v) { const t = /Vers[ãa]o ([\d.]+)/.exec((document.getElementById('sobre') || {}).textContent || ''); if (t) v = t[1]; } return String(v || '').replace(/^v/i, ''); };
-  iv = setInterval(() => { const v = ver(); if (v) { clearInterval(iv); d.querySelector('.ab-dev span').textContent = ' · v' + v + (window.APP_DATA ? ' · ' + window.APP_DATA : ''); } }, 80);
+  iv = setInterval(() => { const v = ver(); if (v) { clearInterval(iv); d.querySelector('.ab-dev span').textContent = 'v' + v + (window.APP_DATA ? ' · ' + window.APP_DATA : ''); } }, 80);
   d.onclick = fim; tm = setTimeout(() => { if (!preso) fim(); }, T); teto = setTimeout(fim, 30000);
   }
   function fim() { if (!d) return; const x = d; d = null; clearInterval(iv); clearTimeout(tm); clearTimeout(teto); x.classList.add('sai'); setTimeout(() => x.remove(), 450); }

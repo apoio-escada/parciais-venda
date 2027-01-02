@@ -1,9 +1,11 @@
-/* Cores 1.1.0 (27/12/2026) – sem bolinha na tela (José): a pessoa escolhe a cor em ▦ Apps › Minha cor (no Banho: ⚙ › Cor do app), por PCORES.abre(); e a linha "Desenvolvido por J.Magno · versão · atualização" abaixo do nome do app.
+/* Cores 1.2.0 (02/01/2027) – o nome do desenvolvedor saiu da tela (pedido dele); fica só aqui no código, em AUTOR, para o TI. Na tela: versão e data.
+ * Cores 1.1.0 (27/12/2026) – sem bolinha na tela (José): a pessoa escolhe a cor em ▦ Apps › Minha cor (no Banho: ⚙ › Cor do app), por PCORES.abre(); e a linha "Desenvolvido por J.Magno · versão · atualização" abaixo do nome do app.
  * Nos apps do login único quem carrega é o login-unico.js. O Banho tem a própria cópia (independente).
  * PCORES.inicia({ quem(): código de quem está usando ou '', carrega(): {on, cor:{h,s}|null, visto}, grava({cor, visto}) })
  * Troca só os tons azul e roxo da marca, mantendo o contraste. Verde, vermelho e laranja (certo, errado, atenção) não mudam. */
 (function () {
   if (window.PCORES) return;
+  const AUTOR = 'José Magno (J.Magno) – TI, Posto Pichilau Escada BR';   // desenvolvedor dos apps Mais Pichilau. No console (F12): PCORES.autor
   const dentro = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
   const pai = () => { try { return dentro && window.parent.PCORES || null; } catch (e) { return null; } };
   /* ---------- contas de cor ---------- */
@@ -36,7 +38,7 @@
   async function credito() {
     if (dentro && !window.CREDITO_DENTRO || window.LU_SEM_CREDITO) return; const e = ondeNome(); if (!e || e.querySelector('.pc-cred')) return;
     if (!DATA) DATA = window.APP_DATA ? Promise.resolve(window.APP_DATA) : fetch(location.pathname, { method: 'HEAD', cache: 'no-cache' }).then(r => { const d = r.headers.get('last-modified'); return d ? new Date(d).toLocaleDateString('pt-BR') : ''; }).catch(() => ''); const data = await DATA; if (e.querySelector('.pc-cred') || !e.isConnected) return;
-    const i = document.createElement('i'), v = versao(); i.className = 'pc-cred'; i.textContent = 'Desenvolvido por J.Magno' + (v ? ' · v' + v.replace(/^v/i, '') : '') + (data ? ' · ' + data : ''); i.title = 'Versão e data da última atualização'; e.appendChild(i);
+    const i = document.createElement('i'), v = versao(); i.className = 'pc-cred'; i.textContent = [v ? 'v' + v.replace(/^v/i, '') : '', data].filter(Boolean).join(' · '); i.title = 'Versão e data da última atualização'; e.appendChild(i);
   }
   /* ---------- bolinha e leque ---------- */
   let CFG = null, QUEM = '', EST = null, leque = null, segura = false;
@@ -71,7 +73,7 @@
     aplica(EST.on ? EST.cor : null);
   }
   function ronda() { credito(); if (dentro) return; if (ATUAL) { if (document.styleSheets.length !== nF) aplica(ATUAL); else raiz(); } if (!CFG) return; const q = String(CFG.quem() || ''); if (q !== QUEM) entra(q); }
-  window.PCORES = { versao: '1.1.0', aplica, abre, pode: () => !!(QUEM && EST && EST.on), atual: () => ATUAL, estado: () => EST, recarrega: () => { const q = QUEM; QUEM = ''; if (q) entra(q); }, inicia(c) { if (CFG) return; CFG = c; if (!dentro) ronda(); } };
+  window.PCORES = { versao: '1.2.0', autor: AUTOR, aplica, abre, pode: () => !!(QUEM && EST && EST.on), atual: () => ATUAL, estado: () => EST, recarrega: () => { const q = QUEM; QUEM = ''; if (q) entra(q); }, inicia(c) { if (CFG) return; CFG = c; if (!dentro) ronda(); } };
   function comeca() { css(); const p = pai(); if (p) aplica(p.atual()); ronda(); setInterval(ronda, 1500); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', comeca); else comeca();
 })();
